@@ -195,6 +195,15 @@ On y retrouve la figure de Hoffmann : en **k = 0 (Γ)** toutes les 1s sont en ph
 **k = π/a (X)** les phases alternent (anti-liant, haut de bande) ; en **k = π/2a**, Re ψ = + 0 − 0 + (non liant,
 au niveau de Fermi pour 1 électron par H). Le COOP H–H est positif sous E_F et négatif au-dessus.
 
+**Test de non-régression des fiches.** `tests/run_tp.sh` relance les commandes des six fiches sur une copie des
+exemples (rien n'est écrit dans le dépôt), puis `tests/check_tp.py` compare 106 valeurs aux corrigés « Pour
+l'enseignant » : énergies, gaps et leur nature, PDOS, COOP, fat bands. Environ 1 min 30 ; code de sortie non nul en
+cas d'écart. À lancer après toute modification du code ou des paramètres :
+
+```bash
+EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
+```
+
 ## Lire la page
 
 - **Graphes** : l'axe des énergies est commun à tous les panneaux. La molette zoome, les cases de légende
@@ -231,6 +240,7 @@ au niveau de Fermi pour 1 électron par H). Le COOP H–H est positif sous E_F e
 | `share/ehtview_template.html` | page (HTML + CSS + JS), les données sont insérées à la place de `/*__EHTVIEW_DATA__*/` |
 | `scripts/eht-run` | enchaînement poscar2bind.py → bind → ehtview (bash) |
 | `scripts/eht-gui`, `share/eht_gui.html` | serveur local (Python, bibliothèque standard) et sa page |
+| `tests/run_tp.sh`, `tests/check_tp.py` | test de non-régression : calculs des fiches TP comparés aux corrigés |
 
 ## Limites connues
 
