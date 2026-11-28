@@ -24,6 +24,8 @@ module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en Ja
 | Dossier | Contenu |
 |---|---|
 | `src/`, `share/`, `Makefile` | le programme `ehtview` (Fortran) et le modèle de page HTML |
+| `scripts/eht-run` | une commande : structure → entrée → bind → page HTML |
+| `scripts/eht-gui` | interface locale dans le navigateur : préparer, lancer et retrouver les calculs |
 | `scripts/poscar2bind.py` | POSCAR / CIF → entrée bind (k-points, chemin de bandes, PDOS, COOP/HP) |
 | `scripts/bind2csv.py` | sorties bind → fichiers CSV et figure matplotlib (sans navigateur) |
 | `examples/` | chaîne d'hydrogène (premier exercice) et diamant (POSCAR) |
@@ -78,6 +80,40 @@ export YAEHMOP_PARMS=~/codes/yaehmop/tightbind/eht_parms.dat   # valeur par déf
 même fichier que `bind`.
 
 ## Utilisation
+
+Trois façons de faire, de la plus guidée à la plus détaillée.
+
+### Interface dans le navigateur : `eht-gui`
+
+```bash
+export EHT_PYTHON=$(which python)     # un Python avec ASE (inutile si python3 l'a déjà)
+python3 scripts/eht-gui                # ouvre http://127.0.0.1:8765 ; Ctrl-C pour arrêter
+```
+
+On charge un POSCAR ou un CIF (ou l'exemple du diamant), on règle les points k, le chemin de bandes, les DOS
+projetées et les liaisons. L'**aperçu** se met à jour à chaque changement, sans lancer bind : formule, nombre
+d'électrons et d'orbitales, grille de k et nombre de points obtenus, chemin de bandes, liaisons retenues pour le
+COOP, entrée bind complète et **commande `eht-run` équivalente**. « Calculer » lance le calcul en arrière-plan,
+affiche le journal, puis donne le lien vers la page ehtview. Les calculs sont rangés dans `./eht_calculs/NOM/`
+(option `--workdir`) et restent accessibles dans la liste « Calculs déjà faits ».
+
+Le serveur n'utilise que la bibliothèque standard de Python et n'écoute que sur `127.0.0.1` : il n'est pas
+joignable depuis un autre ordinateur. Options : `--port 8765`, `--workdir DOSSIER`, `--no-browser`.
+
+### Une commande : `eht-run`
+
+```bash
+scripts/eht-run POSCAR                                   # -> ./NOM_eht/NOM_view.html, ouverte à la fin
+scripts/eht-run -n diamant diamond.POSCAR --cohp --kspacing 0.2
+scripts/eht-run -v "-sigma 0.3 -nomid" --csv KC8.cif --primitive --cohp
+```
+
+Les options d'eht-run se placent **avant** la structure (`-n NOM`, `-d DOSSIER`, `-v "options d'ehtview"`,
+`--csv`, `--no-open`) ; tout ce qui suit la structure va à `poscar2bind.py`. Si l'entrée bind n'a pas changé,
+bind n'est pas relancé. Programmes utilisés : `EHT_PYTHON` (défaut `python3`, doit avoir ASE), `EHT_BIND`
+(défaut : `bind` du PATH, sinon `~/codes/yaehmop/tightbind/build/bind`), `EHT_VIEW` (défaut `bin/ehtview`).
+
+### Étape par étape
 
 ```bash
 export EHT_BIND=~/codes/yaehmop/tightbind/build/bind     # sinon ehtview cherche « bind » dans le PATH
@@ -185,6 +221,8 @@ dans l'eHT) ? Que devient la figure pour une chaîne de 2 H par maille (diméris
 | `src/m_json.f90` | écriture JSON minimale |
 | `src/ehtview.F90` | programme principal : options, axe des k, élargissement, écriture de la page |
 | `share/ehtview_template.html` | page (HTML + CSS + JS), les données sont insérées à la place de `/*__EHTVIEW_DATA__*/` |
+| `scripts/eht-run` | enchaînement poscar2bind.py → bind → ehtview (bash) |
+| `scripts/eht-gui`, `share/eht_gui.html` | serveur local (Python, bibliothèque standard) et sa page |
 
 ## Limites connues
 
@@ -196,6 +234,9 @@ dans l'eHT) ? Que devient la figure pour une chaîne de 2 H par maille (diméris
   **non vérifié** sur un vrai fichier.
 - `K points auto` et calculs de Walsh de bind : non pris en charge.
 - Calculs moléculaires (`Molecular`) : non testés.
+- `eht-run` est un script bash : macOS et Linux (sous Windows, passer par WSL).
+- `eht-gui` : testé par ses requêtes et sous jsdom, **pas encore dans un vrai navigateur**. Un seul utilisateur à
+  la fois est prévu (un poste par étudiant) ; deux calculs du même nom ne peuvent pas tourner ensemble.
 
 ## Licence
 

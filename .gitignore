@@ -25,3 +25,7 @@ build/
 *_bands_ticks.csv
 *_summary.json
 __pycache__/
+
+# calculs lancés par eht-run / eht-gui
+*_eht/
+eht_calculs/

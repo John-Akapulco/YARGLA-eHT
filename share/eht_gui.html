@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eht-gui : préparer et lancer un calcul de Hückel étendu</title>
+<!--
+  Page servie par scripts/eht-gui (serveur local, 127.0.0.1 seulement).
+  Le formulaire est traduit en options de poscar2bind.py et d'ehtview par le serveur,
+  qui lance scripts/eht-run. Aucune bibliothèque. Licence BSD 2-clauses.
+-->
+<style>
+  :root {
+    --surface: #ffffff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f;
+    --grid: #e3e3e0; --accent: #257de0; --accent-d: #1a5fae; --err: #c62f30; --ok: #0f7a2a;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 12px 22px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--text2); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(360px, 460px) 1fr; gap: 18px; padding: 18px 22px;
+         align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px;
+          margin-bottom: 14px; }
+  h2 { font-size: 14px; font-weight: 600; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+  h2 .n { color: var(--accent); font-variant-numeric: tabular-nums; }
+  h2 .hint { font-weight: 400; color: var(--text2); font-size: 12px; margin-left: auto; }
+  label { color: var(--text); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 6px 0; }
+  .help { color: var(--text2); font-size: 12px; margin: 2px 0 6px; }
+  input, select, button, textarea { font: inherit; color: inherit; }
+  input[type=number], input[type=text], select { border: 1px solid #cfcfcb; border-radius: 5px;
+         padding: 3px 6px; background: #fff; }
+  input[type=number] { width: 76px; }
+  input.k3 { width: 54px; }
+  input:disabled, select:disabled { opacity: .45; }
+  textarea { width: 100%; height: 170px; font: 12px/1.35 var(--mono); border: 1px solid #cfcfcb;
+             border-radius: 5px; padding: 6px; resize: vertical; white-space: pre; }
+  button { border: 1px solid #cfcfcb; background: #fff; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { background: #f0f0ee; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--accent-d); }
+  button:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; gap: 10px; position: sticky; bottom: 0; background: var(--panel);
+             padding: 10px 0; }
+  .actions button { flex: 1; padding: 8px 12px; }
+  details summary { cursor: pointer; color: var(--text2); }
+  pre { font: 12px/1.4 var(--mono); background: var(--panel); border: 1px solid var(--grid);
+        border-radius: 6px; padding: 8px 10px; overflow: auto; max-height: 340px; margin: 6px 0 0; }
+  .cmd { white-space: pre-wrap; word-break: break-all; }
+  table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; width: 100%; }
+  th, td { text-align: left; padding: 3px 10px 3px 0; border-bottom: 1px solid #eee; vertical-align: top; }
+  th { color: var(--text2); font-weight: 500; }
+  .kv td:first-child { color: var(--text2); width: 38%; }
+  .status { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+  .status.err { color: var(--err); }
+  .status.ok { color: var(--ok); }
+  .status.run::before { content: ""; width: 10px; height: 10px; border-radius: 50%;
+        border: 2px solid var(--accent); border-right-color: transparent; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .msg { padding: 8px 10px; border-radius: 6px; margin: 6px 0; font-size: 13px; }
+  .msg.err { background: #fdecec; color: var(--err); }
+  .open-btn { display: inline-block; background: var(--ok); color: #fff; text-decoration: none; font-weight: 600;
+              padding: 7px 14px; border-radius: 6px; margin: 8px 0 4px; }
+  .files a { margin-right: 10px; font-size: 12.5px; }
+  .muted { color: var(--text2); }
+  a { color: var(--accent-d); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>eht-gui : préparer et lancer un calcul de Hückel étendu</h1>
+  <p>Structure (POSCAR ou CIF) → entrée <code>bind</code> → calcul YAeHMOP → page <code>ehtview</code>
+     (bandes, DOS, COOP/COHP, orbitales cristallines).</p>
+</header>
+
+<main>
+<!-- ======================= colonne de gauche : le formulaire ======================= -->
+<form id="form" onsubmit="return false">
+  <div class="card">
+    <h2><span class="n">1</span> Structure</h2>
+    <div class="row">
+      <input type="file" id="file" accept=".cif,.vasp,.poscar,*">
+      <button type="button" id="ex-diamant">Exemple : diamant</button>
+    </div>
+    <div class="row">
+      <label>Format <select id="format">
+        <option value="vasp">POSCAR / CONTCAR (VASP)</option>
+        <option value="cif">CIF</option></select></label>
+      <label>Nom du calcul <input type="text" id="name" placeholder="phase" size="14"></label>
+    </div>
+    <textarea id="structure" spellcheck="false"
+      placeholder="Choisissez un fichier, ou collez ici le contenu d'un POSCAR ou d'un CIF."></textarea>
+    <p class="help">Un calcul du même nom est refait dans le même dossier : bind n'est relancé que si l'entrée a changé.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span> Points k <span class="hint">pour la DOS et le COOP</span></h2>
+    <div class="row">
+      <label><input type="radio" name="kmode" value="spacing" checked> densité (KSPACING)</label>
+      <input type="number" id="kspacing" value="0.30" step="0.05" min="0.05" max="2"> Å⁻¹
+    </div>
+    <div class="row">
+      <label><input type="radio" name="kmode" value="mesh"> grille</label>
+      <input type="number" class="k3" id="kmesh1" value="8" min="1" max="60">×
+      <input type="number" class="k3" id="kmesh2" value="8" min="1" max="60">×
+      <input type="number" class="k3" id="kmesh3" value="8" min="1" max="60">
+    </div>
+    <p class="help">Plus KSPACING est petit, plus la grille est dense (2π inclus, comme dans VASP). L'aperçu
+      donne le nombre de points k obtenu.</p>
+    <div class="row">
+      <label><input type="checkbox" id="mp_shift"> grille décalée (Monkhorst-Pack)</label>
+      <label><input type="checkbox" id="primitive"> maille primitive</label>
+      <label>charge <input type="number" id="charge" value="0" step="1" min="-50" max="50"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span> Structure de bandes</h2>
+    <div class="row">
+      <label><input type="checkbox" id="band" checked> calculer les bandes</label>
+      <label>points par segment <input type="number" id="band_npts" value="30" min="5" max="200"></label>
+    </div>
+    <div class="row">
+      <label>chemin <input type="text" id="path" placeholder="automatique" size="20"></label>
+    </div>
+    <p class="help">Notation ASE : <code>GXWKGL,UX</code> (G = Γ, la virgule coupe le chemin). Vide : chemin
+      standard de Setyawan et Curtarolo, affiché dans l'aperçu.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span> DOS projetées et liaisons</h2>
+    <div class="row">
+      <label>DOS projetées <select id="pdos">
+        <option value="element-l">par élément et par s, p, d</option>
+        <option value="element">par élément</option>
+        <option value="atom">par atome</option>
+        <option value="none">aucune</option></select></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="coop" checked> COOP des liaisons</label>
+      <label><input type="checkbox" id="cohp" checked> et populations de Hamilton (−HP ≈ −COHP)</label>
+    </div>
+    <div class="row">
+      <label><input type="radio" name="bond_mode" value="scale" checked> d &lt;</label>
+      <input type="number" id="bond_scale" value="1.20" step="0.05" min="0.5" max="3"> × (r<sub>cov</sub>A + r<sub>cov</sub>B)
+    </div>
+    <div class="row">
+      <label><input type="radio" name="bond_mode" value="rcut"> d &lt;</label>
+      <input type="number" id="rcut" value="3.0" step="0.1" min="0.5" max="8"> Å
+      <label>courbes au plus <input type="number" id="max_shells" value="12" min="1" max="50"></label>
+    </div>
+    <p class="help">Les liaisons sont regroupées par paire d'éléments et par distance : une courbe par groupe.</p>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Réglages avancés</summary>
+      <div class="row">
+        <label>portée des recouvrements <input type="number" id="rcut_overlap" value="12" step="1" min="4" max="30"> Å</label>
+      </div>
+      <p class="help">Garder au moins 12 Å avec des éléments aux orbitales diffuses (K, Cs…).</p>
+      <div class="row">
+        <label>lissage σ <input type="number" id="sigma" value="0.15" step="0.05" min="0.01" max="2"> eV</label>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="nomid"> pas de points k intermédiaires (π/2a…)</label>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="nofat"> sans fat bands</label>
+        <label><input type="checkbox" id="noorb"> sans orbitales cristallines</label>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="csv"> exporter aussi CSV + figure (bind2csv.py)</label>
+      </div>
+    </details>
+  </div>
+
+  <div class="actions">
+    <button type="button" id="btn-preview">Aperçu de l'entrée</button>
+    <button type="button" id="btn-run" class="primary">Calculer</button>
+  </div>
+</form>
+
+<!-- ======================= colonne de droite : aperçu et résultats ======================= -->
+<div>
+  <div class="card" id="card-preview">
+    <h2>Aperçu <span class="hint">poscar2bind.py, sans lancer bind</span></h2>
+    <div id="preview"><p class="muted">Choisissez une structure : l'aperçu s'affiche ici.</p></div>
+  </div>
+
+  <div class="card hidden" id="card-run">
+    <h2>Calcul <span id="run-status" class="status"></span></h2>
+    <div id="run-result"></div>
+    <details id="run-log-box" open><summary>Journal</summary><pre id="run-log"></pre></details>
+  </div>
+
+  <div class="card">
+    <h2>Calculs déjà faits <span class="hint"><button type="button" id="btn-refresh">Actualiser</button></span></h2>
+    <div id="runs"><p class="muted">Aucun.</p></div>
+  </div>
+</div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+// ---------------------------------------------------------------- formulaire -> options
+function radio(name) { return document.querySelector(`input[name=${name}]:checked`).value; }
+function options() {
+  const num = id => $(id).value, chk = id => $(id).checked;
+  return {
+    format: $("format").value,
+    kmode: radio("kmode"), kspacing: num("kspacing"),
+    kmesh1: num("kmesh1"), kmesh2: num("kmesh2"), kmesh3: num("kmesh3"),
+    mp_shift: chk("mp_shift"), primitive: chk("primitive"), charge: num("charge") || 0,
+    band: chk("band"), path: $("path").value, band_npts: num("band_npts"),
+    pdos: $("pdos").value,
+    coop: chk("coop"), cohp: chk("cohp"), bond_mode: radio("bond_mode"),
+    bond_scale: num("bond_scale"), rcut: num("rcut"), max_shells: num("max_shells"),
+    rcut_overlap: num("rcut_overlap"), sigma: num("sigma"),
+    nomid: chk("nomid"), nofat: chk("nofat"), noorb: chk("noorb"), csv: chk("csv"),
+  };
+}
+function payload() {
+  return { structure: $("structure").value, name: $("name").value.trim() || "phase", options: options() };
+}
+
+// champs grisés selon les choix
+function syncEnabled() {
+  const mesh = radio("kmode") === "mesh";
+  $("kspacing").disabled = mesh;
+  for (const i of [1, 2, 3]) $("kmesh" + i).disabled = !mesh;
+  $("path").disabled = $("band_npts").disabled = !$("band").checked;
+  const coop = $("coop").checked, rc = radio("bond_mode") === "rcut";
+  $("cohp").disabled = $("max_shells").disabled = !coop;
+  $("bond_scale").disabled = !coop || rc;
+  $("rcut").disabled = !coop || !rc;
+  document.querySelectorAll("input[name=bond_mode]").forEach(r => r.disabled = !coop);
+}
+
+// ---------------------------------------------------------------- appels au serveur
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                               body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ error: "réponse illisible du serveur" }));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function showError(where, msg) { $(where).innerHTML = `<div class="msg err">${esc(msg)}</div>`; }
+
+// ---------------------------------------------------------------- structure
+function setName(fromFile) {
+  if ($("name").dataset.touched) return;
+  let n = fromFile.replace(/\.[^.]*$/, "");
+  if (/^(POSCAR|CONTCAR)/i.test(fromFile)) n = "phase";
+  $("name").value = n.replace(/[^A-Za-z0-9_.+-]/g, "_").slice(0, 64) || "phase";
+}
+$("name").addEventListener("input", () => { $("name").dataset.touched = "1"; });
+
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > 5e6) { showError("preview", "Fichier trop gros (5 Mo au plus)."); return; }
+  $("structure").value = await f.text();
+  $("format").value = /\.cif$/i.test(f.name) ? "cif" : "vasp";
+  setName(f.name);
+  schedulePreview(0);
+});
+$("ex-diamant").addEventListener("click", async () => {
+  const r = await fetch("/api/example/diamant");
+  const j = await r.json();
+  $("structure").value = j.content; $("format").value = j.format;
+  $("name").value = j.name; delete $("name").dataset.touched;
+  schedulePreview(0);
+});
+
+// ---------------------------------------------------------------- aperçu
+let previewTimer = null, previewSeq = 0;
+function schedulePreview(delay = 600) {
+  clearTimeout(previewTimer);
+  if (!$("structure").value.trim()) return;
+  previewTimer = setTimeout(doPreview, delay);
+}
+async function doPreview() {
+  const seq = ++previewSeq;
+  $("preview").innerHTML = '<p class="status run">préparation de l\'entrée…</p>';
+  try {
+    const r = await post("/api/preview", payload());
+    if (seq !== previewSeq) return;                       // un aperçu plus récent est parti
+    renderPreview(r);
+  } catch (err) {
+    if (seq === previewSeq) showError("preview", err.message);
+  }
+}
+const len = v => Math.hypot(v[0], v[1], v[2]);
+function renderPreview(r) {
+  if (!r.ok) {
+    const lines = (r.stderr || r.stdout || "").trim().split("\n");
+    $("preview").innerHTML = `<div class="msg err">poscar2bind.py a refusé la structure ou les options :<br>
+      <code>${esc(lines[lines.length - 1] || "erreur inconnue")}</code></div>
+      <details><summary>Message complet</summary><pre>${esc(r.stderr || r.stdout)}</pre></details>`;
+    return;
+  }
+  const m = r.meta, rows = [];
+  const add = (k, v) => rows.push(`<tr><td>${k}</td><td>${v}</td></tr>`);
+  add("formule", `<b>${esc(m.formula)}</b> — ${m.symbols.length} atomes`);
+  add("maille a, b, c", m.cell.map(v => len(v).toFixed(3)).join(", ") + " Å");
+  add("électrons de valence", m.electrons);
+  add("orbitales atomiques", m.orbitals.length + " (taille de la matrice H(k))");
+  add("grille de k", `${m.kmesh.join(" × ")} → <b>${m.nkpts_irreducible}</b> points (renversement du temps)`);
+  add("mailles voisines (recouvrements)", m.overlap_cells.join(" × "));
+  if (m.band) add("chemin de bandes", `<code>${esc(m.band.path)}</code> (${m.band.npts_per_segment} points par segment)`);
+  else add("chemin de bandes", "aucun");
+  add("DOS projetées", m.pdos.length ? m.pdos.map(p => esc(p.label)).join(", ") : "aucune");
+  let coop = "";
+  if (m.coop && m.coop.length) {
+    const seen = new Map();
+    for (const c of m.coop) {
+      const key = c.pair + c.d;
+      if (!seen.has(key)) seen.set(key, { pair: c.pair, d: c.d, n: c.nbonds, q: [] });
+      seen.get(key).q.push(c.quantity === "HP" ? "−HP" : "COOP");
+    }
+    coop = `<table><tr><th>liaison</th><th>d (Å)</th><th>nombre par maille</th><th>courbes</th></tr>` +
+      [...seen.values()].map(s => `<tr><td>${esc(s.pair)}</td><td>${s.d.toFixed(3)}</td><td>${s.n}</td>
+        <td>${s.q.join(", ")}</td></tr>`).join("") + "</table>";
+  }
+  add("liaisons", coop || "aucune (COOP désactivé ou aucune liaison trouvée)");
+  $("preview").innerHTML = `<table class="kv">${rows.join("")}</table>
+    <details><summary>Commande équivalente dans un terminal</summary><pre class="cmd">${esc(r.cmd)}</pre></details>
+    <details><summary>Entrée bind (${r.bind.split("\n").length} lignes)</summary><pre>${esc(r.bind)}</pre></details>`;
+}
+$("btn-preview").addEventListener("click", () => {
+  if (!$("structure").value.trim()) { showError("preview", "Aucune structure : choisissez un fichier POSCAR ou CIF."); return; }
+  doPreview();
+});
+$("structure").addEventListener("input", () => schedulePreview(900));
+$("form").addEventListener("change", e => {
+  syncEnabled();
+  if (e.target.id !== "file" && e.target.id !== "structure") schedulePreview();
+});
+
+// ---------------------------------------------------------------- calcul
+let pollTimer = null;
+$("btn-run").addEventListener("click", async () => {
+  if (!$("structure").value.trim()) { showError("preview", "Aucune structure : choisissez un fichier POSCAR ou CIF."); return; }
+  $("card-run").classList.remove("hidden");
+  $("run-result").innerHTML = ""; $("run-log").textContent = "";
+  try {
+    const job = await post("/api/run", payload());
+    $("btn-run").disabled = true;
+    poll(job.id);
+  } catch (err) {
+    setStatus("err", "refusé");
+    showError("run-result", err.message);
+  }
+});
+function setStatus(cls, text) { const s = $("run-status"); s.className = "status " + cls; s.textContent = text; }
+async function poll(id) {
+  clearTimeout(pollTimer);
+  let job;
+  try { job = await (await fetch("/api/job/" + id)).json(); }
+  catch { setStatus("err", "serveur injoignable"); $("btn-run").disabled = false; return; }
+  const log = $("run-log"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+  log.textContent = job.log;
+  if (atEnd) log.scrollTop = log.scrollHeight;
+  if (job.state === "running") {
+    setStatus("run", `« ${job.name} » en cours… ${Math.round(Date.now() / 1000 - job.t0)} s`);
+    pollTimer = setTimeout(() => poll(id), 800);
+    return;
+  }
+  $("btn-run").disabled = false;
+  refreshRuns();
+  if (job.state === "done") {
+    setStatus("ok", `« ${job.name} » terminé en ${job.seconds} s`);
+    const page = `/runs/${encodeURIComponent(job.name)}/${encodeURIComponent(job.name)}_view.html`;
+    $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">Ouvrir la page ehtview ↗</a>
+      <details><summary>Commande équivalente dans un terminal</summary><pre class="cmd">${esc(job.cmd)}</pre></details>`;
+    $("run-log-box").open = false;
+  } else {
+    setStatus("err", `« ${job.name} » : échec`);
+    const lines = job.log.trim().split("\n").filter(l => l.startsWith("eht-run :") || /error|erreur/i.test(l));
+    showError("run-result", lines[lines.length - 1] || "le calcul a échoué : voir le journal");
+    $("run-log-box").open = true;
+  }
+}
+
+// ---------------------------------------------------------------- calculs précédents
+async function refreshRuns() {
+  let runs;
+  try { runs = await (await fetch("/api/runs")).json(); } catch { return; }
+  if (!runs.length) { $("runs").innerHTML = '<p class="muted">Aucun.</p>'; return; }
+  const link = (r, f) => `<a href="/runs/${encodeURIComponent(r)}/${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f)}</a>`;
+  $("runs").innerHTML = `<table><tr><th>calcul</th><th>date</th><th>page</th><th>fichiers</th></tr>` +
+    runs.map(r => `<tr><td><b>${esc(r.name)}</b>${r.running ? ' <span class="muted">(en cours)</span>' : ""}</td>
+      <td class="muted">${esc(r.mtime)}</td>
+      <td>${r.has_view ? link(r.name, r.name + "_view.html") : '<span class="muted">—</span>'}</td>
+      <td class="files"><details><summary>${r.files.length}</summary>
+        ${r.files.filter(f => f !== r.name + "_view.html").map(f => link(r.name, f)).join(" ")}</details></td></tr>`).join("") +
+    "</table>";
+}
+$("btn-refresh").addEventListener("click", refreshRuns);
+
+syncEnabled();
+refreshRuns();
+</script>
+</body>
+</html>
