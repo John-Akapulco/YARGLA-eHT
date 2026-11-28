@@ -18,6 +18,7 @@
 !>   -fatorb         fat bands par orbitale (C-px, C-py, C-pz...) au lieu de par couche (C-s, C-p)
 !>   -lobster F      ajoute un COHPCAR.lobster (−COHP) pour comparaison
 !>   -lobcoop F      ajoute un COOPCAR.lobster
+!>   -lobcobi F      ajoute un COBICAR.lobster (COBI, intégrale = ICOBI, indice de liaison)
 !>   -bind EXE       exécutable bind      [variable EHT_BIND, sinon « bind »]
 !>   -template F     modèle HTML          [variable EHTVIEW_TEMPLATE, sinon celui de l'installation]
 !>   -o F            fichier HTML produit [foo_view.html]
@@ -34,7 +35,7 @@ program ehtview
 #endif
 
   character(len=LL) :: bindfile = '', base, outhtml = '', templ = '', bindexe = '', arg
-  character(len=LL) :: lobfile = '', lobcoopfile = '', fkorb, ffat
+  character(len=LL) :: lobfile = '', lobcoopfile = '', lobcobifile = '', fkorb, ffat
   real(dp) :: sigma = 0.15_dp, de = 0.02_dp
   logical :: do_orb = .true., do_fat = .true., use_special = .true., use_mid = .true., changed
   logical :: fat_by_orb = .false.
@@ -44,7 +45,7 @@ program ehtview
 
   type(bind_run) :: r
   type(band_data) :: b
-  type(lobster_data) :: lob, lobc
+  type(lobster_data) :: lob, lobc, lobb
   logical :: has_band, is_hp(256)
   integer :: nhp, jumps(64), njumps
 
@@ -183,6 +184,7 @@ program ehtview
   ! ------------------------------------------------------------- LOBSTER
   if (len_trim(lobfile) > 0) call read_lobster(lobfile, lob)
   if (len_trim(lobcoopfile) > 0) call read_lobster(lobcoopfile, lobc)
+  if (len_trim(lobcobifile) > 0) call read_lobster(lobcobifile, lobb)
 
   ! ------------------------------------------------- grille et élargissement
   emin = minval(r%tdos%e(1:r%tdos%n)) - 4*sigma
@@ -204,6 +206,7 @@ contains
     if (n == 0) then
       write(*, '(a)') 'usage : ehtview foo.bind [-sigma S] [-de D] [-k LAB k1 k2 k3]... [-nospecial]'
       write(*, '(a)') '                 [-noorb] [-nofat] [-fatorb] [-lobster COHPCAR.lobster] [-lobcoop COOPCAR.lobster]'
+      write(*, '(a)') '                 [-lobcobi COBICAR.lobster]'
       write(*, '(a)') '                 [-bind EXE] [-template F] [-o page.html]'
       stop
     end if
@@ -230,6 +233,7 @@ contains
       case ('-fatorb'); fat_by_orb = .true.
       case ('-lobster'); i = i + 1; call get_command_argument(i, lobfile)
       case ('-lobcoop'); i = i + 1; call get_command_argument(i, lobcoopfile)
+      case ('-lobcobi'); i = i + 1; call get_command_argument(i, lobcobifile)
       case ('-bind'); i = i + 1; call get_command_argument(i, bindexe)
       case ('-template'); i = i + 1; call get_command_argument(i, templ)
       case ('-o'); i = i + 1; call get_command_argument(i, outhtml)
@@ -469,6 +473,7 @@ contains
     ! --- LOBSTER
     call jkey(u, 'lobster'); call write_lob(u, lob, len_trim(lobfile) > 0, 'COHP')
     call jkey(u, 'lobster_coop'); call write_lob(u, lobc, len_trim(lobcoopfile) > 0, 'COOP')
+    call jkey(u, 'lobster_cobi'); call write_lob(u, lobb, len_trim(lobcobifile) > 0, 'COBI')
     write(u, '(a)') '};'
   end subroutine write_data_json
 

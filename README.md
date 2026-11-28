@@ -10,11 +10,16 @@ autonome**, qui s'ouvre par double-clic, sans serveur, sans bibliothèque et san
 - structure de bandes, avec **fat bands** (poids de Mulliken par élément et par orbitale s/p/d) ;
 - DOS totale et projetées ;
 - COOP et populations de Hamilton (−HP, l'analogue eHT du −COHP), par liaison ;
-- en option, le **−COHP de LOBSTER** (fichier `COHPCAR.lobster`) à côté de l'eHT, pour comparaison ;
+- en option, le **−COHP**, le **COOP** et le **COBI de LOBSTER** (`COHPCAR.lobster`, `COOPCAR.lobster`,
+  `COBICAR.lobster`) à côté de l'eHT, pour comparaison ; l'intégrale du COBI à E_F, l'ICOBI, est un indice de liaison ;
 - **l'orbitale cristalline d'une bande à plusieurs points k** : les points de haute symétrie du chemin (k = 0,
   π/a…) et les milieux des segments (π/2a…). Elle est dessinée à la manière de R. Hoffmann (*Solids and
   Surfaces*), avec des lobes dont la taille suit le coefficient et le remplissage suit la phase, et elle est
-  accompagnée du tableau des coefficients.
+  accompagnée du tableau des coefficients ;
+- la **zone de Brillouin** (3D, orientable à la souris) avec les points spéciaux et le chemin des bandes.
+
+La page et l'interface `eht-gui` existent en **français et en anglais américain** : petits drapeaux en haut à
+droite. Le choix est mémorisé par le navigateur ; à la première visite, la langue suit celle du navigateur.
 
 Le programme est destiné aux étudiants de Master : environ 1 700 lignes de Fortran commentées en français, un
 module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en JavaScript pur.
@@ -100,7 +105,8 @@ supermailles, étiquettes (élément ou numéro d'atome de l'entrée bind), expo
 critère du COOP, et un clic sur une liaison du tableau de l'aperçu la surligne dans la structure. **Mesures** : un clic sur 2, 3 ou 4 atomes
 donne la distance, l'angle de valence (au sommet du 2ᵉ atome) ou l'angle dièdre (convention IUPAC, −180° à
 +180°). Les atomes hors de la maille d'origine sont repérés par leur translation, par exemple `C2(+1,0,0)`.
-Les mesures s'accumulent dans un historique copiable en CSV. « Calculer » lance le calcul en arrière-plan,
+Les mesures s'accumulent dans un historique copiable en CSV. La **zone de Brillouin** de la maille s'affiche
+aussi, avec les points spéciaux et le chemin des bandes choisi (automatique ou saisi). « Calculer » lance le calcul en arrière-plan,
 affiche le journal, puis donne le lien vers la page ehtview. Les calculs sont rangés dans `./eht_calculs/NOM/`
 (option `--workdir`) et restent accessibles dans la liste « Calculs déjà faits ».
 
@@ -171,7 +177,7 @@ Options :
 -nomid            n'ajoute pas les milieux des segments (k = π/2a…)
 -noorb, -nofat    pas d'orbitales / pas de fat bands
 -fatorb           fat bands par orbitale (C-px, C-py, C-pz…) au lieu de par couche (C-s, C-p)
--lobster F        ajoute COHPCAR.lobster ;  -lobcoop F : COOPCAR.lobster
+-lobster F        ajoute COHPCAR.lobster ;  -lobcoop F : COOPCAR.lobster ;  -lobcobi F : COBICAR.lobster
 -bind EXE  -template F  -o page.html
 ```
 
@@ -212,6 +218,9 @@ EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
   des ronds blancs.
 - **Galerie** : choisir la direction de vue (a, b, c, x, y, z), la supermaille et la taille des lobes. Un clic
   sur une vignette affiche ses coefficients dans le tableau.
+- **Zone de Brillouin** : première zone (cellule de Wigner-Seitz du réseau réciproque, calculée dans la page),
+  points spéciaux, chemin des bandes en orange et tableau des coordonnées réduites. Le survol de la structure
+  de bandes place un cercle bleu sur le point k correspondant. Absente pour les systèmes 1D et 2D.
 
 ## Conventions
 
@@ -225,7 +234,14 @@ EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
 - COOP : convention de bind, par liaison, égale à la **moitié** de la population de recouvrement de Mulliken.
   HP < 0 pour une interaction liante : on trace −HP.
 - LOBSTER : E_F de LOBSTER aligné sur E_F de l'eHT. Les échelles d'énergie diffèrent, donc on ne compare que
-  les tendances.
+  les tendances. Par fichier, la page garde la courbe « Average » et les 7 liaisons de plus grande |intégrale à
+  E_F|, une par paire d'éléments et par distance. Spin polarisé : somme des deux spins.
+- COBI (Crystal Orbital Bond Index, LOBSTER ≥ 4.1 ; Müller *et al.*, *J. Phys. Chem. C* 2021, 125, 7959) :
+  positif pour une interaction liante, tracé sans changement de signe (comme pymatgen). ICOBI ≈ 1 pour une
+  liaison covalente simple, proche de 0 pour une interaction ionique. Lecture vérifiée sur des fichiers LOBSTER
+  réels (données de test de LobsterPy : K₃Sb, NaCl, CdF₂, spin polarisé) : l'ICOBI à E_F tiré de `COBICAR`
+  redonne celui d'`ICOBILIST.lobster` ; de même pour `COHPCAR` / `ICOHPLIST`. Les fichiers `.gz` sont à
+  décompresser d'abord (`gunzip -k`).
 
 ## Architecture du code
 
@@ -234,7 +250,7 @@ EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
 | `src/m_util.f90` | précision, chaînes, lecture de fichiers, inverse 3×3 |
 | `src/m_bindout.f90` | lecture de `.out` (structure, orbitales, DOS, COOP, E_F) et de `.band` |
 | `src/m_kruns.f90` | entrée bind « points k choisis », lancement de bind, lecture des coefficients |
-| `src/m_lobster.f90` | lecture de `COHPCAR.lobster` / `COOPCAR.lobster` |
+| `src/m_lobster.f90` | lecture de `COHPCAR.lobster` / `COOPCAR.lobster` / `COBICAR.lobster` |
 | `src/m_json.f90` | écriture JSON minimale |
 | `src/ehtview.F90` | programme principal : options, axe des k, élargissement, écriture de la page |
 | `share/ehtview_template.html` | page (HTML + CSS + JS), les données sont insérées à la place de `/*__EHTVIEW_DATA__*/` |
@@ -248,8 +264,8 @@ EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
 - Grosses mailles : la sortie « fat » de bind grossit comme N_k × N_orb². Au-delà de 3·10⁷ valeurs, les fat bands
   sont abandonnées avec un avertissement. Pour KC8 (72 orbitales, 391 points k) : 45 Mo, 26 s la première fois,
   6 s ensuite.
-- LOBSTER à spin polarisé : somme des deux spins en supposant les colonnes du spin 1 avant celles du spin 2,
-  **non vérifié** sur un vrai fichier.
+- COBI à plusieurs centres (`cobiBetween` avec 3 atomes ou plus) : étiquettes lues d'après le lecteur de pymatgen,
+  **non vérifié** sur un vrai fichier ; COBI des orbitales de fragments (LCFO) : non pris en charge.
 - `K points auto` et calculs de Walsh de bind : non pris en charge.
 - Calculs moléculaires (`Molecular`) : non testés.
 - `eht-run` est un script bash : macOS et Linux (sous Windows, passer par WSL).

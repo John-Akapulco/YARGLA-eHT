@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* langue avant le premier affichage */ try { var l = localStorage.getItem("eht-lang"); } catch (e) {}
+if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
 <title>ehtview</title>
 <!--
   ehtview -- page produite par le programme Fortran « ehtview » à partir des
@@ -57,6 +60,15 @@
   .note { color: var(--text2); font-size: 11.5px; max-width: 1000px; }
   .flex { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
   details summary { cursor: pointer; color: var(--text2); }
+  /* langue */
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  header { position: relative; padding-right: 90px; }
+  #lang { position: absolute; top: 10px; right: 16px; display: flex; gap: 4px; }
+  #lang button { border: 1px solid transparent; background: none; padding: 3px; border-radius: 4px; line-height: 0;
+                 opacity: .45; cursor: pointer; }
+  #lang button:hover { opacity: .8; background: none; }
+  #lang button.on { opacity: 1; border-color: #b5b5b5; }
+  #lang svg { display: block; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
 </style>
 </head>
 <body>
@@ -65,6 +77,7 @@
 </script>
 
 <header>
+  <div class="lang" id="lang"></div>
   <h1 id="title">ehtview</h1>
   <div class="meta" id="meta"></div>
 </header>
@@ -72,34 +85,51 @@
 <div class="controls">
   <span><label>E min </label><input type="number" id="emin" step="1"></span>
   <span><label>E max </label><input type="number" id="emax" step="1"></span>
-  <label><input type="checkbox" id="fzero" checked> énergies relatives à E<sub>F</sub></label>
-  <button id="reset">Fenêtre par défaut</button>
-  <span><label>Fat bands </label><select id="fatsel"><option value="-1">aucune</option></select></span>
-  <span class="note">Molette sur un graphe : zoom en énergie. Clic sur une bande : la sélectionne pour la galerie d'orbitales.</span>
+  <label><input type="checkbox" id="fzero" checked> <span data-l="fr">énergies relatives à E<sub>F</sub></span><span data-l="en">energies relative to E<sub>F</sub></span></label>
+  <button id="reset"><span data-l="fr">Fenêtre par défaut</span><span data-l="en">Default window</span></button>
+  <span><label>Fat bands </label><select id="fatsel"><option value="-1" data-en="none">aucune</option></select></span>
+  <span class="note"><span data-l="fr">Molette sur un graphe : zoom en énergie. Clic sur une bande : la sélectionne pour la galerie d'orbitales.</span><span data-l="en">Mouse wheel on a plot: zoom in energy. Click on a band: select it for the orbital gallery.</span></span>
 </div>
 
 <section>
   <div class="row" id="plots"></div>
 </section>
 
+<section id="bzsec">
+  <h2><span data-l="fr">Zone de Brillouin et chemin des bandes</span><span data-l="en">Brillouin zone and band path</span></h2>
+  <div class="flex">
+    <svg id="bz-svg" width="360" height="330" style="border:1px solid var(--grid);border-radius:6px"></svg>
+    <div class="note" style="max-width:460px">
+      <div id="bz-table"></div>
+      <div id="bz-info" style="min-height:1.4em;margin-top:6px"></div>
+      <p><span data-l="fr">Première zone de Brillouin (réseau réciproque b₁, b₂, b₃, 2π inclus), points spéciaux et chemin des
+      bandes en orange ; arêtes cachées en pointillés. Glisser : tourner ; double-clic : vue initiale. Le cercle bleu
+      suit le point k survolé sur la structure de bandes.</span><span data-l="en">First Brillouin zone (reciprocal lattice b₁, b₂, b₃, 2π
+      included), special points and the band path in orange; hidden edges are dashed. Drag: rotate; double-click:
+      reset view. The blue circle follows the k-point hovered on the band structure.</span></p>
+    </div>
+  </div>
+</section>
+
 <section id="orbsec">
-  <h2>Orbitale cristalline d'une bande aux points k choisis</h2>
+  <h2><span data-l="fr">Orbitale cristalline d'une bande aux points k choisis</span><span data-l="en">Crystal orbital of a band at selected k-points</span></h2>
   <div class="controls" style="padding-left:0;border:0">
-    <span><label>Bande n° </label><button id="bprev">◀</button>
+    <span><label><span data-l="fr">Bande n°</span><span data-l="en">Band no.</span> </label><button id="bprev">◀</button>
       <input type="number" id="band" min="1" step="1"> <button id="bnext">▶</button></span>
-    <span><label>Vue le long de </label><select id="view">
+    <span><label><span data-l="fr">Vue le long de</span><span data-l="en">View along</span> </label><select id="view">
       <option value="c">c</option><option value="b">b</option><option value="a">a</option>
       <option value="z">z</option><option value="y">y</option><option value="x">x</option></select></span>
-    <span><label>Supermaille </label><input type="number" id="n1" min="1" max="6" value="3" style="width:46px">×
+    <span><label><span data-l="fr">Supermaille</span><span data-l="en">Supercell</span> </label><input type="number" id="n1" min="1" max="6" value="3" style="width:46px">×
       <input type="number" id="n2" min="1" max="6" value="3" style="width:46px">×
       <input type="number" id="n3" min="1" max="6" value="1" style="width:46px"></span>
-    <span><label>Taille des lobes </label><input type="range" id="lobe" min="0.2" max="2.5" step="0.05" value="1"></span>
-    <label><input type="checkbox" id="showcell" checked> maille</label>
+    <span><label><span data-l="fr">Taille des lobes</span><span data-l="en">Lobe size</span> </label><input type="range" id="lobe" min="0.2" max="2.5" step="0.05" value="1"></span>
+    <label><input type="checkbox" id="showcell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
   </div>
   <div class="gallery" id="gallery"></div>
   <div class="flex" style="margin-top:12px">
     <div><h2 id="ctitle">Coefficients</h2><div id="ctable"></div></div>
     <div class="note" style="max-width:520px">
+      <div data-l="fr">
       <p><b>Lecture.</b> On dessine Re ψ<sub>n,k</sub> dans une supermaille : sur l'atome de la maille
       <b>R</b> = n₁<b>a</b>+n₂<b>b</b>+n₃<b>c</b>, chaque orbitale atomique porte le coefficient
       Re[c<sub>μ</sub> e<sup>2iπ k·n</sup>]. Lobes <span style="color:var(--pos)">pleins bleus</span> : phase +.
@@ -112,12 +142,27 @@
       « Mulliken » donne la part de chaque orbitale atomique (somme = 1).</p>
       <p>Les orbitales f ne sont pas dessinées. La forme des d est schématique (dz² : deux lobes + quatre petits lobes
       équatoriaux).</p>
+      </div>
+      <div data-l="en">
+      <p><b>How to read it.</b> Re ψ<sub>n,k</sub> is drawn in a supercell: on the atom of cell
+      <b>R</b> = n₁<b>a</b>+n₂<b>b</b>+n₃<b>c</b>, each atomic orbital carries the coefficient
+      Re[c<sub>μ</sub> e<sup>2iπ k·n</sup>]. <span style="color:var(--pos)">Filled blue</span> lobes: + phase.
+      <span style="color:var(--neg)">Hollow red</span> lobes: − phase. The size is proportional to the coefficient.
+      The p orbitals of one atom are combined into a single oriented p orbital.</p>
+      <p><b>Gauge.</b> A Bloch function is defined up to a phase. The phase is chosen so that the largest
+      coefficient is real and positive. For a degenerate level, the mixing between partners is arbitrary
+      (it is the diagonalizer's): only the subspace is meaningful.</p>
+      <p><b>Coefficients.</b> The coefficients are not normalized to 1 (normalization c<sup>†</sup>Sc = 1). The
+      “Mulliken” column gives the share of each atomic orbital (sum = 1).</p>
+      <p>f orbitals are not drawn. The d shapes are schematic (dz²: two lobes + four small equatorial
+      lobes).</p>
+      </div>
     </div>
   </div>
 </section>
 
 <section>
-  <details><summary>Données et conventions</summary>
+  <details><summary><span data-l="fr">Données et conventions</span><span data-l="en">Data and conventions</span></summary>
     <div class="note" id="conv"></div>
   </details>
 </section>
@@ -134,6 +179,47 @@ const $ = id => document.getElementById(id);
 const fmt = (x, n = 3) => (x === null || x === undefined) ? "–" : Number(x).toFixed(n);
 const nz = x => Math.abs(x) < 5e-3 ? 0 : x;
 const greek = s => s.replace(/^G$|\bG\b/g, "Γ").replace(/GAMMA/gi, "Γ");
+
+// ---------------------------------------------------------------- langue : français / anglais (États-Unis)
+// Textes fixes : paires <span data-l="fr">…</span><span data-l="en">…</span>, la langue cachée l'est par CSS
+// (html[lang]) ; <option>, placeholder et title : attributs data-en, data-en-placeholder, data-en-title.
+// Textes produits par le script : tr("français", "English"). Choix mémorisé dans localStorage (« eht-lang »).
+let LANG = document.documentElement.lang === "en-US" ? "en" : "fr";
+const tr = (fr, en) => LANG === "en" ? en : fr;
+const FLAGS = {
+  fr: '<svg width="22" height="15" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002654"/>' +
+      '<rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg>',
+  en: '<svg width="22" height="15" viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#b22234"/>' +
+      '<path d="M0 1.5h19M0 3.5h19M0 5.5h19M0 7.5h19M0 9.5h19M0 11.5h19" stroke="#fff"/>' +
+      '<rect width="7.6" height="7" fill="#3c3b6e"/><g fill="#fff">' +
+      [1, 3, 5].map(y => [1.3, 3.8, 6.3].map(x => `<circle cx="${x}" cy="${y + 0.2}" r="0.45"/>`).join("")).join("") +
+      '</g></svg>',
+};
+function applyLang() {
+  document.documentElement.lang = LANG === "en" ? "en-US" : "fr";
+  for (const [attr, prop] of [["en", "textContent"], ["enPlaceholder", "placeholder"], ["enTitle", "title"]]) {
+    const sel = "[data-" + attr.replace(/[A-Z]/g, c => "-" + c.toLowerCase()) + "]";
+    document.querySelectorAll(sel).forEach(e => {
+      const keep = "fr" + attr.slice(2);                      // data-fr, data-fr-placeholder, data-fr-title
+      if (e.dataset[keep] === undefined) e.dataset[keep] = e[prop];
+      e[prop] = tr(e.dataset[keep], e.dataset[attr]);
+    });
+  }
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+}
+function initLang(onChange) {
+  $("lang").innerHTML = ["fr", "en"].map(l => {
+    const name = l === "fr" ? "Français" : "English (US)";
+    return `<button type="button" data-lang="${l}" title="${name}" aria-label="${name}">${FLAGS[l]}</button>`;
+  }).join("");
+  $("lang").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.lang === LANG) return;
+    LANG = b.dataset.lang;
+    try { localStorage.setItem("eht-lang", LANG); } catch (e) { /* stockage interdit (fichier local) */ }
+    applyLang(); onChange();
+  }));
+  applyLang();
+}
 
 // ------------------------------------------------------------------ état
 const S = {
@@ -193,7 +279,7 @@ function makePanel(parent, { title, width, xlabel, xmin, xmax, yaxis = false, sy
   div.className = "panel"; div.style.width = width + "px";
   const tt = document.createElement("div"); tt.className = "ptitle";
   tt.innerHTML = `<span>${title}</span>`;
-  const btn = document.createElement("button"); btn.textContent = "SVG"; btn.title = "Exporter en SVG";
+  const btn = document.createElement("button"); btn.textContent = "SVG"; btn.title = tr("Exporter en SVG", "Export as SVG");
   tt.appendChild(btn);
   div.appendChild(tt);
   const svg = el("svg", { width, height: H, viewBox: `0 0 ${width} ${H}` }, div);
@@ -261,16 +347,17 @@ function drawPlots() {
   drawDOS(root, E);
   const coops = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind !== "HP");
   const hps = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind === "HP");
-  if (coops.length) drawCurves(root, E, coops, "COOP par liaison", "COOP", 1, "ehtview_coop.svg");
+  if (coops.length) drawCurves(root, E, coops, tr("COOP par liaison", "COOP per bond"), "COOP", 1, "ehtview_coop.svg");
   if (hps.length) drawCurves(root, E, hps, "−HP ≈ −COHP (eV)", "−HP", -1, "ehtview_hp.svg");
   if (D.lobster) drawLobster(root, D.lobster, "−COHP LOBSTER (eV)", -1);
   if (D.lobster_coop) drawLobster(root, D.lobster_coop, "COOP LOBSTER", 1);
+  if (D.lobster_cobi) drawLobster(root, D.lobster_cobi, "COBI LOBSTER", 1);
 }
 
 function drawBands(root, sh) {
   const B = D.bands, x = B.x;
-  const P = makePanel(root, { title: "Structure de bandes", width: 500, xlabel: "",
-                              xmin: x[0], xmax: x[x.length - 1], yaxis: true, file: "ehtview_bandes.svg" });
+  const P = makePanel(root, { title: tr("Structure de bandes", "Band structure"), width: 500, xlabel: "",
+                              xmin: x[0], xmax: x[x.length - 1], yaxis: true, file: tr("ehtview_bandes.svg", "ehtview_bands.svg") });
   const { plot, X, Y, svg, m, H } = P;
   for (const t of B.ticks) {
     el("line", { x1: X(t.x), x2: X(t.x), y1: m.t, y2: H - m.b, stroke: "#d0d0d0" }, plot);
@@ -330,9 +417,10 @@ function drawBands(root, sh) {
     const k = B.k[ik].map(v => v.toFixed(3)).join(", ");
     let fat = "";
     if (B.fat) fat = "<br>" + D.groups.map((g, i) => `${g} ${(100 * B.fat[ik][ib][i]).toFixed(0)}%`).join(" · ");
-    showTip(ev, `bande ${ib + 1} · E = ${(B.E[ik][ib] - sh).toFixed(3)} eV<br>k = (${k})${fat}`);
+    if (BZV) BZV.marker(B.k[ik]);
+    showTip(ev, `${tr("bande", "band")} ${ib + 1} · E = ${(B.E[ik][ib] - sh).toFixed(3)} eV<br>k = (${k})${fat}`);
   });
-  hit.addEventListener("mouseleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); if (BZV) BZV.marker(null); });
   hit.addEventListener("click", ev => { setBand(nearest(ev).ib + 1); });
 }
 
@@ -366,12 +454,12 @@ function visibleMax(E, ys) {
 }
 
 function drawDOS(root, E) {
-  const items = [{ key: "dos:tot", label: "totale", color: "#191919", y: D.dos.total }];
+  const items = [{ key: "dos:tot", label: tr("totale", "total"), color: "#191919", y: D.dos.total }];
   D.dos.proj.forEach((p, i) => items.push({ key: "dos:" + i, label: p.label, color: COLORS[i % 8], y: p.y,
-                                            title: `∫ jusqu'à E_F = ${fmt(p.int_EF, 3)} e⁻` }));
+                                            title: `∫ ${tr("jusqu'à", "up to")} E_F = ${fmt(p.int_EF, 3)} e⁻` }));
   const shown = items.filter(it => !S.hidden.has(it.key));
   const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
-  const P = makePanel(root, { title: "DOS", width: 190, xlabel: "états/eV/maille", xmin: 0, xmax: mx,
+  const P = makePanel(root, { title: "DOS", width: 190, xlabel: tr("états/eV/maille", "states/eV/cell"), xmin: 0, xmax: mx,
                               yaxis: !D.bands, file: "ehtview_dos.svg" });
   for (const it of shown) {
     if (it.key === "dos:tot") {
@@ -388,11 +476,12 @@ function drawCurves(root, E, curves, xlabel, title, sign, file) {
   const items = curves.map((c, j) => ({
     key: "coop:" + c.i, color: COLORS[j % 8], y: c.y.map(v => sign * v),
     label: `${c.label} ${fmt(c.d, 3)} Å`,
-    title: `${c.nbonds} liaison(s) moyennée(s) · ∫ jusqu'à E_F = ${fmt(c.avg, 4)}${c.kind === "HP" ? " eV" : ""}`,
+    title: tr(`${c.nbonds} liaison(s) moyennée(s) · ∫ jusqu'à E_F = `, `${c.nbonds} bond(s) averaged · ∫ up to E_F = `) +
+           `${fmt(c.avg, 4)}${c.kind === "HP" ? " eV" : ""}`,
   }));
   const shown = items.filter(it => !S.hidden.has(it.key));
   const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
-  const P = makePanel(root, { title: title + " (liant > 0)", width: 200, xlabel, xmin: -mx, xmax: mx,
+  const P = makePanel(root, { title: title + tr(" (liant > 0)", " (bonding > 0)"), width: 200, xlabel, xmin: -mx, xmax: mx,
                               symmetric: true, file });
   el("line", { x1: P.X(0), x2: P.X(0), y1: P.m.t, y2: P.H - P.m.b, stroke: "#aaa" }, P.plot);
   for (const it of shown)
@@ -406,12 +495,13 @@ function drawLobster(root, L, xlabel, sign) {
   const E = L.E.map(e => e + off);
   const items = L.curves.slice(0, 8).map((c, j) => ({
     key: "lob" + L.kind + ":" + j, color: COLORS[j % 8], y: c.y.map(v => sign * v),
-    label: c.label.replace(/^No\.\d+:/, ""),
-    title: `∫ jusqu'à E_F = ${fmt(interpAt(L.E, c.int, 0), 4)}`,
+    label: c.label.replace(/^No\.\d+:/, "").replace(/\((\d+\.\d+)\)$/, (m, x) => ` ${(+x).toFixed(3)} Å`),
+    title: (L.kind === "COBI" ? "ICOBI = " : "") + `∫ ${tr("jusqu'à", "up to")} E_F = ${fmt(interpAt(L.E, c.int, 0), 4)}` +
+           (L.kind === "COBI" ? tr(" (indice de liaison)", " (bond index)") : ""),
   }));
   const shown = items.filter(it => !S.hidden.has(it.key));
   const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
-  const P = makePanel(root, { title: "LOBSTER (liant > 0)", width: 200, xlabel, xmin: -mx, xmax: mx,
+  const P = makePanel(root, { title: (L.kind === "COBI" ? "COBI " : "") + tr("LOBSTER (liant > 0)", "LOBSTER (bonding > 0)"), width: 200, xlabel, xmin: -mx, xmax: mx,
                               symmetric: true, file: "ehtview_lobster.svg" });
   el("line", { x1: P.X(0), x2: P.X(0), y1: P.m.t, y2: P.H - P.m.b, stroke: "#aaa" }, P.plot);
   for (const it of shown)
@@ -422,6 +512,238 @@ function interpAt(xs, ys, x0) {
   for (let i = 1; i < xs.length; i++)
     if (xs[i] >= x0) { const t = (x0 - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[i - 1] + t * (ys[i] - ys[i - 1]); }
   return ys[ys.length - 1];
+}
+
+// ---------------------------------------------------------------- zone de Brillouin (SVG, aucune bibliothèque)
+// Première zone = cellule de Wigner-Seitz du réseau réciproque : un grand cube coupé par les plans médiateurs
+// k·G = |G|²/2 des vecteurs G = n₁b₁ + n₂b₂ + n₃b₃ (|nᵢ| ≤ 3), du plus court au plus long.
+// Les points k sont en coordonnées réduites (k = k₁b₁ + k₂b₂ + k₃b₃), comme dans bind et ASE.
+// makeBZ(svg, { cell, path, specials, info }) : cell = a, b, c (Å) en lignes ; path = liste de polylignes
+// (listes de k réduits) ; specials = [{ label, k }] ; info = élément où écrire le survol.
+function makeBZ(svg, opt) {
+  const NSVG = "http://www.w3.org/2000/svg";
+  const dot3 = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const sub3 = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+  const add3 = (u, v) => [u[0] + v[0], u[1] + v[1], u[2] + v[2]];
+  const mul3 = (u, s) => [u[0] * s, u[1] * s, u[2] * s];
+  const crs3 = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const nrm3 = u => mul3(u, 1 / (Math.hypot(...u) || 1));
+  const mk = (tag, at, parent) => {
+    const e = document.createElementNS(NSVG, tag);
+    for (const k in at) e.setAttribute(k, at[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  // réseau réciproque, 2π inclus : aᵢ·bⱼ = 2π δᵢⱼ
+  const [a1, a2, a3] = opt.cell, V = dot3(a1, crs3(a2, a3));
+  const B = [crs3(a2, a3), crs3(a3, a1), crs3(a1, a2)].map(v => mul3(v, 2 * Math.PI / V));
+  const cart = k => add3(add3(mul3(B[0], k[0]), mul3(B[1], k[1])), mul3(B[2], k[2]));
+
+  // ---- polyèdre : faces = { n (normale sortante), P (sommets dans l'ordre) }
+  const L = B.reduce((s, b) => s + Math.hypot(...b), 0);
+  let faces = [];
+  for (let ax = 0; ax < 3; ax++) for (const sg of [1, -1]) {
+    const n = [0, 0, 0]; n[ax] = sg;
+    const u = [0, 0, 0], w = [0, 0, 0]; u[(ax + 1) % 3] = 1; w[(ax + 2) % 3] = 1;
+    const c = mul3(n, L);
+    faces.push({ n, P: [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([p, q]) => add3(c, add3(mul3(u, p * L), mul3(w, q * L)))) });
+  }
+  const Gs = [];
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let k = -3; k <= 3; k++)
+    if (i || j || k) Gs.push(cart([i, j, k]));
+  Gs.sort((g, h) => dot3(g, g) - dot3(h, h));
+  const eps = 1e-9 * L * L;
+  for (const G of Gs) {
+    const d = dot3(G, G) / 2;
+    if (faces.every(f => f.P.every(p => dot3(p, G) <= d + eps))) continue;     // plan sans effet
+    const cut = [], kept = [];
+    for (const f of faces) {
+      const Q = [];
+      for (let i = 0; i < f.P.length; i++) {
+        const p = f.P[i], q = f.P[(i + 1) % f.P.length];
+        const sp = dot3(p, G) - d, sq = dot3(q, G) - d;
+        if (sp <= eps) Q.push(p);
+        if ((sp < -eps && sq > eps) || (sp > eps && sq < -eps)) {
+          const x = add3(p, mul3(sub3(q, p), sp / (sp - sq)));
+          Q.push(x); cut.push(x);
+        } else if (Math.abs(sp) <= eps) cut.push(p);
+      }
+      if (Q.length >= 3) kept.push({ n: f.n, P: Q });
+    }
+    // face nouvelle : points de coupe ordonnés autour de leur centre, dans le plan
+    const n = nrm3(G), uniq = [];
+    for (const p of cut) if (!uniq.some(q => Math.hypot(...sub3(p, q)) < 1e-7 * L)) uniq.push(p);
+    if (uniq.length >= 3) {
+      const c = mul3(uniq.reduce(add3, [0, 0, 0]), 1 / uniq.length);
+      const u = nrm3(sub3(uniq[0], c)), w = crs3(n, u);
+      uniq.sort((p, q) => Math.atan2(dot3(sub3(p, c), w), dot3(sub3(p, c), u)) - Math.atan2(dot3(sub3(q, c), w), dot3(sub3(q, c), u)));
+      kept.push({ n, P: uniq });
+    }
+    faces = kept;
+  }
+  // arêtes : paires de sommets consécutifs, avec les deux faces qui les portent
+  const verts = [], vid = p => {
+    let i = verts.findIndex(q => Math.hypot(...sub3(p, q)) < 1e-6 * L);
+    if (i < 0) { i = verts.length; verts.push(p); }
+    return i;
+  };
+  const edges = new Map();
+  faces.forEach((f, fi) => f.P.forEach((p, i) => {
+    const a = vid(p), b = vid(f.P[(i + 1) % f.P.length]);
+    if (a === b) return;
+    const key = a < b ? a + "," + b : b + "," + a;
+    if (!edges.has(key)) edges.set(key, { a, b, f: [] });
+    edges.get(key).f.push(fi);
+  }));
+  const R0 = Math.max(...verts.map(v => Math.hypot(...v)));
+  // distance de Γ à la surface de la zone dans la direction u (pour la longueur des axes)
+  const reach = u => Math.min(...faces.map(f => { const c = dot3(f.n, u); return c > 1e-9 ? dot3(f.n, f.P[0]) / c : Infinity; }));
+
+  // ---- vue : rotation R (lignes = axes écran x, y, vers l'observateur)
+  let R = null, marker = null;
+  // axe vertical de la vue initiale, lu sur la forme de la zone (comme dans les manuels) :
+  //   axe unique (hexagonal, tétragonal…) : la paire de faces d'aire à part ; sinon les 6 faces carrées
+  //   (cubique simple, CFC) ; sinon un sommet où se rejoignent 4 faces (CC). Le plus proche de z l'emporte.
+  function upAxis() {
+    const area = f => { let a = [0, 0, 0]; for (let i = 0; i < f.P.length; i++) a = add3(a, crs3(f.P[i], f.P[(i + 1) % f.P.length])); return Math.hypot(...a) / 2; };
+    const groups = [];
+    for (const f of faces) {
+      const key = [f.P.length, area(f), dot3(f.n, f.P[0])];
+      const g = groups.find(g => g.key[0] === key[0] && Math.abs(g.key[1] - key[1]) < 1e-4 * L * L && Math.abs(g.key[2] - key[2]) < 1e-4 * L);
+      if (g) g.n.push(f.n); else groups.push({ key, n: [f.n] });
+    }
+    const zbest = list => list.reduce((b, n) => Math.abs(n[2]) > Math.abs(b[2]) + 1e-6 ? n : b);
+    const orient = n => n[2] < 0 ? mul3(n, -1) : n;
+    const pair = groups.filter(g => g.n.length === 2);
+    if (pair.length) {
+      // plusieurs paires (orthorhombique…) : celle de c*
+      const c = nrm3(B[2]);
+      return orient(pair.map(g => g.n[0]).reduce((b, n) => Math.abs(dot3(n, c)) > Math.abs(dot3(b, c)) ? n : b));
+    }
+    const six = groups.find(g => g.n.length === 6 && g.key[0] === 4);
+    if (six) return orient(zbest(six.n));
+    const deg = verts.map(() => 0);
+    for (const e of edges.values()) { deg[e.a]++; deg[e.b]++; }
+    const four = verts.filter((v, i) => deg[i] === 4).map(nrm3);
+    if (four.length) return orient(zbest(four));
+    return [0, 0, 1];
+  }
+  function reset() {
+    const up = upAxis();
+    // direction horizontale de référence : b₁ (ou b₂) projeté sur le plan perpendiculaire
+    let ref = sub3(B[0], mul3(up, dot3(B[0], up)));
+    if (Math.hypot(...ref) < 1e-6 * L) ref = sub3(B[1], mul3(up, dot3(B[1], up)));
+    const x0 = nrm3(ref), z0 = crs3(x0, up);
+    const rot = (v, ax, t) => add3(add3(mul3(v, Math.cos(t)), mul3(crs3(ax, v), Math.sin(t))), mul3(ax, dot3(ax, v) * (1 - Math.cos(t))));
+    let ex = rot(x0, up, 0.42), ez = rot(z0, up, 0.42);
+    const ey = rot(up, ex, -0.3); ez = rot(ez, ex, -0.3);
+    R = [ex, ey, ez];
+  }
+  function rotate(dx, dy) {
+    const t = dx * 0.01, s = dy * 0.01;
+    const rot = (v, ax, a) => add3(add3(mul3(v, Math.cos(a)), mul3(crs3(ax, v), Math.sin(a))), mul3(ax, dot3(ax, v) * (1 - Math.cos(a))));
+    const ax1 = R[1], ax2 = R[0];
+    R = R.map(v => rot(rot(v, ax1, -t), ax2, -s));
+    const e0 = nrm3(R[0]), e1 = nrm3(sub3(R[1], mul3(e0, dot3(R[1], e0))));
+    R = [e0, e1, crs3(e0, e1)];
+    draw();
+  }
+  const greekL = s => s === "G" || /^gamma$/i.test(s) ? "Γ" : s;
+  function draw() {
+    const W = +svg.getAttribute("width"), H = +svg.getAttribute("height");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const S = 0.40 * Math.min(W, H) / R0;
+    const P = v => [W / 2 + S * dot3(R[0], v), H / 2 - S * dot3(R[1], v), dot3(R[2], v)];
+    svg.innerHTML = "";
+    mk("rect", { width: W, height: H, fill: "#fff" }, svg);
+    // arêtes cachées (les deux faces tournées vers l'arrière) en pointillés, puis visibles
+    const back = faces.map(f => dot3(f.n, R[2]) < 0);
+    const gh = mk("g", { stroke: "#b0b0b0", "stroke-width": 1, "stroke-dasharray": "3 3" }, svg);
+    const gv = mk("g", { stroke: "#4a4a4a", "stroke-width": 1.3 }, svg);
+    for (const e of edges.values()) {
+      const hidden = e.f.every(fi => back[fi]);
+      const p = P(verts[e.a]), q = P(verts[e.b]);
+      mk("line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1] }, hidden ? gh : gv);
+    }
+    // axes b1, b2, b3 depuis Γ
+    const AX = ["#d62828", "#2a9d3c", "#1f5fd1"], o = P([0, 0, 0]);
+    B.forEach((b, i) => {
+      const t = P(mul3(nrm3(b), Math.min(R0, reach(nrm3(b))) * 1.3));
+      mk("line", { x1: o[0], y1: o[1], x2: t[0], y2: t[1], stroke: AX[i], "stroke-width": 1.2, opacity: 0.8 }, svg);
+      const tx = mk("text", { x: t[0] + 3, y: t[1] - 3, "font-size": 11, fill: AX[i] }, svg);
+      tx.textContent = "b" + "₁₂₃"[i];
+    });
+    // chemin des bandes
+    const gp = mk("g", { stroke: "#e07b00", "stroke-width": 2.4, fill: "none", "stroke-linejoin": "round" }, svg);
+    for (const line of opt.path) if (line.length > 1)
+      mk("polyline", { points: line.map(k => P(cart(k)).slice(0, 2).map(x => x.toFixed(1)).join(",")).join(" ") }, gp);
+    // points spéciaux (une étiquette par position)
+    const seen = [];
+    for (const s of opt.specials) {
+      const c = cart(s.k), p = P(c);
+      const lab = greekL(s.label);
+      const same = seen.find(q => Math.hypot(q.x - p[0], q.y - p[1]) < 1);
+      if (same) { if (!same.labs.includes(lab)) { same.labs.push(lab); same.t.textContent = same.labs.join(" "); } continue; }
+      const g = mk("g", { style: "cursor:default" }, svg);
+      mk("circle", { cx: p[0], cy: p[1], r: 3.6, fill: "#191919", stroke: "#fff", "stroke-width": 1 }, g);
+      // étiquette du côté opposé à Γ (vers l'extérieur de la zone) ; Γ lui-même : en haut à gauche
+      let dx = p[0] - o[0], dy = p[1] - o[1], dl = Math.hypot(dx, dy);
+      if (dl < 4) { dx = -1; dy = -1; dl = Math.SQRT2; }
+      const lx = p[0] + 11 * dx / dl, ly = p[1] + 11 * dy / dl + 4.5;
+      const t = mk("text", { x: lx, y: ly, "font-size": 13, "text-anchor": dx < -0.3 * dl ? "end" : dx > 0.3 * dl ? "start" : "middle", "font-weight": 600, fill: "#191919",
+                             stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, g);
+      t.textContent = lab;
+      const msg = `${lab} : k = (${s.k.map(x => +x.toFixed(4)).join(", ")})  ·  ` +
+        `${tr("cartésien", "Cartesian")} (${c.map(x => x.toFixed(3)).join(", ")}) Å⁻¹`;
+      g.addEventListener("mouseenter", () => { if (opt.info) opt.info.textContent = msg; });
+      g.addEventListener("mouseleave", () => { if (opt.info) opt.info.textContent = ""; });
+      seen.push({ x: p[0], y: p[1], labs: [lab], t });
+    }
+    if (marker) {
+      const p = P(cart(marker));
+      mk("circle", { cx: p[0], cy: p[1], r: 5.5, fill: "none", stroke: "#1f5fd1", "stroke-width": 2.2 }, svg);
+    }
+  }
+  // souris : glisser pour tourner, double-clic pour revenir à la vue initiale
+  let drag = null;
+  svg.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener("pointerup", () => { drag = null; });
+  svg.addEventListener("pointermove", e => {
+    if (!drag) return;
+    rotate(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY];
+  });
+  svg.addEventListener("dblclick", () => { reset(); draw(); });
+  svg.style.cursor = "grab"; svg.style.touchAction = "none";
+  reset(); draw();
+  return { draw, marker(k) { marker = k; draw(); }, nfaces: faces.length, nverts: verts.length };
+}
+
+// chemin réellement calculé (points k de .band) et points spéciaux (graduations de l'axe des k)
+let BZV = null, BZS = [];
+function setupBZ() {
+  if (!D.bands || (D.dim || 3) < 3) { $("bzsec").style.display = "none"; return; }
+  const B = D.bands, x = B.x, path = [], specials = [];
+  const cuts = [0, ...B.breaks.map(b => b - 1), x.length];
+  for (let i = 0; i < cuts.length - 1; i++) path.push(B.k.slice(cuts[i], cuts[i + 1]));
+  for (const t of B.ticks) {
+    const tol = 1e-4 * (x[x.length - 1] - x[0] || 1);          // graduations écrites à 6 décimales
+    const idx = []; x.forEach((v, i) => { if (Math.abs(v - t.x) < tol) idx.push(i); });
+    const labs = t.label.split("|");
+    labs.forEach((l, j) => { const i = idx[Math.min(j, idx.length - 1)]; if (i !== undefined) specials.push({ label: l, k: B.k[i] }); });
+  }
+  BZS = specials;
+  BZV = makeBZ($("bz-svg"), { cell: D.lattice, path, specials, info: $("bz-info") });
+  bzTable(specials);
+}
+function bzTable(specials) {
+  const seen = new Set(), rows = [];
+  for (const s of specials) {
+    const key = s.label + s.k.join();
+    if (seen.has(key)) continue; seen.add(key);
+    rows.push(`<tr><td><b>${greek(s.label)}</b></td><td>${s.k.map(v => fmt(v, 4)).join("</td><td>")}</td></tr>`);
+  }
+  $("bz-table").innerHTML = `<table><tr><th>${tr("point", "point")}</th><th>k₁</th><th>k₂</th><th>k₃</th></tr>${rows.join("")}</table>
+    <div style="margin-top:4px">${tr("coordonnées réduites : k = k₁b₁ + k₂b₂ + k₃b₃", "fractional coordinates: k = k₁b₁ + k₂b₂ + k₃b₃")}</div>`;
 }
 
 // ------------------------------------------------------------------ orbitales cristallines
@@ -600,12 +922,12 @@ function drawOrbital(svg, ko, nb, size) {
 
 function occLabel(E) {
   if (!D.has_fermi) return "";
-  return E <= D.fermi + 1e-4 ? "occupée" : "vacante";
+  return E <= D.fermi + 1e-4 ? tr("occupée", "occupied") : tr("vacante", "empty");
 }
 
 function drawGallery() {
   const G = $("gallery"); G.innerHTML = "";
-  if (!D.korb.length) { G.innerHTML = "<p class='note'>Aucun calcul d'orbitales (option -noorb ?).</p>"; return; }
+  if (!D.korb.length) { G.innerHTML = `<p class='note'>${tr("Aucun calcul d'orbitales (option -noorb ?).", "No orbital calculation (-noorb option?).")}</p>`; return; }
   const nb = S.band - 1, sh = shift();
   D.korb.forEach((ko, ik) => {
     const card = document.createElement("div");
@@ -617,7 +939,7 @@ function drawGallery() {
     const svg = el("svg", { width: 230, height: 230, viewBox: "0 0 230 230" }, card);
     drawOrbital(svg, ko, nb, 230);
     const b = document.createElement("button"); b.textContent = "SVG"; b.style.fontSize = "11px";
-    b.onclick = ev => { ev.stopPropagation(); download(svg, `orbitale_bande${S.band}_${ko.label}.svg`); };
+    b.onclick = ev => { ev.stopPropagation(); download(svg, tr(`orbitale_bande${S.band}_${ko.label}.svg`, `orbital_band${S.band}_${ko.label}.svg`)); };
     card.appendChild(b);
     card.onclick = () => { S.activeK = ik; drawGallery(); };
     G.appendChild(card);
@@ -631,8 +953,9 @@ function drawTable() {
   const c = bandCoefs(ko, nb);
   const rows = D.orbitals.map((o, i) => ({ o, re: c[i][0], im: c[i][1], q: ko.q[nb][i] }));
   rows.sort((a, b) => b.q - a.q);
-  $("ctitle").textContent = `Coefficients : bande ${S.band} en ${greek(ko.label)}, E = ${(ko.E[nb] - shift()).toFixed(3)} eV`;
-  let h = "<table><tr><th>orbitale atomique</th><th>Re c</th><th>Im c</th><th>|c|</th><th>Mulliken</th></tr>";
+  $("ctitle").textContent = tr(`Coefficients : bande ${S.band} en ${greek(ko.label)}, E = `, `Coefficients: band ${S.band} at ${greek(ko.label)}, E = `) +
+    (ko.E[nb] - shift()).toFixed(3) + " eV";
+  let h = `<table><tr><th>${tr("orbitale atomique", "atomic orbital")}</th><th>Re c</th><th>Im c</th><th>|c|</th><th>Mulliken</th></tr>`;
   for (const r of rows.slice(0, 14)) {
     if (r.q < 0.005 && Math.hypot(r.re, r.im) < 0.02) continue;
     h += `<tr><td>${D.atoms[r.o.atom - 1].s}${r.o.atom} ${r.o.name}</td><td>${fmt(r.re, 3)}</td><td>${fmt(r.im, 3)}</td>
@@ -651,11 +974,39 @@ function setBand(n) {
 // ------------------------------------------------------------------ initialisation
 function syncInputs() { $("emin").value = S.emin.toFixed(2); $("emax").value = S.emax.toFixed(2); }
 
+// textes qui dépendent de la langue (hors graphes)
+function texts() {
+  $("meta").textContent = `${D.source} · ${D.atoms.length} ${tr("atomes", "atoms")} · ${D.orbitals.length} ${tr("orbitales", "orbitals")} · ` +
+    `${fmt(D.electrons, 2)} ${tr("électrons", "electrons")} · E_F = ${D.has_fermi ? fmt(D.fermi, 4) + " eV" : "?"} · σ = ${D.sigma} eV`;
+  $("conv").innerHTML = tr(`
+    <p>DOS : bâtons de bind ×2 (spin) élargis par des gaussiennes normalisées (σ = ${D.sigma} eV). Contrôle :
+    ∫ DOS jusqu'à E_F = ${fmt(D.dos.total_int_EF, 3)} électrons (attendu ${fmt(D.electrons, 3)}).</p>
+    <p>COOP : convention de bind, valeur moyenne par liaison. Elle vaut la moitié de la population de recouvrement
+    de Mulliken (vérifié sur le diamant). HP (population de Hamilton, « H-Atom ») : négative pour une interaction liante.
+    On trace −HP, à comparer qualitativement à −COHP de LOBSTER.</p>
+    <p>Courbes LOBSTER : énergies décalées pour aligner E_F(LOBSTER) sur E_F(eHT). Les échelles d'énergie de l'eHT
+    et de la DFT diffèrent ; seules les tendances (signes, positions relatives) se comparent.</p>
+    <p>COBI (Crystal Orbital Bond Index, LOBSTER ≥ 4.1) : positif pour une interaction liante, tracé sans
+    changement de signe. Son intégrale jusqu'à E_F, l'ICOBI, est un indice de liaison : environ 1 pour une liaison
+    covalente simple, proche de 0 pour une interaction ionique (Müller <i>et al.</i>, <i>J. Phys. Chem. C</i> 2021,
+    125, 7959). Seules les 8 premières courbes du fichier (moyenne et liaisons entières) sont gardées.</p>`, `
+    <p>DOS: bind's sticks ×2 (spin), broadened with normalized Gaussians (σ = ${D.sigma} eV). Check:
+    ∫ DOS up to E_F = ${fmt(D.dos.total_int_EF, 3)} electrons (expected ${fmt(D.electrons, 3)}).</p>
+    <p>COOP: bind's convention, average value per bond. It equals half the Mulliken overlap population
+    (checked on diamond). HP (Hamilton population, “H-Atom”): negative for a bonding interaction.
+    −HP is plotted, to be compared qualitatively with LOBSTER's −COHP.</p>
+    <p>LOBSTER curves: energies shifted to align E_F(LOBSTER) with E_F(eHT). The eHT and DFT energy scales
+    differ; only trends (signs, relative positions) can be compared.</p>
+    <p>COBI (Crystal Orbital Bond Index, LOBSTER ≥ 4.1): positive for a bonding interaction, plotted without a
+    sign change. Its integral up to E_F, the ICOBI, is a bond index: about 1 for a single covalent bond, close
+    to 0 for an ionic interaction (Müller <i>et al.</i>, <i>J. Phys. Chem. C</i> 2021, 125, 7959). Only the first
+    8 curves of the file (average and whole bonds) are kept.</p>`);
+}
+
 function init() {
   document.title = "ehtview — " + D.title;
   $("title").textContent = D.title;
-  $("meta").textContent = `${D.source} · ${D.atoms.length} atomes · ${D.orbitals.length} orbitales · ` +
-    `${fmt(D.electrons, 2)} électrons · E_F = ${D.has_fermi ? fmt(D.fermi, 4) + " eV" : "?"} · σ = ${D.sigma} eV`;
+  texts();
   $("fzero").checked = S.fzero;
   defaultWindow(); syncInputs();
   // bande par défaut : la plus haute occupée au premier point k de la galerie
@@ -672,14 +1023,6 @@ function init() {
   $("view").value = "c";
   const nin = D.atoms.length <= 6 ? 3 : (D.atoms.length <= 20 ? 2 : 1);   // moins de mailles si la maille est grosse
   $("n1").value = D.dim === 1 ? 5 : nin; $("n2").value = D.dim === 1 ? 1 : nin; $("n3").value = 1;
-  $("conv").innerHTML = `
-    <p>DOS : bâtons de bind ×2 (spin) élargis par des gaussiennes normalisées (σ = ${D.sigma} eV). Contrôle :
-    ∫ DOS jusqu'à E_F = ${fmt(D.dos.total_int_EF, 3)} électrons (attendu ${fmt(D.electrons, 3)}).</p>
-    <p>COOP : convention de bind, valeur moyenne par liaison. Elle vaut la moitié de la population de recouvrement
-    de Mulliken (vérifié sur le diamant). HP (population de Hamilton, « H-Atom ») : négative pour une interaction liante.
-    On trace −HP, à comparer qualitativement à −COHP de LOBSTER.</p>
-    <p>Courbes LOBSTER : énergies décalées pour aligner E_F(LOBSTER) sur E_F(eHT). Les échelles d'énergie de l'eHT
-    et de la DFT diffèrent ; seules les tendances (signes, positions relatives) se comparent.</p>`;
 
   $("emin").onchange = () => { S.emin = +$("emin").value; drawPlots(); };
   $("emax").onchange = () => { S.emax = +$("emax").value; drawPlots(); };
@@ -693,7 +1036,8 @@ function init() {
   $("bprev").onclick = () => setBand(S.band - 1);
   $("bnext").onclick = () => setBand(S.band + 1);
   for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell"]) $(id).oninput = drawGallery;
-  drawPlots(); drawGallery();
+  initLang(() => { texts(); drawPlots(); drawGallery(); if (BZV) { BZV.draw(); bzTable(BZS); } });
+  drawPlots(); drawGallery(); setupBZ();
 }
 init();
 </script>

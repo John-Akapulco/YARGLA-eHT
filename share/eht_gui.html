@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* langue avant le premier affichage */ try { var l = localStorage.getItem("eht-lang"); } catch (e) {}
+if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
 <title>eht-gui : préparer et lancer un calcul de Hückel étendu</title>
 <!--
   Page servie par scripts/eht-gui (serveur local, 127.0.0.1 seulement).
@@ -92,92 +95,107 @@
   tr.bondrow { cursor: pointer; }
   tr.bondrow:hover td { background: #f0f5fc; }
   tr.bondrow.on td { background: #fff1d6; }
+  /* langue */
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  header { position: relative; padding-right: 90px; }
+  #lang { position: absolute; top: 10px; right: 16px; display: flex; gap: 4px; }
+  #lang button { border: 1px solid transparent; background: none; padding: 3px; border-radius: 4px; line-height: 0;
+                 opacity: .45; cursor: pointer; }
+  #lang button:hover { opacity: .8; background: none; }
+  #lang button.on { opacity: 1; border-color: #b5b5b5; }
+  #lang svg { display: block; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
 </style>
 </head>
 <body>
 <header>
-  <h1>eht-gui : préparer et lancer un calcul de Hückel étendu</h1>
-  <p>Structure (POSCAR ou CIF) → entrée <code>bind</code> → calcul YAeHMOP → page <code>ehtview</code>
-     (bandes, DOS, COOP/COHP, orbitales cristallines).</p>
+  <div class="lang" id="lang"></div>
+  <h1><span data-l="fr">eht-gui : préparer et lancer un calcul de Hückel étendu</span><span data-l="en">eht-gui: set up and run an extended Hückel calculation</span></h1>
+  <p><span data-l="fr">Structure (POSCAR ou CIF) → entrée <code>bind</code> → calcul YAeHMOP → page <code>ehtview</code>
+     (bandes, DOS, COOP/COHP, orbitales cristallines).</span><span data-l="en">Structure (POSCAR or CIF) → <code>bind</code> input → YAeHMOP run → <code>ehtview</code> page
+     (bands, DOS, COOP/COHP, crystal orbitals).</span></p>
 </header>
 
 <main>
 <!-- ======================= colonne de gauche : le formulaire ======================= -->
 <form id="form" onsubmit="return false">
   <div class="card">
-    <h2><span class="n">1</span> Structure</h2>
+    <h2><span class="n">1</span> <span data-l="fr">Structure</span><span data-l="en">Structure</span></h2>
     <div class="row">
       <input type="file" id="file" accept=".cif,.vasp,.poscar,*">
-      <button type="button" id="ex-diamant">Exemple : diamant</button>
+      <button type="button" id="ex-diamant"><span data-l="fr">Exemple : diamant</span><span data-l="en">Example: diamond</span></button>
     </div>
     <div class="row">
-      <label>Format <select id="format">
+      <label><span data-l="fr">Format</span><span data-l="en">Format</span> <select id="format">
         <option value="vasp">POSCAR / CONTCAR (VASP)</option>
         <option value="cif">CIF</option></select></label>
-      <label>Nom du calcul <input type="text" id="name" placeholder="phase" size="14"></label>
+      <label><span data-l="fr">Nom du calcul</span><span data-l="en">Run name</span> <input type="text" id="name" placeholder="phase" size="14"></label>
     </div>
     <textarea id="structure" spellcheck="false"
-      placeholder="Choisissez un fichier, ou collez ici le contenu d'un POSCAR ou d'un CIF."></textarea>
-    <p class="help">Un calcul du même nom est refait dans le même dossier : bind n'est relancé que si l'entrée a changé.</p>
+      placeholder="Choisissez un fichier, ou collez ici le contenu d'un POSCAR ou d'un CIF."
+      data-en-placeholder="Choose a file, or paste the contents of a POSCAR or CIF file here."></textarea>
+    <p class="help"><span data-l="fr">Un calcul du même nom est refait dans le même dossier : bind n'est relancé que si l'entrée a changé.</span><span data-l="en">A run with the same name reuses the same folder: bind is only rerun if the input has changed.</span></p>
     <div class="row">
-      <label>Paramètres eHT ajustés <input type="file" id="parms-file" accept=".parms,.dat,.txt,*"></label>
-      <span id="parms-info" class="help">aucun : paramètres standard</span>
-      <button type="button" id="parms-clear" hidden>Retirer</button>
+      <label><span data-l="fr">Paramètres eHT ajustés</span><span data-l="en">Fitted eHT parameters</span> <input type="file" id="parms-file" accept=".parms,.dat,.txt,*"></label>
+      <span id="parms-info" class="help"></span>
+      <button type="button" id="parms-clear" hidden><span data-l="fr">Retirer</span><span data-l="en">Remove</span></button>
     </div>
-    <p class="help">Facultatif. Fichier au format de <code>eht_parms.dat</code> (par exemple <code>Na_PBE.parms</code> des
-      exemples) : il remplace les paramètres standard des éléments qu'il contient (option <code>--params</code>).</p>
+    <p class="help"><span data-l="fr">Facultatif. Fichier au format de <code>eht_parms.dat</code> (par exemple <code>Na_PBE.parms</code> des
+      exemples) : il remplace les paramètres standard des éléments qu'il contient (option <code>--params</code>).</span><span data-l="en">Optional. A file in <code>eht_parms.dat</code> format (for example <code>Na_PBE.parms</code> from the
+      examples): it replaces the standard parameters of the elements it contains (<code>--params</code> option).</span></p>
   </div>
 
   <div class="card">
-    <h2><span class="n">2</span> Points k <span class="hint">pour la DOS et le COOP</span></h2>
+    <h2><span class="n">2</span> <span data-l="fr">Points k</span><span data-l="en">k-points</span> <span class="hint"><span data-l="fr">pour la DOS et le COOP</span><span data-l="en">for the DOS and COOP</span></span></h2>
     <div class="row">
-      <label><input type="radio" name="kmode" value="spacing" checked> densité (KSPACING)</label>
+      <label><input type="radio" name="kmode" value="spacing" checked> <span data-l="fr">densité (KSPACING)</span><span data-l="en">density (KSPACING)</span></label>
       <input type="number" id="kspacing" value="0.30" step="0.05" min="0.05" max="2"> Å⁻¹
     </div>
     <div class="row">
-      <label><input type="radio" name="kmode" value="mesh"> grille</label>
+      <label><input type="radio" name="kmode" value="mesh"> <span data-l="fr">grille</span><span data-l="en">mesh</span></label>
       <input type="number" class="k3" id="kmesh1" value="8" min="1" max="60">×
       <input type="number" class="k3" id="kmesh2" value="8" min="1" max="60">×
       <input type="number" class="k3" id="kmesh3" value="8" min="1" max="60">
     </div>
-    <p class="help">Plus KSPACING est petit, plus la grille est dense (2π inclus, comme dans VASP). L'aperçu
-      donne le nombre de points k obtenu.</p>
+    <p class="help"><span data-l="fr">Plus KSPACING est petit, plus la grille est dense (2π inclus, comme dans VASP). L'aperçu
+      donne le nombre de points k obtenu.</span><span data-l="en">The smaller KSPACING, the denser the mesh (2π included, as in VASP). The preview
+      shows the resulting number of k-points.</span></p>
     <div class="row">
-      <label><input type="checkbox" id="mp_shift"> grille décalée (Monkhorst-Pack)</label>
-      <label><input type="checkbox" id="primitive"> maille primitive</label>
-      <label>charge <input type="number" id="charge" value="0" step="1" min="-50" max="50"></label>
+      <label><input type="checkbox" id="mp_shift"> <span data-l="fr">grille décalée (Monkhorst-Pack)</span><span data-l="en">shifted mesh (Monkhorst-Pack)</span></label>
+      <label><input type="checkbox" id="primitive"> <span data-l="fr">maille primitive</span><span data-l="en">primitive cell</span></label>
+      <label><span data-l="fr">charge</span><span data-l="en">charge</span> <input type="number" id="charge" value="0" step="1" min="-50" max="50"></label>
     </div>
   </div>
 
   <div class="card">
-    <h2><span class="n">3</span> Structure de bandes</h2>
+    <h2><span class="n">3</span> <span data-l="fr">Structure de bandes</span><span data-l="en">Band structure</span></h2>
     <div class="row">
-      <label><input type="checkbox" id="band" checked> calculer les bandes</label>
-      <label>points par segment <input type="number" id="band_npts" value="30" min="5" max="200"></label>
+      <label><input type="checkbox" id="band" checked> <span data-l="fr">calculer les bandes</span><span data-l="en">compute the bands</span></label>
+      <label><span data-l="fr">points par segment</span><span data-l="en">points per segment</span> <input type="number" id="band_npts" value="30" min="5" max="200"></label>
     </div>
     <div class="row">
-      <label>chemin <input type="text" id="path" placeholder="automatique" size="20"></label>
+      <label><span data-l="fr">chemin</span><span data-l="en">path</span> <input type="text" id="path" placeholder="automatique" data-en-placeholder="automatic" size="20"></label>
     </div>
-    <p class="help">Notation ASE : <code>GXWKGL,UX</code> (G = Γ, la virgule coupe le chemin). Vide : chemin
-      standard de Setyawan et Curtarolo, affiché dans l'aperçu.</p>
+    <p class="help"><span data-l="fr">Notation ASE : <code>GXWKGL,UX</code> (G = Γ, la virgule coupe le chemin). Vide : chemin
+      standard de Setyawan et Curtarolo, affiché dans l'aperçu.</span><span data-l="en">ASE notation: <code>GXWKGL,UX</code> (G = Γ, a comma breaks the path). Empty: the standard
+      Setyawan–Curtarolo path, shown in the preview.</span></p>
   </div>
 
   <div class="card">
-    <h2><span class="n">4</span> DOS projetées et liaisons</h2>
+    <h2><span class="n">4</span> <span data-l="fr">DOS projetées et liaisons</span><span data-l="en">Projected DOS and bonds</span></h2>
     <div class="row">
-      <label>DOS projetées <select id="pdos">
-        <option value="element-l">par élément et par s, p, d</option>
-        <option value="orbital">par élément et par orbitale (s, px, py, pz, d…)</option>
-        <option value="element">par élément</option>
-        <option value="atom">par atome</option>
-        <option value="none">aucune</option></select></label>
+      <label><span data-l="fr">DOS projetées</span><span data-l="en">Projected DOS</span> <select id="pdos">
+        <option value="element-l" data-en="by element and by s, p, d">par élément et par s, p, d</option>
+        <option value="orbital" data-en="by element and by orbital (s, px, py, pz, d…)">par élément et par orbitale (s, px, py, pz, d…)</option>
+        <option value="element" data-en="by element">par élément</option>
+        <option value="atom" data-en="by atom">par atome</option>
+        <option value="none" data-en="none">aucune</option></select></label>
     </div>
     <div class="row">
-      <label><input type="checkbox" id="fatorb"> fat bands par orbitale (C-px, C-py, C-pz… au lieu de C-s, C-p)</label>
+      <label><input type="checkbox" id="fatorb"> <span data-l="fr">fat bands par orbitale (C-px, C-py, C-pz… au lieu de C-s, C-p)</span><span data-l="en">fat bands by orbital (C-px, C-py, C-pz… instead of C-s, C-p)</span></label>
     </div>
     <div class="row">
-      <label><input type="checkbox" id="coop" checked> COOP des liaisons</label>
-      <label><input type="checkbox" id="cohp" checked> et populations de Hamilton (−HP ≈ −COHP)</label>
+      <label><input type="checkbox" id="coop" checked> <span data-l="fr">COOP des liaisons</span><span data-l="en">bond COOP</span></label>
+      <label><input type="checkbox" id="cohp" checked> <span data-l="fr">et populations de Hamilton (−HP ≈ −COHP)</span><span data-l="en">and Hamilton populations (−HP ≈ −COHP)</span></label>
     </div>
     <div class="row">
       <label><input type="radio" name="bond_mode" value="scale" checked> d &lt;</label>
@@ -186,91 +204,103 @@
     <div class="row">
       <label><input type="radio" name="bond_mode" value="rcut"> d &lt;</label>
       <input type="number" id="rcut" value="3.0" step="0.1" min="0.5" max="8"> Å
-      <label>courbes au plus <input type="number" id="max_shells" value="12" min="1" max="50"></label>
+      <label><span data-l="fr">courbes au plus</span><span data-l="en">at most</span> <input type="number" id="max_shells" value="12" min="1" max="50"><span data-l="en"> curves</span></label>
     </div>
-    <p class="help">Les liaisons sont regroupées par paire d'éléments et par distance : une courbe par groupe.</p>
+    <p class="help"><span data-l="fr">Les liaisons sont regroupées par paire d'éléments et par distance : une courbe par groupe.</span><span data-l="en">Bonds are grouped by element pair and by distance: one curve per group.</span></p>
   </div>
 
   <div class="card">
     <details>
-      <summary>Réglages avancés</summary>
+      <summary><span data-l="fr">Réglages avancés</span><span data-l="en">Advanced settings</span></summary>
       <div class="row">
-        <label>portée des recouvrements <input type="number" id="rcut_overlap" value="12" step="1" min="4" max="30"> Å</label>
+        <label><span data-l="fr">portée des recouvrements</span><span data-l="en">overlap range</span> <input type="number" id="rcut_overlap" value="12" step="1" min="4" max="30"> Å</label>
       </div>
-      <p class="help">Garder au moins 12 Å avec des éléments aux orbitales diffuses (K, Cs…).</p>
+      <p class="help"><span data-l="fr">Garder au moins 12 Å avec des éléments aux orbitales diffuses (K, Cs…).</span><span data-l="en">Keep at least 12 Å for elements with diffuse orbitals (K, Cs…).</span></p>
       <div class="row">
-        <label>lissage σ <input type="number" id="sigma" value="0.15" step="0.05" min="0.01" max="2"> eV</label>
-      </div>
-      <div class="row">
-        <label><input type="checkbox" id="nomid"> pas de points k intermédiaires (π/2a…)</label>
+        <label><span data-l="fr">lissage σ</span><span data-l="en">smearing σ</span> <input type="number" id="sigma" value="0.15" step="0.05" min="0.01" max="2"> eV</label>
       </div>
       <div class="row">
-        <label><input type="checkbox" id="nofat"> sans fat bands</label>
-        <label><input type="checkbox" id="noorb"> sans orbitales cristallines</label>
+        <label><input type="checkbox" id="nomid"> <span data-l="fr">pas de points k intermédiaires (π/2a…)</span><span data-l="en">no intermediate k-points (π/2a…)</span></label>
       </div>
       <div class="row">
-        <label><input type="checkbox" id="csv"> exporter aussi CSV + figure (bind2csv.py)</label>
+        <label><input type="checkbox" id="nofat"> <span data-l="fr">sans fat bands</span><span data-l="en">no fat bands</span></label>
+        <label><input type="checkbox" id="noorb"> <span data-l="fr">sans orbitales cristallines</span><span data-l="en">no crystal orbitals</span></label>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="csv"> <span data-l="fr">exporter aussi CSV + figure (bind2csv.py)</span><span data-l="en">also export CSV + figure (bind2csv.py)</span></label>
       </div>
     </details>
   </div>
 
   <div class="actions">
-    <button type="button" id="btn-preview">Aperçu de l'entrée</button>
-    <button type="button" id="btn-run" class="primary">Calculer</button>
+    <button type="button" id="btn-preview"><span data-l="fr">Aperçu de l'entrée</span><span data-l="en">Preview input</span></button>
+    <button type="button" id="btn-run" class="primary"><span data-l="fr">Calculer</span><span data-l="en">Run</span></button>
   </div>
 </form>
 
 <!-- ======================= colonne de droite : aperçu et résultats ======================= -->
 <div>
   <div class="card" id="card-xv">
-    <h2>Structure cristalline <span class="hint">glisser : tourner · molette : zoom · double-clic : vue initiale</span></h2>
-    <div id="xv-empty"><p class="muted">La maille envoyée à bind s'affiche ici après l'aperçu.</p></div>
+    <h2><span data-l="fr">Structure cristalline</span><span data-l="en">Crystal structure</span> <span class="hint"><span data-l="fr">glisser : tourner · molette : zoom · double-clic : vue initiale</span><span data-l="en">drag: rotate · wheel: zoom · double-click: reset view</span></span></h2>
+    <div id="xv-empty"><p class="muted"><span data-l="fr">La maille envoyée à bind s'affiche ici après l'aperçu.</span><span data-l="en">The cell sent to bind appears here after the preview.</span></p></div>
     <div id="xv-box" class="hidden">
       <div class="xv-bar">
-        <span>vue selon <span class="seg"><button type="button" data-view="a">a</button><button type="button"
+        <span><span data-l="fr">vue selon</span><span data-l="en">view along</span> <span class="seg"><button type="button" data-view="a">a</button><button type="button"
           data-view="b">b</button><button type="button" data-view="c">c</button></span></span>
-        <label>mailles <select id="xv-sc">
+        <label><span data-l="fr">mailles</span><span data-l="en">cells</span> <select id="xv-sc">
           <option value="1,1,1">1 × 1 × 1</option><option value="2,2,1">2 × 2 × 1</option>
           <option value="2,2,2">2 × 2 × 2</option><option value="3,3,1">3 × 3 × 1</option>
           <option value="3,3,3">3 × 3 × 3</option></select></label>
-        <label><input type="checkbox" id="xv-cell" checked> maille</label>
-        <label><input type="checkbox" id="xv-bonds" checked> liaisons</label>
-        <label>étiquettes <select id="xv-labels"><option value="">aucune</option>
-          <option value="el">élément</option><option value="num">numéro</option></select></label>
-        <label>taille <input type="range" id="xv-size" min="0.3" max="1.6" step="0.05" value="0.8"></label>
+        <label><input type="checkbox" id="xv-cell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
+        <label><input type="checkbox" id="xv-bonds" checked> <span data-l="fr">liaisons</span><span data-l="en">bonds</span></label>
+        <label><span data-l="fr">étiquettes</span><span data-l="en">labels</span> <select id="xv-labels"><option value="" data-en="none">aucune</option>
+          <option value="el" data-en="element">élément</option><option value="num" data-en="number">numéro</option></select></label>
+        <label><span data-l="fr">taille</span><span data-l="en">size</span> <input type="range" id="xv-size" min="0.3" max="1.6" step="0.05" value="0.8"></label>
         <button type="button" id="xv-png">PNG</button>
       </div>
       <canvas id="xv-canvas"></canvas>
       <div id="xv-info"></div>
       <div class="xv-meas">
         <div class="row" style="margin:0 0 4px">
-          <b>Mesures</b>
-          <span class="muted" style="font-size:12.5px">clic sur 2 atomes : distance · 3 : angle de valence (au 2ᵉ) ·
-            4 : angle dièdre · clic dans le vide : nouvelle sélection</span>
+          <b><span data-l="fr">Mesures</span><span data-l="en">Measurements</span></b>
+          <span class="muted" style="font-size:12.5px"><span data-l="fr">clic sur 2 atomes : distance · 3 : angle de valence (au 2ᵉ) ·
+            4 : angle dièdre · clic dans le vide : nouvelle sélection</span><span data-l="en">click 2 atoms: distance · 3: bond angle (at the 2nd) ·
+            4: dihedral angle · click on empty space: new selection</span></span>
         </div>
         <div class="cur" id="xv-cur"></div>
         <div id="xv-hist"></div>
       </div>
       <div class="xv-legend" id="xv-legend"></div>
-      <p class="help">Liaisons tracées avec le critère du COOP (carte 4). Cliquez sur une liaison du tableau de
-        l'aperçu pour la surligner dans la structure.</p>
+      <p class="help"><span data-l="fr">Liaisons tracées avec le critère du COOP (carte 4). Cliquez sur une liaison du tableau de
+        l'aperçu pour la surligner dans la structure.</span><span data-l="en">Bonds are drawn with the COOP criterion (card 4). Click a bond in the preview
+        table to highlight it in the structure.</span></p>
     </div>
   </div>
 
+  <div class="card hidden" id="card-bz">
+    <h2><span data-l="fr">Zone de Brillouin</span><span data-l="en">Brillouin zone</span> <span class="hint"><span data-l="fr">glisser : tourner · double-clic : vue initiale</span><span data-l="en">drag: rotate · double-click: reset view</span></span></h2>
+    <svg id="bz-svg" width="380" height="330" style="display:block;max-width:100%"></svg>
+    <div id="bz-info" class="muted" style="font-size:12.5px;min-height:1.4em;font-variant-numeric:tabular-nums"></div>
+    <p class="help" id="bz-help"><span data-l="fr">Première zone de Brillouin de la maille envoyée à bind (réseau réciproque b₁, b₂, b₃, 2π inclus),
+      points spéciaux et chemin des bandes en orange. Arêtes cachées en pointillés. Survolez un point pour ses coordonnées.</span><span data-l="en">First
+      Brillouin zone of the cell sent to bind (reciprocal lattice b₁, b₂, b₃, 2π included), special points and the band
+      path in orange. Hidden edges are dashed. Hover over a point for its coordinates.</span></p>
+  </div>
+
   <div class="card" id="card-preview">
-    <h2>Aperçu <span class="hint">poscar2bind.py, sans lancer bind</span></h2>
-    <div id="preview"><p class="muted">Choisissez une structure : l'aperçu s'affiche ici.</p></div>
+    <h2><span data-l="fr">Aperçu</span><span data-l="en">Preview</span> <span class="hint"><span data-l="fr">poscar2bind.py, sans lancer bind</span><span data-l="en">poscar2bind.py, without running bind</span></span></h2>
+    <div id="preview"><p class="muted"><span data-l="fr">Choisissez une structure : l'aperçu s'affiche ici.</span><span data-l="en">Choose a structure: the preview appears here.</span></p></div>
   </div>
 
   <div class="card hidden" id="card-run">
-    <h2>Calcul <span id="run-status" class="status"></span></h2>
+    <h2><span data-l="fr">Calcul</span><span data-l="en">Run</span> <span id="run-status" class="status"></span></h2>
     <div id="run-result"></div>
-    <details id="run-log-box" open><summary>Journal</summary><pre id="run-log"></pre></details>
+    <details id="run-log-box" open><summary><span data-l="fr">Journal</span><span data-l="en">Log</span></summary><pre id="run-log"></pre></details>
   </div>
 
   <div class="card">
-    <h2>Calculs déjà faits <span class="hint"><button type="button" id="btn-refresh">Actualiser</button></span></h2>
-    <div id="runs"><p class="muted">Aucun.</p></div>
+    <h2><span data-l="fr">Calculs déjà faits</span><span data-l="en">Previous runs</span> <span class="hint"><button type="button" id="btn-refresh"><span data-l="fr">Actualiser</span><span data-l="en">Refresh</span></button></span></h2>
+    <div id="runs"><p class="muted"><span data-l="fr">Aucun.</span><span data-l="en">None.</span></p></div>
   </div>
 </div>
 </main>
@@ -279,6 +309,47 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+// ---------------------------------------------------------------- langue : français / anglais (États-Unis)
+// Textes fixes : paires <span data-l="fr">…</span><span data-l="en">…</span>, la langue cachée l'est par CSS
+// (html[lang]) ; <option>, placeholder et title : attributs data-en, data-en-placeholder, data-en-title.
+// Textes produits par le script : tr("français", "English"). Choix mémorisé dans localStorage (« eht-lang »).
+let LANG = document.documentElement.lang === "en-US" ? "en" : "fr";
+const tr = (fr, en) => LANG === "en" ? en : fr;
+const FLAGS = {
+  fr: '<svg width="22" height="15" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002654"/>' +
+      '<rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg>',
+  en: '<svg width="22" height="15" viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#b22234"/>' +
+      '<path d="M0 1.5h19M0 3.5h19M0 5.5h19M0 7.5h19M0 9.5h19M0 11.5h19" stroke="#fff"/>' +
+      '<rect width="7.6" height="7" fill="#3c3b6e"/><g fill="#fff">' +
+      [1, 3, 5].map(y => [1.3, 3.8, 6.3].map(x => `<circle cx="${x}" cy="${y + 0.2}" r="0.45"/>`).join("")).join("") +
+      '</g></svg>',
+};
+function applyLang() {
+  document.documentElement.lang = LANG === "en" ? "en-US" : "fr";
+  for (const [attr, prop] of [["en", "textContent"], ["enPlaceholder", "placeholder"], ["enTitle", "title"]]) {
+    const sel = "[data-" + attr.replace(/[A-Z]/g, c => "-" + c.toLowerCase()) + "]";
+    document.querySelectorAll(sel).forEach(e => {
+      const keep = "fr" + attr.slice(2);                      // data-fr, data-fr-placeholder, data-fr-title
+      if (e.dataset[keep] === undefined) e.dataset[keep] = e[prop];
+      e[prop] = tr(e.dataset[keep], e.dataset[attr]);
+    });
+  }
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+}
+function initLang(onChange) {
+  $("lang").innerHTML = ["fr", "en"].map(l => {
+    const name = l === "fr" ? "Français" : "English (US)";
+    return `<button type="button" data-lang="${l}" title="${name}" aria-label="${name}">${FLAGS[l]}</button>`;
+  }).join("");
+  $("lang").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.lang === LANG) return;
+    LANG = b.dataset.lang;
+    try { localStorage.setItem("eht-lang", LANG); } catch (e) { /* stockage interdit (fichier local) */ }
+    applyLang(); onChange();
+  }));
+  applyLang();
+}
 
 // ---------------------------------------------------------------- formulaire -> options
 function radio(name) { return document.querySelector(`input[name=${name}]:checked`).value; }
@@ -322,8 +393,8 @@ function syncEnabled() {
 async function post(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
                                body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({ error: "réponse illisible du serveur" }));
-  if (!r.ok) throw new Error(j.error || r.statusText);
+  const j = await r.json().catch(() => ({ error: "réponse illisible du serveur", error_en: "unreadable server response" }));
+  if (!r.ok) throw new Error((LANG === "en" && j.error_en) || j.error || r.statusText);
   return j;
 }
 function showError(where, msg) { $(where).innerHTML = `<div class="msg err">${esc(msg)}</div>`; }
@@ -340,7 +411,7 @@ $("name").addEventListener("input", () => { $("name").dataset.touched = "1"; });
 $("file").addEventListener("change", async e => {
   const f = e.target.files[0];
   if (!f) return;
-  if (f.size > 5e6) { showError("preview", "Fichier trop gros (5 Mo au plus)."); return; }
+  if (f.size > 5e6) { showError("preview", tr("Fichier trop gros (5 Mo au plus).", "File too large (5 MB max).")); return; }
   $("structure").value = await f.text();
   $("format").value = /\.cif$/i.test(f.name) ? "cif" : "vasp";
   setName(f.name);
@@ -349,15 +420,241 @@ $("file").addEventListener("change", async e => {
 $("parms-file").addEventListener("change", async e => {
   const f = e.target.files[0];
   if (!f) return;
-  if (f.size > 1e6) { showError("preview", "Fichier de paramètres trop gros (1 Mo au plus)."); return; }
+  if (f.size > 1e6) { showError("preview", tr("Fichier de paramètres trop gros (1 Mo au plus).", "Parameter file too large (1 MB max).")); return; }
   parms = { name: f.name, text: await f.text() };
-  $("parms-info").textContent = f.name;
+  parmsInfo();
   $("parms-clear").hidden = false;
   schedulePreview(0);
 });
+// ---------------------------------------------------------------- zone de Brillouin (SVG, aucune bibliothèque)
+// Première zone = cellule de Wigner-Seitz du réseau réciproque : un grand cube coupé par les plans médiateurs
+// k·G = |G|²/2 des vecteurs G = n₁b₁ + n₂b₂ + n₃b₃ (|nᵢ| ≤ 3), du plus court au plus long.
+// Les points k sont en coordonnées réduites (k = k₁b₁ + k₂b₂ + k₃b₃), comme dans bind et ASE.
+// makeBZ(svg, { cell, path, specials, info }) : cell = a, b, c (Å) en lignes ; path = liste de polylignes
+// (listes de k réduits) ; specials = [{ label, k }] ; info = élément où écrire le survol.
+function makeBZ(svg, opt) {
+  const NSVG = "http://www.w3.org/2000/svg";
+  const dot3 = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const sub3 = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+  const add3 = (u, v) => [u[0] + v[0], u[1] + v[1], u[2] + v[2]];
+  const mul3 = (u, s) => [u[0] * s, u[1] * s, u[2] * s];
+  const crs3 = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const nrm3 = u => mul3(u, 1 / (Math.hypot(...u) || 1));
+  const mk = (tag, at, parent) => {
+    const e = document.createElementNS(NSVG, tag);
+    for (const k in at) e.setAttribute(k, at[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  // réseau réciproque, 2π inclus : aᵢ·bⱼ = 2π δᵢⱼ
+  const [a1, a2, a3] = opt.cell, V = dot3(a1, crs3(a2, a3));
+  const B = [crs3(a2, a3), crs3(a3, a1), crs3(a1, a2)].map(v => mul3(v, 2 * Math.PI / V));
+  const cart = k => add3(add3(mul3(B[0], k[0]), mul3(B[1], k[1])), mul3(B[2], k[2]));
+
+  // ---- polyèdre : faces = { n (normale sortante), P (sommets dans l'ordre) }
+  const L = B.reduce((s, b) => s + Math.hypot(...b), 0);
+  let faces = [];
+  for (let ax = 0; ax < 3; ax++) for (const sg of [1, -1]) {
+    const n = [0, 0, 0]; n[ax] = sg;
+    const u = [0, 0, 0], w = [0, 0, 0]; u[(ax + 1) % 3] = 1; w[(ax + 2) % 3] = 1;
+    const c = mul3(n, L);
+    faces.push({ n, P: [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([p, q]) => add3(c, add3(mul3(u, p * L), mul3(w, q * L)))) });
+  }
+  const Gs = [];
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let k = -3; k <= 3; k++)
+    if (i || j || k) Gs.push(cart([i, j, k]));
+  Gs.sort((g, h) => dot3(g, g) - dot3(h, h));
+  const eps = 1e-9 * L * L;
+  for (const G of Gs) {
+    const d = dot3(G, G) / 2;
+    if (faces.every(f => f.P.every(p => dot3(p, G) <= d + eps))) continue;     // plan sans effet
+    const cut = [], kept = [];
+    for (const f of faces) {
+      const Q = [];
+      for (let i = 0; i < f.P.length; i++) {
+        const p = f.P[i], q = f.P[(i + 1) % f.P.length];
+        const sp = dot3(p, G) - d, sq = dot3(q, G) - d;
+        if (sp <= eps) Q.push(p);
+        if ((sp < -eps && sq > eps) || (sp > eps && sq < -eps)) {
+          const x = add3(p, mul3(sub3(q, p), sp / (sp - sq)));
+          Q.push(x); cut.push(x);
+        } else if (Math.abs(sp) <= eps) cut.push(p);
+      }
+      if (Q.length >= 3) kept.push({ n: f.n, P: Q });
+    }
+    // face nouvelle : points de coupe ordonnés autour de leur centre, dans le plan
+    const n = nrm3(G), uniq = [];
+    for (const p of cut) if (!uniq.some(q => Math.hypot(...sub3(p, q)) < 1e-7 * L)) uniq.push(p);
+    if (uniq.length >= 3) {
+      const c = mul3(uniq.reduce(add3, [0, 0, 0]), 1 / uniq.length);
+      const u = nrm3(sub3(uniq[0], c)), w = crs3(n, u);
+      uniq.sort((p, q) => Math.atan2(dot3(sub3(p, c), w), dot3(sub3(p, c), u)) - Math.atan2(dot3(sub3(q, c), w), dot3(sub3(q, c), u)));
+      kept.push({ n, P: uniq });
+    }
+    faces = kept;
+  }
+  // arêtes : paires de sommets consécutifs, avec les deux faces qui les portent
+  const verts = [], vid = p => {
+    let i = verts.findIndex(q => Math.hypot(...sub3(p, q)) < 1e-6 * L);
+    if (i < 0) { i = verts.length; verts.push(p); }
+    return i;
+  };
+  const edges = new Map();
+  faces.forEach((f, fi) => f.P.forEach((p, i) => {
+    const a = vid(p), b = vid(f.P[(i + 1) % f.P.length]);
+    if (a === b) return;
+    const key = a < b ? a + "," + b : b + "," + a;
+    if (!edges.has(key)) edges.set(key, { a, b, f: [] });
+    edges.get(key).f.push(fi);
+  }));
+  const R0 = Math.max(...verts.map(v => Math.hypot(...v)));
+  // distance de Γ à la surface de la zone dans la direction u (pour la longueur des axes)
+  const reach = u => Math.min(...faces.map(f => { const c = dot3(f.n, u); return c > 1e-9 ? dot3(f.n, f.P[0]) / c : Infinity; }));
+
+  // ---- vue : rotation R (lignes = axes écran x, y, vers l'observateur)
+  let R = null, marker = null;
+  // axe vertical de la vue initiale, lu sur la forme de la zone (comme dans les manuels) :
+  //   axe unique (hexagonal, tétragonal…) : la paire de faces d'aire à part ; sinon les 6 faces carrées
+  //   (cubique simple, CFC) ; sinon un sommet où se rejoignent 4 faces (CC). Le plus proche de z l'emporte.
+  function upAxis() {
+    const area = f => { let a = [0, 0, 0]; for (let i = 0; i < f.P.length; i++) a = add3(a, crs3(f.P[i], f.P[(i + 1) % f.P.length])); return Math.hypot(...a) / 2; };
+    const groups = [];
+    for (const f of faces) {
+      const key = [f.P.length, area(f), dot3(f.n, f.P[0])];
+      const g = groups.find(g => g.key[0] === key[0] && Math.abs(g.key[1] - key[1]) < 1e-4 * L * L && Math.abs(g.key[2] - key[2]) < 1e-4 * L);
+      if (g) g.n.push(f.n); else groups.push({ key, n: [f.n] });
+    }
+    const zbest = list => list.reduce((b, n) => Math.abs(n[2]) > Math.abs(b[2]) + 1e-6 ? n : b);
+    const orient = n => n[2] < 0 ? mul3(n, -1) : n;
+    const pair = groups.filter(g => g.n.length === 2);
+    if (pair.length) {
+      // plusieurs paires (orthorhombique…) : celle de c*
+      const c = nrm3(B[2]);
+      return orient(pair.map(g => g.n[0]).reduce((b, n) => Math.abs(dot3(n, c)) > Math.abs(dot3(b, c)) ? n : b));
+    }
+    const six = groups.find(g => g.n.length === 6 && g.key[0] === 4);
+    if (six) return orient(zbest(six.n));
+    const deg = verts.map(() => 0);
+    for (const e of edges.values()) { deg[e.a]++; deg[e.b]++; }
+    const four = verts.filter((v, i) => deg[i] === 4).map(nrm3);
+    if (four.length) return orient(zbest(four));
+    return [0, 0, 1];
+  }
+  function reset() {
+    const up = upAxis();
+    // direction horizontale de référence : b₁ (ou b₂) projeté sur le plan perpendiculaire
+    let ref = sub3(B[0], mul3(up, dot3(B[0], up)));
+    if (Math.hypot(...ref) < 1e-6 * L) ref = sub3(B[1], mul3(up, dot3(B[1], up)));
+    const x0 = nrm3(ref), z0 = crs3(x0, up);
+    const rot = (v, ax, t) => add3(add3(mul3(v, Math.cos(t)), mul3(crs3(ax, v), Math.sin(t))), mul3(ax, dot3(ax, v) * (1 - Math.cos(t))));
+    let ex = rot(x0, up, 0.42), ez = rot(z0, up, 0.42);
+    const ey = rot(up, ex, -0.3); ez = rot(ez, ex, -0.3);
+    R = [ex, ey, ez];
+  }
+  function rotate(dx, dy) {
+    const t = dx * 0.01, s = dy * 0.01;
+    const rot = (v, ax, a) => add3(add3(mul3(v, Math.cos(a)), mul3(crs3(ax, v), Math.sin(a))), mul3(ax, dot3(ax, v) * (1 - Math.cos(a))));
+    const ax1 = R[1], ax2 = R[0];
+    R = R.map(v => rot(rot(v, ax1, -t), ax2, -s));
+    const e0 = nrm3(R[0]), e1 = nrm3(sub3(R[1], mul3(e0, dot3(R[1], e0))));
+    R = [e0, e1, crs3(e0, e1)];
+    draw();
+  }
+  const greekL = s => s === "G" || /^gamma$/i.test(s) ? "Γ" : s;
+  function draw() {
+    const W = +svg.getAttribute("width"), H = +svg.getAttribute("height");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const S = 0.40 * Math.min(W, H) / R0;
+    const P = v => [W / 2 + S * dot3(R[0], v), H / 2 - S * dot3(R[1], v), dot3(R[2], v)];
+    svg.innerHTML = "";
+    mk("rect", { width: W, height: H, fill: "#fff" }, svg);
+    // arêtes cachées (les deux faces tournées vers l'arrière) en pointillés, puis visibles
+    const back = faces.map(f => dot3(f.n, R[2]) < 0);
+    const gh = mk("g", { stroke: "#b0b0b0", "stroke-width": 1, "stroke-dasharray": "3 3" }, svg);
+    const gv = mk("g", { stroke: "#4a4a4a", "stroke-width": 1.3 }, svg);
+    for (const e of edges.values()) {
+      const hidden = e.f.every(fi => back[fi]);
+      const p = P(verts[e.a]), q = P(verts[e.b]);
+      mk("line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1] }, hidden ? gh : gv);
+    }
+    // axes b1, b2, b3 depuis Γ
+    const AX = ["#d62828", "#2a9d3c", "#1f5fd1"], o = P([0, 0, 0]);
+    B.forEach((b, i) => {
+      const t = P(mul3(nrm3(b), Math.min(R0, reach(nrm3(b))) * 1.3));
+      mk("line", { x1: o[0], y1: o[1], x2: t[0], y2: t[1], stroke: AX[i], "stroke-width": 1.2, opacity: 0.8 }, svg);
+      const tx = mk("text", { x: t[0] + 3, y: t[1] - 3, "font-size": 11, fill: AX[i] }, svg);
+      tx.textContent = "b" + "₁₂₃"[i];
+    });
+    // chemin des bandes
+    const gp = mk("g", { stroke: "#e07b00", "stroke-width": 2.4, fill: "none", "stroke-linejoin": "round" }, svg);
+    for (const line of opt.path) if (line.length > 1)
+      mk("polyline", { points: line.map(k => P(cart(k)).slice(0, 2).map(x => x.toFixed(1)).join(",")).join(" ") }, gp);
+    // points spéciaux (une étiquette par position)
+    const seen = [];
+    for (const s of opt.specials) {
+      const c = cart(s.k), p = P(c);
+      const lab = greekL(s.label);
+      const same = seen.find(q => Math.hypot(q.x - p[0], q.y - p[1]) < 1);
+      if (same) { if (!same.labs.includes(lab)) { same.labs.push(lab); same.t.textContent = same.labs.join(" "); } continue; }
+      const g = mk("g", { style: "cursor:default" }, svg);
+      mk("circle", { cx: p[0], cy: p[1], r: 3.6, fill: "#191919", stroke: "#fff", "stroke-width": 1 }, g);
+      // étiquette du côté opposé à Γ (vers l'extérieur de la zone) ; Γ lui-même : en haut à gauche
+      let dx = p[0] - o[0], dy = p[1] - o[1], dl = Math.hypot(dx, dy);
+      if (dl < 4) { dx = -1; dy = -1; dl = Math.SQRT2; }
+      const lx = p[0] + 11 * dx / dl, ly = p[1] + 11 * dy / dl + 4.5;
+      const t = mk("text", { x: lx, y: ly, "font-size": 13, "text-anchor": dx < -0.3 * dl ? "end" : dx > 0.3 * dl ? "start" : "middle", "font-weight": 600, fill: "#191919",
+                             stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, g);
+      t.textContent = lab;
+      const msg = `${lab} : k = (${s.k.map(x => +x.toFixed(4)).join(", ")})  ·  ` +
+        `${tr("cartésien", "Cartesian")} (${c.map(x => x.toFixed(3)).join(", ")}) Å⁻¹`;
+      g.addEventListener("mouseenter", () => { if (opt.info) opt.info.textContent = msg; });
+      g.addEventListener("mouseleave", () => { if (opt.info) opt.info.textContent = ""; });
+      seen.push({ x: p[0], y: p[1], labs: [lab], t });
+    }
+    if (marker) {
+      const p = P(cart(marker));
+      mk("circle", { cx: p[0], cy: p[1], r: 5.5, fill: "none", stroke: "#1f5fd1", "stroke-width": 2.2 }, svg);
+    }
+  }
+  // souris : glisser pour tourner, double-clic pour revenir à la vue initiale
+  let drag = null;
+  svg.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener("pointerup", () => { drag = null; });
+  svg.addEventListener("pointermove", e => {
+    if (!drag) return;
+    rotate(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY];
+  });
+  svg.addEventListener("dblclick", () => { reset(); draw(); });
+  svg.style.cursor = "grab"; svg.style.touchAction = "none";
+  reset(); draw();
+  return { draw, marker(k) { marker = k; draw(); }, nfaces: faces.length, nverts: verts.length };
+}
+
+let bzView = null, bzKey = "";
+function showBZ(m) {
+  const key = JSON.stringify([m.cell, m.band && m.band.path, m.band && m.band.points]);
+  $("card-bz").classList.remove("hidden");
+  if (key === bzKey && bzView) return;                          // même maille et même chemin : on garde la vue
+  bzKey = key;
+  const path = [], specials = m.band ? m.band.points : [{ label: "G", k: [0, 0, 0] }];
+  if (m.band) {
+    const jumps = new Set(m.band.jump_segments || []);
+    let line = [m.band.points[0].k];
+    for (let i = 0; i + 1 < m.band.points.length; i++) {
+      if (jumps.has(i)) { path.push(line); line = [m.band.points[i + 1].k]; }
+      else line.push(m.band.points[i + 1].k);
+    }
+    path.push(line);
+  }
+  const svg = $("bz-svg"), wmax = svg.parentNode.clientWidth - 32;
+  if (wmax > 200) svg.setAttribute("width", Math.min(460, wmax));
+  bzView = makeBZ(svg, { cell: m.cell, path, specials, info: $("bz-info") });
+}
+
+function parmsInfo() { $("parms-info").textContent = parms ? parms.name : tr("aucun : paramètres standard", "none: standard parameters"); }
 $("parms-clear").addEventListener("click", () => {
   parms = null; $("parms-file").value = "";
-  $("parms-info").textContent = "aucun : paramètres standard";
+  parmsInfo();
   $("parms-clear").hidden = true;
   schedulePreview(0);
 });
@@ -370,7 +667,7 @@ $("ex-diamant").addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------- aperçu
-let previewTimer = null, previewSeq = 0;
+let previewTimer = null, previewSeq = 0, lastPreview = null;
 function schedulePreview(delay = 600) {
   clearTimeout(previewTimer);
   if (!$("structure").value.trim()) return;
@@ -378,11 +675,11 @@ function schedulePreview(delay = 600) {
 }
 async function doPreview() {
   const seq = ++previewSeq;
-  $("preview").innerHTML = '<p class="status run">préparation de l\'entrée…</p>';
+  $("preview").innerHTML = `<p class="status run">${tr("préparation de l'entrée…", "preparing the input…")}</p>`;
   try {
     const r = await post("/api/preview", payload());
     if (seq !== previewSeq) return;                       // un aperçu plus récent est parti
-    renderPreview(r);
+    lastPreview = r; renderPreview(r);
   } catch (err) {
     if (seq === previewSeq) showError("preview", err.message);
   }
@@ -391,30 +688,32 @@ const len = v => Math.hypot(v[0], v[1], v[2]);
 function renderPreview(r) {
   if (!r.ok) {
     const lines = (r.stderr || r.stdout || "").trim().split("\n");
-    XV.clear();
-    $("preview").innerHTML = `<div class="msg err">poscar2bind.py a refusé la structure ou les options :<br>
-      <code>${esc(lines[lines.length - 1] || "erreur inconnue")}</code></div>
-      <details><summary>Message complet</summary><pre>${esc(r.stderr || r.stdout)}</pre></details>`;
+    XV.clear(); $("card-bz").classList.add("hidden");
+    $("preview").innerHTML = `<div class="msg err">${tr("poscar2bind.py a refusé la structure ou les options :",
+        "poscar2bind.py rejected the structure or the options:")}<br>
+      <code>${esc(lines[lines.length - 1] || tr("erreur inconnue", "unknown error"))}</code></div>
+      <details><summary>${tr("Message complet", "Full message")}</summary><pre>${esc(r.stderr || r.stdout)}</pre></details>`;
     return;
   }
   const m = r.meta, rows = [];
   const add = (k, v) => rows.push(`<tr><td>${k}</td><td>${v}</td></tr>`);
-  add("formule", `<b>${esc(m.formula)}</b> — ${m.symbols.length} atomes`);
-  add("maille a, b, c", m.cell.map(v => len(v).toFixed(3)).join(", ") + " Å");
-  add("électrons de valence", m.electrons);
-  add("orbitales atomiques", m.orbitals.length + " (taille de la matrice H(k))");
+  add(tr("formule", "formula"), `<b>${esc(m.formula)}</b> — ${m.symbols.length} ${tr("atomes", "atoms")}`);
+  add(tr("maille a, b, c", "cell a, b, c"), m.cell.map(v => len(v).toFixed(3)).join(", ") + " Å");
+  add(tr("électrons de valence", "valence electrons"), m.electrons);
+  add(tr("orbitales atomiques", "atomic orbitals"), m.orbitals.length + tr(" (taille de la matrice H(k))", " (size of the H(k) matrix)"));
   const cp = m.custom_params || {};
   if (Object.keys(cp).length)
-    add("paramètres eHT", `<b>ajustés</b> pour ${Object.values(cp).map(l => esc(l.split(" ")[0])).join(", ")}` +
+    add(tr("paramètres eHT", "eHT parameters"), `<b>${tr("ajustés", "fitted")}</b> ${tr("pour", "for")} ${Object.values(cp).map(l => esc(l.split(" ")[0])).join(", ")}` +
         Object.values(cp).map(l => `<br><code>${esc(l)}</code>`).join(""));
   else if (parms)
-    add("paramètres eHT", `standard : <b>aucun élément de ${esc(parms.name)} n'est dans la structure</b>`);
-  else add("paramètres eHT", "standard (eht_parms.dat)");
-  add("grille de k", `${m.kmesh.join(" × ")} → <b>${m.nkpts_irreducible}</b> points (renversement du temps)`);
-  add("mailles voisines (recouvrements)", m.overlap_cells.join(" × "));
-  if (m.band) add("chemin de bandes", `<code>${esc(m.band.path)}</code> (${m.band.npts_per_segment} points par segment)`);
-  else add("chemin de bandes", "aucun");
-  add("DOS projetées", m.pdos.length ? m.pdos.map(p => esc(p.label)).join(", ") : "aucune");
+    add(tr("paramètres eHT", "eHT parameters"), tr(`standard : <b>aucun élément de ${esc(parms.name)} n'est dans la structure</b>`,
+        `standard: <b>no element of ${esc(parms.name)} is in the structure</b>`));
+  else add(tr("paramètres eHT", "eHT parameters"), "standard (eht_parms.dat)");
+  add(tr("grille de k", "k-point mesh"), `${m.kmesh.join(" × ")} → <b>${m.nkpts_irreducible}</b> ${tr("points (renversement du temps)", "points (time reversal)")}`);
+  add(tr("mailles voisines (recouvrements)", "neighbor cells (overlaps)"), m.overlap_cells.join(" × "));
+  if (m.band) add(tr("chemin de bandes", "band path"), `<code>${esc(m.band.path)}</code> (${m.band.npts_per_segment} ${tr("points par segment", "points per segment")})`);
+  else add(tr("chemin de bandes", "band path"), tr("aucun", "none"));
+  add(tr("DOS projetées", "projected DOS"), m.pdos.length ? m.pdos.map(p => esc(p.label)).join(", ") : tr("aucune", "none"));
   let coop = "";
   if (m.coop && m.coop.length) {
     const seen = new Map();
@@ -423,16 +722,17 @@ function renderPreview(r) {
       if (!seen.has(key)) seen.set(key, { pair: c.pair, d: c.d, n: c.nbonds, q: [] });
       seen.get(key).q.push(c.quantity === "HP" ? "−HP" : "COOP");
     }
-    coop = `<table><tr><th>liaison</th><th>d (Å)</th><th>nombre par maille</th><th>courbes</th></tr>` +
+    coop = `<table><tr><th>${tr("liaison", "bond")}</th><th>d (Å)</th><th>${tr("nombre par maille", "number per cell")}</th><th>${tr("courbes", "curves")}</th></tr>` +
       [...seen.values()].map(s => `<tr class="bondrow" data-pair="${esc(s.pair)}" data-d="${s.d}">
         <td>${esc(s.pair)}</td><td>${s.d.toFixed(3)}</td><td>${s.n}</td>
         <td>${s.q.join(", ")}</td></tr>`).join("") + "</table>";
   }
-  add("liaisons", coop || "aucune (COOP désactivé ou aucune liaison trouvée)");
+  add(tr("liaisons", "bonds"), coop || tr("aucune (COOP désactivé ou aucune liaison trouvée)", "none (COOP disabled or no bond found)"));
   $("preview").innerHTML = `<table class="kv">${rows.join("")}</table>
-    <details><summary>Commande équivalente dans un terminal</summary><pre class="cmd">${esc(r.cmd)}</pre></details>
-    <details><summary>Entrée bind (${r.bind.split("\n").length} lignes)</summary><pre>${esc(r.bind)}</pre></details>`;
+    <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(r.cmd)}</pre></details>
+    <details><summary>${tr("Entrée bind", "bind input")} (${r.bind.split("\n").length} ${tr("lignes", "lines")})</summary><pre>${esc(r.bind)}</pre></details>`;
   XV.set(m, bondCriterion());
+  showBZ(m);
   $("preview").querySelectorAll("tr.bondrow").forEach(tr => tr.addEventListener("click", () => {
     const on = !tr.classList.contains("on");
     $("preview").querySelectorAll("tr.bondrow").forEach(t => t.classList.remove("on"));
@@ -444,7 +744,7 @@ function bondCriterion() {
   return radio("bond_mode") === "rcut" ? { rcut: +$("rcut").value } : { scale: +$("bond_scale").value || 1.2 };
 }
 $("btn-preview").addEventListener("click", () => {
-  if (!$("structure").value.trim()) { showError("preview", "Aucune structure : choisissez un fichier POSCAR ou CIF."); return; }
+  if (!$("structure").value.trim()) { showError("preview", tr("Aucune structure : choisissez un fichier POSCAR ou CIF.", "No structure: choose a POSCAR or CIF file.")); return; }
   doPreview();
 });
 $("structure").addEventListener("input", () => schedulePreview(900));
@@ -454,9 +754,9 @@ $("form").addEventListener("change", e => {
 });
 
 // ---------------------------------------------------------------- calcul
-let pollTimer = null;
+let pollTimer = null, lastJob = null;
 $("btn-run").addEventListener("click", async () => {
-  if (!$("structure").value.trim()) { showError("preview", "Aucune structure : choisissez un fichier POSCAR ou CIF."); return; }
+  if (!$("structure").value.trim()) { showError("preview", tr("Aucune structure : choisissez un fichier POSCAR ou CIF.", "No structure: choose a POSCAR or CIF file.")); return; }
   $("card-run").classList.remove("hidden");
   $("run-result").innerHTML = ""; $("run-log").textContent = "";
   try {
@@ -464,7 +764,7 @@ $("btn-run").addEventListener("click", async () => {
     $("btn-run").disabled = true;
     poll(job.id);
   } catch (err) {
-    setStatus("err", "refusé");
+    setStatus("err", tr("refusé", "rejected"));
     showError("run-result", err.message);
   }
 });
@@ -473,28 +773,35 @@ async function poll(id) {
   clearTimeout(pollTimer);
   let job;
   try { job = await (await fetch("/api/job/" + id)).json(); }
-  catch { setStatus("err", "serveur injoignable"); $("btn-run").disabled = false; return; }
+  catch { setStatus("err", tr("serveur injoignable", "server unreachable")); $("btn-run").disabled = false; return; }
+  lastJob = job;
   const log = $("run-log"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
   log.textContent = job.log;
   if (atEnd) log.scrollTop = log.scrollHeight;
   if (job.state === "running") {
-    setStatus("run", `« ${job.name} » en cours… ${Math.round(Date.now() / 1000 - job.t0)} s`);
+    showJob(job);
     pollTimer = setTimeout(() => poll(id), 800);
     return;
   }
   $("btn-run").disabled = false;
   refreshRuns();
+  showJob(job);
+  $("run-log-box").open = job.state !== "done";
+}
+function showJob(job) {
+  if (job.state === "running") {
+    setStatus("run", tr(`« ${job.name} » en cours… `, `“${job.name}” running… `) + Math.round(Date.now() / 1000 - job.t0) + " s");
+    return;
+  }
   if (job.state === "done") {
-    setStatus("ok", `« ${job.name} » terminé en ${job.seconds} s`);
+    setStatus("ok", tr(`« ${job.name} » terminé en ${job.seconds} s`, `“${job.name}” finished in ${job.seconds} s`));
     const page = `/runs/${encodeURIComponent(job.name)}/${encodeURIComponent(job.name)}_view.html`;
-    $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">Ouvrir la page ehtview ↗</a>
-      <details><summary>Commande équivalente dans un terminal</summary><pre class="cmd">${esc(job.cmd)}</pre></details>`;
-    $("run-log-box").open = false;
+    $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${tr("Ouvrir la page ehtview", "Open the ehtview page")} ↗</a>
+      <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(job.cmd)}</pre></details>`;
   } else {
-    setStatus("err", `« ${job.name} » : échec`);
+    setStatus("err", tr(`« ${job.name} » : échec`, `“${job.name}”: failed`));
     const lines = job.log.trim().split("\n").filter(l => l.startsWith("eht-run :") || /error|erreur/i.test(l));
-    showError("run-result", lines[lines.length - 1] || "le calcul a échoué : voir le journal");
-    $("run-log-box").open = true;
+    showError("run-result", lines[lines.length - 1] || tr("le calcul a échoué : voir le journal", "the run failed: see the log"));
   }
 }
 
@@ -502,10 +809,10 @@ async function poll(id) {
 async function refreshRuns() {
   let runs;
   try { runs = await (await fetch("/api/runs")).json(); } catch { return; }
-  if (!runs.length) { $("runs").innerHTML = '<p class="muted">Aucun.</p>'; return; }
+  if (!runs.length) { $("runs").innerHTML = `<p class="muted">${tr("Aucun.", "None.")}</p>`; return; }
   const link = (r, f) => `<a href="/runs/${encodeURIComponent(r)}/${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f)}</a>`;
-  $("runs").innerHTML = `<table><tr><th>calcul</th><th>date</th><th>page</th><th>fichiers</th></tr>` +
-    runs.map(r => `<tr><td><b>${esc(r.name)}</b>${r.running ? ' <span class="muted">(en cours)</span>' : ""}</td>
+  $("runs").innerHTML = `<table><tr><th>${tr("calcul", "run")}</th><th>date</th><th>page</th><th>${tr("fichiers", "files")}</th></tr>` +
+    runs.map(r => `<tr><td><b>${esc(r.name)}</b>${r.running ? ` <span class="muted">${tr("(en cours)", "(running)")}</span>` : ""}</td>
       <td class="muted">${esc(r.mtime)}</td>
       <td>${r.has_view ? link(r.name, r.name + "_view.html") : '<span class="muted">—</span>'}</td>
       <td class="files"><details><summary>${r.files.length}</summary>
@@ -770,12 +1077,13 @@ const XV = (() => {
     if (sel.length === 4) sel = [];
     sel.push(ia);
     const P = sel.map(k => atoms[k].r), N = sel.map(aname);
-    if (sel.length === 2) hist.unshift({ kind: "distance", atoms: N.join(" – "), v: dist(P[0], P[1]), unit: "Å" });
+    if (sel.length === 2) hist.unshift({ kind: "dist", atoms: N.join(" – "), v: dist(P[0], P[1]), unit: "Å" });
     if (sel.length === 3) hist.unshift({ kind: "angle", atoms: N.join(" – "), v: angle(P[0], P[1], P[2]), unit: "°" });
-    if (sel.length === 4) hist.unshift({ kind: "dièdre", atoms: N.join(" – "), v: dihedral(P[0], P[1], P[2], P[3]), unit: "°" });
+    if (sel.length === 4) hist.unshift({ kind: "dihedral", atoms: N.join(" – "), v: dihedral(P[0], P[1], P[2], P[3]), unit: "°" });
     hist = hist.slice(0, 50);
     showMeas(); draw();
   }
+  const kindName = k => ({ dist: "distance", angle: "angle", dihedral: tr("dièdre", "dihedral") })[k] || k;
   function showMeas() {
     const P = sel.map(k => atoms[k].r), N = sel.map(aname), out = [];
     const badge = k => `<span class="sel-badge">${k}</span>`;
@@ -785,21 +1093,23 @@ const XV = (() => {
       (sel.length >= 4 ? " · d(3–4) = <b>" + dist(P[2], P[3]).toFixed(4) + " Å</b>" : ""));
     if (sel.length >= 3) out.push("angle(1–2–3) = <b>" + angle(P[0], P[1], P[2]).toFixed(2) + "°</b>" +
       (sel.length >= 4 ? " · angle(2–3–4) = <b>" + angle(P[1], P[2], P[3]).toFixed(2) + "°</b>" : ""));
-    if (sel.length === 4) out.push("dièdre(1–2–3–4) = <b>" + dihedral(P[0], P[1], P[2], P[3]).toFixed(2) + "°</b>");
-    $("xv-cur").innerHTML = out.length ? out.join("<br>") : '<span class="muted">Aucun atome sélectionné.</span>';
-    $("xv-hist").innerHTML = hist.length ? `<details open><summary>Historique (${hist.length})
-        <button type="button" id="xv-copy">Copier (CSV)</button> <button type="button" id="xv-clear">Effacer</button></summary>
-      <table><tr><th>mesure</th><th>atomes</th><th style="text-align:right">valeur</th></tr>` +
-      hist.map(h => `<tr><td>${h.kind}</td><td>${esc(h.atoms)}</td><td class="v">${h.v.toFixed(h.unit === "Å" ? 4 : 2)} ${h.unit}</td></tr>`).join("") +
+    if (sel.length === 4) out.push(tr("dièdre", "dihedral") + "(1–2–3–4) = <b>" + dihedral(P[0], P[1], P[2], P[3]).toFixed(2) + "°</b>");
+    $("xv-cur").innerHTML = out.length ? out.join("<br>") : `<span class="muted">${tr("Aucun atome sélectionné.", "No atom selected.")}</span>`;
+    const copyLabel = tr("Copier (CSV)", "Copy (CSV)");
+    $("xv-hist").innerHTML = hist.length ? `<details open><summary>${tr("Historique", "History")} (${hist.length})
+        <button type="button" id="xv-copy">${copyLabel}</button> <button type="button" id="xv-clear">${tr("Effacer", "Clear")}</button></summary>
+      <table><tr><th>${tr("mesure", "measurement")}</th><th>${tr("atomes", "atoms")}</th><th style="text-align:right">${tr("valeur", "value")}</th></tr>` +
+      hist.map(h => `<tr><td>${kindName(h.kind)}</td><td>${esc(h.atoms)}</td><td class="v">${h.v.toFixed(h.unit === "Å" ? 4 : 2)} ${h.unit}</td></tr>`).join("") +
       "</table></details>" : "";
     if (hist.length) {
       $("xv-clear").onclick = e => { e.preventDefault(); hist = []; sel = []; showMeas(); draw(); };
       $("xv-copy").onclick = e => {
         e.preventDefault();
-        const csv = "mesure;atomes;valeur;unite\n" + hist.map(h => `${h.kind};${h.atoms};${h.v.toFixed(5)};${h.unit}`).join("\n");
+        const csv = tr("mesure;atomes;valeur;unite", "measurement,atoms,value,unit") + "\n" + hist.map(h =>
+          [kindName(h.kind), h.atoms, h.v.toFixed(5), h.unit].join(tr(";", ","))).join("\n");
         (navigator.clipboard ? navigator.clipboard.writeText(csv) : Promise.reject()).then(
-          () => { e.target.textContent = "Copié"; setTimeout(() => e.target.textContent = "Copier (CSV)", 1200); },
-          () => { window.prompt("Copiez le texte :", csv); });
+          () => { e.target.textContent = tr("Copié", "Copied"); setTimeout(() => e.target.textContent = copyLabel, 1200); },
+          () => { window.prompt(tr("Copiez le texte :", "Copy the text:"), csv); });
       };
     }
   }
@@ -809,7 +1119,7 @@ const XV = (() => {
     M.symbols.forEach(s => cnt[s] = (cnt[s] || 0) + 1);
     $("xv-legend").innerHTML = Object.entries(cnt).map(([s, n]) =>
       `<span><span class="xv-dot" style="background:${el(s)[1]}"></span>${esc(s)} × ${n}</span>`).join("") +
-      `<span class="muted">${bonds.length} liaisons affichées</span>`;
+      `<span class="muted">${bonds.length} ${tr("liaisons affichées", "bonds shown")}</span>`;
   }
 
   // ---- souris ----
@@ -837,8 +1147,8 @@ const XV = (() => {
       if (best < 0) { $("xv-info").textContent = ""; return; }
       const A = atoms[best], nb = bonds.filter(q => q.a === best || q.b === best)
         .map(q => `${atoms[q.a === best ? q.b : q.a].s} ${q.d.toFixed(3)} Å`);
-      $("xv-info").textContent = `${aname(best)} (atome ${A.i + 1} de l'entrée bind) — réduites ` +
-        `(${A.f.map(x => (x - Math.floor(x + 1e-6)).toFixed(4)).join(", ")})` + (nb.length ? ` — voisins : ${nb.join(", ")}` : "");
+      $("xv-info").textContent = aname(best) + tr(` (atome ${A.i + 1} de l'entrée bind) — réduites `, ` (atom ${A.i + 1} of the bind input) — fractional `) +
+        `(${A.f.map(x => (x - Math.floor(x + 1e-6)).toFixed(4)).join(", ")})` + (nb.length ? tr(" — voisins : ", " — neighbors: ") + nb.join(", ") : "");
     }
   });
   cv.addEventListener("wheel", e => {
@@ -874,11 +1184,20 @@ const XV = (() => {
     },
     clear() { M = null; $("xv-box").classList.add("hidden"); $("xv-empty").classList.remove("hidden"); },
     highlight(h) { hl = h; draw(); },
+    relabel() { if (M) { legend(); showMeas(); } },
   };
 })();
 
+function onLang() {
+  document.title = tr("eht-gui : préparer et lancer un calcul de Hückel étendu", "eht-gui: set up and run an extended Hückel calculation");
+  parmsInfo(); XV.relabel(); refreshRuns();
+  if (bzView) bzView.draw();
+  if (lastPreview) renderPreview(lastPreview);
+  if (lastJob) showJob(lastJob);
+}
+initLang(onLang);
+onLang();
 syncEnabled();
-refreshRuns();
 </script>
 </body>
 </html>

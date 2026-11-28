@@ -52,16 +52,23 @@ TEXT_FILES = (".bind", ".out", ".log", ".band", ".status", ".parms")
 # Traduction du formulaire en options de ligne de commande (avec contrôle des valeurs)
 # ---------------------------------------------------------------------------
 class BadInput(ValueError):
-    pass
+    """Entrée refusée ; message en français et en anglais (la page choisit selon la langue affichée)."""
+    def __init__(self, fr, en):
+        super().__init__(fr)
+        self.en = en
+
+
+def err(fr, en):
+    return {"error": fr, "error_en": en}
 
 
 def _num(o, key, lo, hi, cast=float):
     try:
         v = cast(o[key])
     except (KeyError, TypeError, ValueError):
-        raise BadInput(f"valeur invalide pour « {key} »")
+        raise BadInput(f"valeur invalide pour « {key} »", f"invalid value for “{key}”")
     if not lo <= v <= hi:
-        raise BadInput(f"« {key} » doit être entre {lo} et {hi}")
+        raise BadInput(f"« {key} » doit être entre {lo} et {hi}", f"“{key}” must be between {lo} and {hi}")
     return v
 
 
@@ -82,14 +89,15 @@ def poscar2bind_args(o):
         path = (o.get("path") or "").strip()
         if path:
             if not PATH_RE.match(path):
-                raise BadInput("chemin de bandes : lettres, chiffres et virgules seulement (ex. GXWKGL,UX)")
+                raise BadInput("chemin de bandes : lettres, chiffres et virgules seulement (ex. GXWKGL,UX)",
+                               "band path: letters, digits and commas only (e.g. GXWKGL,UX)")
             a += ["--path", path]
         a += ["--band-npts", str(_num(o, "band_npts", 5, 200, int))]
     else:
         a.append("--no-band")
     pdos = o.get("pdos", "element-l")
     if pdos not in ("element-l", "orbital", "element", "atom", "none"):
-        raise BadInput("PDOS : choix inconnu")
+        raise BadInput("PDOS : choix inconnu", "PDOS: unknown choice")
     a += ["--pdos", pdos]
     if o.get("coop", True):
         if o.get("bond_mode") == "rcut":
@@ -135,7 +143,7 @@ class Jobs:
     def start(self, name, structure, fname, p2b, vopts, csv, params=None):
         with self.lock:
             if name in self.busy:
-                raise BadInput(f"un calcul « {name} » est déjà en cours")
+                raise BadInput(f"un calcul « {name} » est déjà en cours", f"a run named “{name}” is already in progress")
             self.busy.add(name)
         d = self.workdir / name
         d.mkdir(parents=True, exist_ok=True)
@@ -203,7 +211,7 @@ def params_file(body, fname):
     if not text:
         return None
     if not isinstance(text, str):
-        raise BadInput("fichier de paramètres illisible")
+        raise BadInput("fichier de paramètres illisible", "unreadable parameter file")
     pname = Path(str(body.get("params_name") or "")).name
     if not NAME_RE.match(pname) or pname in (".", "..", fname) or pname.startswith("."):
         pname = "params.parms"
@@ -257,11 +265,11 @@ class Handler(BaseHTTPRequestHandler):
     def _json_body(self):
         n = int(self.headers.get("Content-Length") or 0)
         if n > MAX_UPLOAD:
-            raise BadInput("fichier trop gros (5 Mo au plus)")
+            raise BadInput("fichier trop gros (5 Mo au plus)", "file too large (5 MB max)")
         try:
             return json.loads(self.rfile.read(n).decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
-            raise BadInput("requête illisible")
+            raise BadInput("requête illisible", "unreadable request")
 
     def _same_origin(self):
         # refuse les requêtes envoyées par une autre page web (protection CSRF)
@@ -278,7 +286,7 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r"^/api/job/([0-9a-f]{12})$", path)
         if m:
             job = self.jobs.jobs.get(m.group(1))
-            return self._send(200, job) if job else self._send(404, {"error": "calcul inconnu"})
+            return self._send(200, job) if job else self._send(404, err("calcul inconnu", "unknown run"))
         m = re.match(r"^/api/example/([a-z]+)$", path)
         if m and m.group(1) in EXAMPLES:
             return self._send(200, {"content": EXAMPLES[m.group(1)].read_text(), "format": "vasp",
@@ -289,18 +297,19 @@ class Handler(BaseHTTPRequestHandler):
             if f.is_file() and self.jobs.workdir.resolve() in f.parents:
                 ctype = TYPES.get(f.suffix, "text/plain; charset=utf-8")
                 return self._send(200, f.read_bytes(), ctype)
-        self._send(404, {"error": "introuvable"})
+        self._send(404, err("introuvable", "not found"))
 
     # ---- POST ----
     def do_POST(self):
         if not self._same_origin():
-            return self._send(403, {"error": "origine refusée"})
+            return self._send(403, err("origine refusée", "origin refused"))
         path = urlparse(self.path).path
         try:
             body = self._json_body()
             structure = body.get("structure", "")
             if not structure.strip():
-                raise BadInput("aucune structure : choisissez un fichier POSCAR ou CIF")
+                raise BadInput("aucune structure : choisissez un fichier POSCAR ou CIF",
+                               "no structure: choose a POSCAR or CIF file")
             o = body.get("options", {})
             fname = structure_filename(o)
             p2b = poscar2bind_args(o)
@@ -313,12 +322,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, r)
             if path == "/api/run":
                 if not NAME_RE.match(name) or name in (".", ".."):
-                    raise BadInput("nom du calcul : lettres, chiffres, _ . + - (64 caractères au plus)")
+                    raise BadInput("nom du calcul : lettres, chiffres, _ . + - (64 caractères au plus)",
+                               "run name: letters, digits, _ . + - (64 characters max)")
                 job = self.jobs.start(name, structure, fname, p2b, ehtview_opts(o), bool(o.get("csv")), params)
                 return self._send(200, job)
-            self._send(404, {"error": "introuvable"})
+            self._send(404, err("introuvable", "not found"))
         except BadInput as e:
-            self._send(400, {"error": str(e)})
+            self._send(400, err(str(e), e.en))
 
 
 def find_python():

@@ -103,6 +103,13 @@ while (($#)); do
   p2b+=("$opt" "$f")
 done
 set -- ${p2b[@]+"${p2b[@]}"}
+# fichiers LOBSTER passés à ehtview (-v "-lobster F -lobcoop F -lobcobi F") : chemins absolus
+vo=(); next_is_file=0
+for w in $viewopts; do
+  if ((next_is_file)); then w="$(absfile "$w")" || exit 1; next_is_file=0; fi
+  case "$w" in -lobster|-lobcoop|-lobcobi) next_is_file=1 ;; esac
+  vo+=("$w")
+done
 cd "$dir"
 echo "eht-run : calcul « $name » dans $dir"
 
@@ -127,7 +134,7 @@ rm -f ".$name.bind.prev"
 # ---- 3. page HTML ---------------------------------------------------------------
 step "3/3  page HTML (ehtview)"
 # shellcheck disable=SC2086   (les options d'ehtview doivent être découpées en mots)
-"$VIEW" "$name.bind" -bind "$BIND" $viewopts || die "ehtview a échoué"
+"$VIEW" "$name.bind" -bind "$BIND" ${vo[@]+"${vo[@]}"} || die "ehtview a échoué"
 page="$dir/${name}_view.html"
 [[ -f "$page" ]] || die "page non trouvée : $page"
 
