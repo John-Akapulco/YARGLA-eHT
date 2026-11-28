@@ -93,7 +93,10 @@ python3 scripts/eht-gui                # ouvre http://127.0.0.1:8765 ; Ctrl-C po
 On charge un POSCAR ou un CIF (ou l'exemple du diamant), on règle les points k, le chemin de bandes, les DOS
 projetées et les liaisons. L'**aperçu** se met à jour à chaque changement, sans lancer bind : formule, nombre
 d'électrons et d'orbitales, grille de k et nombre de points obtenus, chemin de bandes, liaisons retenues pour le
-COOP, entrée bind complète et **commande `eht-run` équivalente**. « Calculer » lance le calcul en arrière-plan,
+COOP, entrée bind complète et **commande `eht-run` équivalente**. Une **vue 3D de la structure cristalline** montre la maille
+réellement envoyée à bind (après `--primitive` le cas échéant) : rotation à la souris, vues selon a, b, c,
+supermailles, étiquettes (élément ou numéro d'atome de l'entrée bind), export PNG. Les liaisons y suivent le
+critère du COOP, et un clic sur une liaison du tableau de l'aperçu la surligne dans la structure. « Calculer » lance le calcul en arrière-plan,
 affiche le journal, puis donne le lien vers la page ehtview. Les calculs sont rangés dans `./eht_calculs/NOM/`
 (option `--workdir`) et restent accessibles dans la liste « Calculs déjà faits ».
 

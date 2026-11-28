@@ -70,6 +70,21 @@
   .muted { color: var(--text2); }
   a { color: var(--accent-d); }
   .hidden { display: none; }
+  /* visualiseur de structure */
+  .xv-bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .xv-bar .seg button { padding: 2px 9px; border-radius: 0; margin-left: -1px; }
+  .xv-bar .seg button:first-child { border-radius: 5px 0 0 5px; }
+  .xv-bar .seg button:last-child { border-radius: 0 5px 5px 0; }
+  #xv-canvas { width: 100%; height: 400px; display: block; border: 1px solid var(--grid); border-radius: 6px;
+               background: #fff; cursor: grab; touch-action: none; }
+  #xv-canvas.drag { cursor: grabbing; }
+  .xv-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12.5px; align-items: center; }
+  .xv-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #0006;
+            vertical-align: -1px; margin-right: 4px; }
+  #xv-info { color: var(--text2); font-size: 12.5px; min-height: 1.4em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  tr.bondrow { cursor: pointer; }
+  tr.bondrow:hover td { background: #f0f5fc; }
+  tr.bondrow.on td { background: #fff1d6; }
 </style>
 </head>
 <body>
@@ -189,6 +204,32 @@
 
 <!-- ======================= colonne de droite : aperçu et résultats ======================= -->
 <div>
+  <div class="card" id="card-xv">
+    <h2>Structure cristalline <span class="hint">glisser : tourner · molette : zoom · double-clic : vue initiale</span></h2>
+    <div id="xv-empty"><p class="muted">La maille envoyée à bind s'affiche ici après l'aperçu.</p></div>
+    <div id="xv-box" class="hidden">
+      <div class="xv-bar">
+        <span>vue selon <span class="seg"><button type="button" data-view="a">a</button><button type="button"
+          data-view="b">b</button><button type="button" data-view="c">c</button></span></span>
+        <label>mailles <select id="xv-sc">
+          <option value="1,1,1">1 × 1 × 1</option><option value="2,2,1">2 × 2 × 1</option>
+          <option value="2,2,2">2 × 2 × 2</option><option value="3,3,1">3 × 3 × 1</option>
+          <option value="3,3,3">3 × 3 × 3</option></select></label>
+        <label><input type="checkbox" id="xv-cell" checked> maille</label>
+        <label><input type="checkbox" id="xv-bonds" checked> liaisons</label>
+        <label>étiquettes <select id="xv-labels"><option value="">aucune</option>
+          <option value="el">élément</option><option value="num">numéro</option></select></label>
+        <label>taille <input type="range" id="xv-size" min="0.3" max="1.6" step="0.05" value="0.8"></label>
+        <button type="button" id="xv-png">PNG</button>
+      </div>
+      <canvas id="xv-canvas"></canvas>
+      <div id="xv-info"></div>
+      <div class="xv-legend" id="xv-legend"></div>
+      <p class="help">Liaisons tracées avec le critère du COOP (carte 4). Cliquez sur une liaison du tableau de
+        l'aperçu pour la surligner dans la structure.</p>
+    </div>
+  </div>
+
   <div class="card" id="card-preview">
     <h2>Aperçu <span class="hint">poscar2bind.py, sans lancer bind</span></h2>
     <div id="preview"><p class="muted">Choisissez une structure : l'aperçu s'affiche ici.</p></div>
@@ -304,6 +345,7 @@ const len = v => Math.hypot(v[0], v[1], v[2]);
 function renderPreview(r) {
   if (!r.ok) {
     const lines = (r.stderr || r.stdout || "").trim().split("\n");
+    XV.clear();
     $("preview").innerHTML = `<div class="msg err">poscar2bind.py a refusé la structure ou les options :<br>
       <code>${esc(lines[lines.length - 1] || "erreur inconnue")}</code></div>
       <details><summary>Message complet</summary><pre>${esc(r.stderr || r.stdout)}</pre></details>`;
@@ -329,13 +371,24 @@ function renderPreview(r) {
       seen.get(key).q.push(c.quantity === "HP" ? "−HP" : "COOP");
     }
     coop = `<table><tr><th>liaison</th><th>d (Å)</th><th>nombre par maille</th><th>courbes</th></tr>` +
-      [...seen.values()].map(s => `<tr><td>${esc(s.pair)}</td><td>${s.d.toFixed(3)}</td><td>${s.n}</td>
+      [...seen.values()].map(s => `<tr class="bondrow" data-pair="${esc(s.pair)}" data-d="${s.d}">
+        <td>${esc(s.pair)}</td><td>${s.d.toFixed(3)}</td><td>${s.n}</td>
         <td>${s.q.join(", ")}</td></tr>`).join("") + "</table>";
   }
   add("liaisons", coop || "aucune (COOP désactivé ou aucune liaison trouvée)");
   $("preview").innerHTML = `<table class="kv">${rows.join("")}</table>
     <details><summary>Commande équivalente dans un terminal</summary><pre class="cmd">${esc(r.cmd)}</pre></details>
     <details><summary>Entrée bind (${r.bind.split("\n").length} lignes)</summary><pre>${esc(r.bind)}</pre></details>`;
+  XV.set(m, bondCriterion());
+  $("preview").querySelectorAll("tr.bondrow").forEach(tr => tr.addEventListener("click", () => {
+    const on = !tr.classList.contains("on");
+    $("preview").querySelectorAll("tr.bondrow").forEach(t => t.classList.remove("on"));
+    if (on) tr.classList.add("on");
+    XV.highlight(on ? { pair: tr.dataset.pair, d: +tr.dataset.d } : null);
+  }));
+}
+function bondCriterion() {
+  return radio("bond_mode") === "rcut" ? { rcut: +$("rcut").value } : { scale: +$("bond_scale").value || 1.2 };
 }
 $("btn-preview").addEventListener("click", () => {
   if (!$("structure").value.trim()) { showError("preview", "Aucune structure : choisissez un fichier POSCAR ou CIF."); return; }
@@ -407,6 +460,276 @@ async function refreshRuns() {
     "</table>";
 }
 $("btn-refresh").addEventListener("click", refreshRuns);
+
+
+// =====================================================================================
+// Visualiseur de structure cristalline (canvas 2D, projection orthographique, aucune bibliothèque)
+//   - atomes = sphères ombrées, rayon proportionnel au rayon covalent ;
+//   - liaisons : d < scale × (r_cov A + r_cov B) ou d < rcut, comme poscar2bind.py ;
+//   - dessin du plus lointain au plus proche (algorithme du peintre).
+// Rayons covalents (Cordero 2008) et couleurs Jmol : tables d'ASE (ase.data).
+// =====================================================================================
+const XV = (() => {
+  const EL = {H:[0.31,"#ffffff"],He:[0.28,"#d9ffff"],Li:[1.28,"#cc80ff"],Be:[0.96,"#c2ff00"],B:[0.84,"#ffb5b5"],C:[0.76,"#909090"],N:[0.71,"#3050f8"],O:[0.66,"#ff0d0d"],F:[0.57,"#90e050"],Ne:[0.58,"#b3e3f5"],Na:[1.66,"#ab5cf2"],Mg:[1.41,"#8aff00"],Al:[1.21,"#bfa6a6"],Si:[1.11,"#f0c8a0"],P:[1.07,"#ff8000"],S:[1.05,"#ffff30"],Cl:[1.02,"#1ff01f"],Ar:[1.06,"#80d1e3"],K:[2.03,"#8f40d4"],Ca:[1.76,"#3dff00"],Sc:[1.70,"#e6e6e6"],Ti:[1.60,"#bfc2c7"],V:[1.53,"#a6a6ab"],Cr:[1.39,"#8a99c7"],Mn:[1.39,"#9c7ac7"],Fe:[1.32,"#e06633"],Co:[1.26,"#f090a0"],Ni:[1.24,"#50d050"],Cu:[1.32,"#c88033"],Zn:[1.22,"#7d80b0"],Ga:[1.22,"#c28f8f"],Ge:[1.20,"#668f8f"],As:[1.19,"#bd80e3"],Se:[1.20,"#ffa100"],Br:[1.20,"#a62929"],Kr:[1.16,"#5cb8d1"],Rb:[2.20,"#702eb0"],Sr:[1.95,"#00ff00"],Y:[1.90,"#94ffff"],Zr:[1.75,"#94e0e0"],Nb:[1.64,"#73c2c9"],Mo:[1.54,"#54b5b5"],Tc:[1.47,"#3b9e9e"],Ru:[1.46,"#248f8f"],Rh:[1.42,"#0a7d8c"],Pd:[1.39,"#006985"],Ag:[1.45,"#c0c0c0"],Cd:[1.44,"#ffd98f"],In:[1.42,"#a67573"],Sn:[1.39,"#668080"],Sb:[1.39,"#9e63b5"],Te:[1.38,"#d47a00"],I:[1.39,"#940094"],Xe:[1.40,"#429eb0"],Cs:[2.44,"#57178f"],Ba:[2.15,"#00c900"],La:[2.07,"#70d4ff"],Ce:[2.04,"#ffffc7"],Pr:[2.03,"#d9ffc7"],Nd:[2.01,"#c7ffc7"],Pm:[1.99,"#a3ffc7"],Sm:[1.98,"#8fffc7"],Eu:[1.98,"#61ffc7"],Gd:[1.96,"#45ffc7"],Tb:[1.94,"#30ffc7"],Dy:[1.92,"#1fffc7"],Ho:[1.92,"#00ff9c"],Er:[1.89,"#00e675"],Tm:[1.90,"#00d452"],Yb:[1.87,"#00bf38"],Lu:[1.87,"#00ab24"],Hf:[1.75,"#4dc2ff"],Ta:[1.70,"#4da6ff"],W:[1.62,"#2194d6"],Re:[1.51,"#267dab"],Os:[1.44,"#266696"],Ir:[1.41,"#175487"],Pt:[1.36,"#d0d0e0"],Au:[1.36,"#ffd123"],Hg:[1.32,"#b8b8d0"],Tl:[1.45,"#a6544d"],Pb:[1.46,"#575961"],Bi:[1.48,"#9e4fb5"],Po:[1.40,"#ab5c00"],At:[1.50,"#754f45"],Rn:[1.50,"#428296"],Fr:[2.60,"#420066"],Ra:[2.21,"#007d00"],Ac:[2.15,"#70abfa"],Th:[2.06,"#00baff"],Pa:[2.00,"#00a1ff"],U:[1.96,"#008fff"],Np:[1.90,"#0080ff"],Pu:[1.87,"#006bff"],Am:[1.80,"#545cf2"],Cm:[1.69,"#785ce3"]};
+  const AXCOL = ["#d62828", "#2a9d3c", "#1f5fd1"];          // a, b, c (convention VESTA)
+  const cv = $("xv-canvas"), ctx = cv.getContext("2d");
+  let M = null, crit = null, hl = null;                       // métadonnées, critère, liaison surlignée
+  let atoms = [], bonds = [], R = null, zoom = 1, base = 1, center = [0, 0, 0], hover = -1, proj = [];
+
+  const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const sub = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+  const nrm = u => { const l = Math.hypot(...u) || 1; return u.map(x => x / l); };
+  const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const el = s => EL[s] || [1.5, "#ff1493"];
+  const toCart = f => [0, 1, 2].map(x => f[0] * M.cell[0][x] + f[1] * M.cell[1][x] + f[2] * M.cell[2][x]);
+  function inv3(m) {
+    const [a, b, c] = m, d = dot(a, cross(b, c));
+    const r = [cross(b, c), cross(c, a), cross(a, b)].map(v => v.map(x => x / d));
+    return [[r[0][0], r[1][0], r[2][0]], [r[0][1], r[1][1], r[2][1]], [r[0][2], r[1][2], r[2][2]]];
+  }
+
+  // ---- construction des atomes affichés et des liaisons ----
+  function build() {
+    const sc = $("xv-sc").value.split(",").map(Number), tol = 1e-3;
+    const Ginv = inv3(M.cell);                                 // r_cart · Ginv = coordonnées réduites
+    const frac = M.positions.map(r => [0, 1, 2].map(j => {
+      let f = r[0] * Ginv[0][j] + r[1] * Ginv[1][j] + r[2] * Ginv[2][j];
+      f -= Math.floor(f); if (f > 1 - tol) f = 0; return f;
+    }));
+    // atomes : mailles 0..n-1, plus les images sur les faces du bord (f = 0 recopié en f = n)
+    atoms = []; const index = new Map();
+    for (let i = 0; i < frac.length; i++)
+      for (let t0 = 0; t0 <= sc[0]; t0++) for (let t1 = 0; t1 <= sc[1]; t1++) for (let t2 = 0; t2 <= sc[2]; t2++) {
+        const f = [frac[i][0] + t0, frac[i][1] + t1, frac[i][2] + t2];
+        if (f[0] > sc[0] + tol || f[1] > sc[1] + tol || f[2] > sc[2] + tol) continue;
+        index.set(`${i},${t0},${t1},${t2}`, atoms.length);
+        atoms.push({ i, s: M.symbols[i], f, r: toCart(f) });
+      }
+    // liaisons de la maille (i, j, translation t), puis recopiées entre atomes affichés
+    const cellbonds = [], n = frac.length;
+    const rc = frac.map(f => toCart(f));
+    const minlen = Math.min(...M.cell.map(v => Math.hypot(...v))), nr = minlen < 4 ? 2 : 1;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
+      for (let a = -nr; a <= nr; a++) for (let b = -nr; b <= nr; b++) for (let c = -nr; c <= nr; c++) {
+        const d = Math.hypot(...sub([0, 1, 2].map(x => rc[j][x] + a * M.cell[0][x] + b * M.cell[1][x] + c * M.cell[2][x]), rc[i]));
+        const cut = crit.rcut || crit.scale * (el(M.symbols[i])[0] + el(M.symbols[j])[0]);
+        if (d > 0.1 && d < cut) cellbonds.push([i, j, [a, b, c], d]);
+      }
+    bonds = [];
+    atoms.forEach((A, ia) => {
+      const T = A.f.map((x, k) => Math.round(x - frac[A.i][k]));
+      for (const [i, j, t, d] of cellbonds) {
+        if (i !== A.i) continue;
+        const jb = index.get(`${j},${T[0] + t[0]},${T[1] + t[1]},${T[2] + t[2]}`);
+        if (jb !== undefined && ia < jb) bonds.push({ a: ia, b: jb, d });
+      }
+    });
+    // les images du bord (f = n) sans aucun voisin ne font que gêner la lecture : on les retire
+    const deg = new Array(atoms.length).fill(0);
+    for (const b of bonds) { deg[b.a]++; deg[b.b]++; }
+    const keep = atoms.map((A, i) => deg[i] > 0 || A.f.every((x, k) => x < sc[k] - tol) || cellbonds.length === 0);
+    const newIdx = []; let k = 0;
+    keep.forEach((ok, i) => { newIdx[i] = ok ? k++ : -1; });
+    atoms = atoms.filter((_, i) => keep[i]);
+    bonds = bonds.map(b => ({ a: newIdx[b.a], b: newIdx[b.b], d: b.d }));
+    // centre et échelle : sphère englobant les atomes et la supermaille, indépendante de l'orientation
+    center = toCart(sc.map(x => x / 2));
+    let ext = 0;
+    for (const A of atoms) ext = Math.max(ext, Math.hypot(...sub(A.r, center)) + 0.6 * el(A.s)[0]);
+    for (const s0 of [0, 1]) for (const s1 of [0, 1]) for (const s2 of [0, 1])
+      ext = Math.max(ext, Math.hypot(...sub(toCart([s0 * sc[0], s1 * sc[1], s2 * sc[2]]), center)));
+    base = 1 / ext;
+    legend();
+  }
+
+  // ---- orientation ----
+  // zoom qui remplit le cadre pour l'orientation courante (vues a, b, c, double-clic)
+  function fit() {
+    const W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H || !atoms.length) return;
+    let ex = 0, ey = 0;
+    const pts = atoms.map(A => A.r);
+    if ($("xv-cell").checked) for (const f of [[0,0,0],[1,0,0],[0,1,0],[0,0,1],[1,1,0],[1,0,1],[0,1,1],[1,1,1]]) pts.push(toCart(f));
+    for (const r of pts) {
+      const v = sub(r, center);
+      ex = Math.max(ex, Math.abs(dot(R[0], v)) + 1); ey = Math.max(ey, Math.abs(dot(R[1], v)) + 1);
+    }
+    const S = 0.92 * Math.min(W / (2 * ex), H / (2 * ey));
+    zoom = Math.min(8, Math.max(0.2, S / (base * Math.min(W, H) / 2)));
+  }
+  function viewAlong(ax) {
+    const k = { a: 0, b: 1, c: 2 }[ax];
+    const ez = nrm(M.cell[k]);                                  // l'axe choisi pointe vers l'observateur
+    const up = M.cell[k === 2 ? 1 : 2];
+    const ey = nrm(sub(up, ez.map(x => x * dot(up, ez))));
+    R = [cross(ey, ez), ey, ez];
+    fit(); draw();
+  }
+  function rotate(dx, dy) {                                     // rotation autour des axes de l'écran
+    const ax = dx * 0.01, ay = dy * 0.01;
+    const Ry = [[Math.cos(ax), 0, Math.sin(ax)], [0, 1, 0], [-Math.sin(ax), 0, Math.cos(ax)]];
+    const Rx = [[1, 0, 0], [0, Math.cos(ay), -Math.sin(ay)], [0, Math.sin(ay), Math.cos(ay)]];
+    const mul = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+    R = mul(Rx, mul(Ry, R));
+    // ré-orthonormalisation (les erreurs d'arrondi s'accumulent)
+    const e0 = nrm(R[0]), e1 = nrm(sub(R[1], e0.map(x => x * dot(R[1], e0))));
+    R = [e0, e1, cross(e0, e1)];
+    draw();
+  }
+
+  // ---- dessin ----
+  function shade(hex, f) {
+    const v = parseInt(hex.slice(1), 16), c = [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+    return `rgb(${c.map(x => Math.round(f > 0 ? x + (255 - x) * f : x * (1 + f))).join(",")})`;
+  }
+  function isHL(b) {
+    if (!hl) return false;
+    const p = [atoms[b.a].s, atoms[b.b].s].sort().join("-"), q = hl.pair.split("-").sort().join("-");
+    return p === q && Math.abs(b.d - hl.d) < 0.03;
+  }
+  function draw() {
+    if (!M) return;
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const S = base * zoom * Math.min(W, H) / 2, size = +$("xv-size").value;
+    const P = r => { const v = sub(r, center); return [W / 2 + S * dot(R[0], v), H / 2 - S * dot(R[1], v), dot(R[2], v)]; };
+    proj = atoms.map(A => P(A.r));
+    const rad = A => S * size * 0.45 * el(A.s)[0];
+
+    // maille de référence (arêtes), derrière tout le reste
+    if ($("xv-cell").checked) {
+      const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1]].map(f => P(toCart(f)));
+      const E = [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [2, 4], [2, 6], [3, 5], [3, 6], [4, 7], [5, 7], [6, 7]];
+      ctx.lineWidth = 1; ctx.strokeStyle = "#8a8a8a";
+      for (const [u, v] of E) {
+        if (u === 0) continue;
+        ctx.beginPath(); ctx.moveTo(C[u][0], C[u][1]); ctx.lineTo(C[v][0], C[v][1]); ctx.stroke();
+      }
+      ctx.lineWidth = 2;                                        // a, b, c en couleur depuis l'origine
+      for (let k = 0; k < 3; k++) {
+        ctx.strokeStyle = AXCOL[k];
+        ctx.beginPath(); ctx.moveTo(C[0][0], C[0][1]); ctx.lineTo(C[k + 1][0], C[k + 1][1]); ctx.stroke();
+      }
+    }
+
+    // atomes et demi-liaisons, triés par profondeur
+    const items = atoms.map((A, i) => ({ z: proj[i][2], atom: i }));
+    if ($("xv-bonds").checked) for (const b of bonds) {
+      const p = proj[b.a], q = proj[b.b], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      const h = isHL(b);
+      items.push({ z: (p[2] * 3 + q[2]) / 4 - 1e-3, seg: [p, m], col: el(atoms[b.a].s)[1], h });
+      items.push({ z: (p[2] + q[2] * 3) / 4 - 1e-3, seg: [q, m], col: el(atoms[b.b].s)[1], h });
+    }
+    items.sort((u, v) => u.z - v.z);
+    const bw = Math.max(2, S * 0.16 * size);
+    ctx.lineCap = "round";
+    for (const it of items) {
+      if (it.seg) {
+        const [p, m] = it.seg;
+        ctx.strokeStyle = it.h ? "#f29e00" : "#555"; ctx.lineWidth = bw + (it.h ? 5 : 1.5);
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(m[0], m[1]); ctx.stroke();
+        ctx.strokeStyle = it.h ? "#ffc94a" : shade(it.col, -0.05); ctx.lineWidth = bw;
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(m[0], m[1]); ctx.stroke();
+        continue;
+      }
+      const A = atoms[it.atom], [x, y] = proj[it.atom], r = rad(A), col = el(A.s)[1];
+      const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+      g.addColorStop(0, shade(col, 0.7)); g.addColorStop(0.45, col); g.addColorStop(1, shade(col, -0.45));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+      ctx.lineWidth = it.atom === hover ? 2.5 : 0.8;
+      ctx.strokeStyle = it.atom === hover ? "#191919" : "rgba(0,0,0,.45)";
+      ctx.stroke();
+      const lab = $("xv-labels").value;
+      if (lab) {
+        const t = lab === "el" ? A.s : A.i + 1;
+        ctx.font = `600 ${Math.max(10, Math.min(14, r * 0.8))}px system-ui, sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.85)";
+        ctx.strokeText(t, x, y); ctx.fillStyle = "#191919"; ctx.fillText(t, x, y);
+      }
+    }
+
+    // trièdre a, b, c en bas à gauche
+    const ox = 34, oy = H - 34;
+    ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    [0, 1, 2].map(k => ({ k, v: nrm(M.cell[k]) })).sort((u, v) => dot(R[2], u.v) - dot(R[2], v.v)).forEach(({ k, v }) => {
+      const x = ox + 22 * dot(R[0], v), y = oy - 22 * dot(R[1], v);
+      ctx.strokeStyle = ctx.fillStyle = AXCOL[k]; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillText("abc"[k], ox + 31 * dot(R[0], v), oy - 31 * dot(R[1], v));
+    });
+  }
+
+  function legend() {
+    const cnt = {};
+    M.symbols.forEach(s => cnt[s] = (cnt[s] || 0) + 1);
+    $("xv-legend").innerHTML = Object.entries(cnt).map(([s, n]) =>
+      `<span><span class="xv-dot" style="background:${el(s)[1]}"></span>${esc(s)} × ${n}</span>`).join("") +
+      `<span class="muted">${bonds.length} liaisons affichées</span>`;
+  }
+
+  // ---- souris ----
+  let drag = null;
+  cv.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); cv.classList.add("drag"); });
+  cv.addEventListener("pointerup", e => { drag = null; cv.classList.remove("drag"); });
+  cv.addEventListener("pointermove", e => {
+    if (!M) return;
+    if (drag) { rotate(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY]; return; }
+    const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    const S = base * zoom * Math.min(cv.clientWidth, cv.clientHeight) / 2, size = +$("xv-size").value;
+    let best = -1, bz = -Infinity;
+    proj.forEach((p, i) => {
+      const r = S * size * 0.45 * el(atoms[i].s)[0];
+      if ((p[0] - x) ** 2 + (p[1] - y) ** 2 < r * r && p[2] > bz) { best = i; bz = p[2]; }
+    });
+    if (best !== hover) {
+      hover = best; draw();
+      if (best < 0) { $("xv-info").textContent = ""; return; }
+      const A = atoms[best], nb = bonds.filter(q => q.a === best || q.b === best)
+        .map(q => `${atoms[q.a === best ? q.b : q.a].s} ${q.d.toFixed(3)} Å`);
+      $("xv-info").textContent = `${A.s}${A.i + 1} (atome ${A.i + 1} de l'entrée bind) — réduites ` +
+        `(${A.f.map(x => (x - Math.floor(x + 1e-6)).toFixed(4)).join(", ")})` + (nb.length ? ` — voisins : ${nb.join(", ")}` : "");
+    }
+  });
+  cv.addEventListener("wheel", e => {
+    if (!M) return;
+    e.preventDefault();
+    zoom = Math.min(8, Math.max(0.2, zoom * Math.exp(-e.deltaY * 0.0015)));
+    draw();
+  }, { passive: false });
+  cv.addEventListener("dblclick", () => { viewAlong("c"); rotate(25, 18); fit(); draw(); });
+  document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => viewAlong(b.dataset.view)));
+  $("xv-sc").addEventListener("change", () => { build(); fit(); draw(); });
+  for (const id of ["xv-cell", "xv-bonds", "xv-labels"]) $(id).addEventListener("change", draw);
+  $("xv-size").addEventListener("input", draw);
+  $("xv-png").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = cv.toDataURL("image/png"); a.download = ($("name").value.trim() || "structure") + "_structure.png"; a.click();
+  });
+  window.addEventListener("resize", draw);
+
+  return {
+    set(meta, criterion) {
+      const first = !M || meta.symbols.length !== M.symbols.length || meta.formula !== M.formula;
+      M = meta; crit = criterion; hl = null; hover = -1;
+      $("xv-empty").classList.add("hidden"); $("xv-box").classList.remove("hidden");
+      if (first) {                                             // nouvelle structure : supermaille selon la taille
+        const n = meta.symbols.length;
+        $("xv-sc").value = n <= 4 ? "2,2,2" : n <= 20 ? "2,2,1" : "1,1,1";
+      }
+      build();
+      if (first || !R) { viewAlong("c"); rotate(25, 18); fit(); }
+      draw();
+    },
+    clear() { M = null; $("xv-box").classList.add("hidden"); $("xv-empty").classList.remove("hidden"); },
+    highlight(h) { hl = h; draw(); },
+  };
+})();
 
 syncEnabled();
 refreshRuns();
