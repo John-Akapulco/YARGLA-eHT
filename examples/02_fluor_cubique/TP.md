@@ -20,6 +20,10 @@ recouvrement **π**.
 - `-fatorb` : fat bands par orbitale (menu « Fat bands » : F-px, F-py, F-pz) ;
 - `--rcut 2.1` : liaison F–F à 2 Å comptée pour le COOP (le critère covalent par défaut l'exclurait).
 
+Ou, dans l'interface `eht-gui` (http://127.0.0.1:8765) : charger `F_cubique.POSCAR` ; carte 2, grille
+25 × 25 × 25 ; carte 4, DOS projetées « par élément et par orbitale », cocher « fat bands par orbitale »,
+liaisons d < 2,1 Å ; réglages avancés, lissage σ = 0,3 eV. L'aperçu affiche la commande `eht-run` équivalente.
+
 Chemin de bandes : Γ (0,0,0) – X (0,½,0) – M (½,½,0) – Γ – R (½,½,½) – X | M – R.
 
 ## Questions

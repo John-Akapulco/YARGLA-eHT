@@ -14,6 +14,9 @@ conduit.
 ../../scripts/eht-run -v "-sigma 0.3" Na_cc.POSCAR --kmesh 20 20 20 --params Na_PBE.parms --cohp
 ```
 
+Dans l'interface `eht-gui` : charger `Na_cc.POSCAR`, puis `Na_PBE.parms` dans « Paramètres eHT ajustés » ;
+grille 20 × 20 × 20 ; σ = 0,3 eV (réglages avancés). Pour la question 6, bouton « Retirer ».
+
 Maille primitive du cubique centré, 1 atome, a = 4,29 Å (l'article ne donne pas la valeur utilisée).
 
 ## Questions

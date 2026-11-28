@@ -37,7 +37,7 @@ ROOT = HERE.parent
 PAGE = ROOT / "share" / "eht_gui.html"
 EHT_RUN = HERE / "eht-run"
 POSCAR2BIND = HERE / "poscar2bind.py"
-EXAMPLES = {"diamant": ROOT / "examples" / "diamond.POSCAR"}
+EXAMPLES = {"diamant": ROOT / "examples" / "03_diamant" / "diamant.POSCAR"}
 MAX_UPLOAD = 5 * 1024 * 1024        # 5 Mo pour un fichier de structure : largement assez
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
@@ -45,7 +45,7 @@ PATH_RE = re.compile(r"^[A-Za-z0-9_,|]{1,200}$")     # chemin de bandes ASE, ex.
 TYPES = {".html": "text/html; charset=utf-8", ".png": "image/png", ".pdf": "application/pdf",
          ".csv": "text/csv; charset=utf-8", ".json": "application/json",
          ".svg": "image/svg+xml"}
-TEXT_FILES = (".bind", ".out", ".log", ".band", ".status")
+TEXT_FILES = (".bind", ".out", ".log", ".band", ".status", ".parms")
 
 
 # ---------------------------------------------------------------------------
@@ -88,7 +88,7 @@ def poscar2bind_args(o):
     else:
         a.append("--no-band")
     pdos = o.get("pdos", "element-l")
-    if pdos not in ("element-l", "element", "atom", "none"):
+    if pdos not in ("element-l", "orbital", "element", "atom", "none"):
         raise BadInput("PDOS : choix inconnu")
     a += ["--pdos", pdos]
     if o.get("coop", True):
@@ -110,6 +110,8 @@ def ehtview_opts(o):
     for key, flag in (("nomid", "-nomid"), ("nofat", "-nofat"), ("noorb", "-noorb")):
         if o.get(key):
             v.append(flag)
+    if o.get("fatorb") and not o.get("nofat"):
+        v.append("-fatorb")
     return " ".join(v)
 
 
@@ -130,7 +132,7 @@ class Jobs:
         self.busy = set()
         self.lock = threading.Lock()
 
-    def start(self, name, structure, fname, p2b, vopts, csv):
+    def start(self, name, structure, fname, p2b, vopts, csv, params=None):
         with self.lock:
             if name in self.busy:
                 raise BadInput(f"un calcul « {name} » est déjà en cours")
@@ -138,13 +140,18 @@ class Jobs:
         d = self.workdir / name
         d.mkdir(parents=True, exist_ok=True)
         (d / fname).write_text(structure)
+        shown = list(p2b)
+        if params:
+            (d / params[0]).write_text(params[1])
+            p2b = p2b + ["--params", str(d / params[0])]
+            shown += ["--params", params[0]]
         cmd = [str(EHT_RUN), "--no-open", "-n", name, "-d", str(d), "-v", vopts]
         if csv:
             cmd.append("--csv")
         cmd += [str(d / fname)] + p2b
         jid = uuid.uuid4().hex[:12]
         job = {"id": jid, "name": name, "state": "running", "log": "", "t0": time.time(),
-               "cmd": command_line(name, fname, p2b, vopts, csv)}
+               "cmd": command_line(name, fname, shown, vopts, csv)}
         self.jobs[jid] = job
         threading.Thread(target=self._run, args=(job, cmd), daemon=True).start()
         return job
@@ -190,12 +197,28 @@ def _shq(s):
     return s if re.match(r"^[A-Za-z0-9_./=:+-]+$", s) else "'" + s.replace("'", "'\\''") + "'"
 
 
-def preview(workdir, env, structure, fname, p2b):
+def params_file(body, fname):
+    """Paramètres eHT ajustés envoyés par la page : (nom du fichier, texte) ou None."""
+    text = body.get("params")
+    if not text:
+        return None
+    if not isinstance(text, str):
+        raise BadInput("fichier de paramètres illisible")
+    pname = Path(str(body.get("params_name") or "")).name
+    if not NAME_RE.match(pname) or pname in (".", "..", fname) or pname.startswith("."):
+        pname = "params.parms"
+    return pname, text
+
+
+def preview(workdir, env, structure, fname, p2b, params=None):
     """poscar2bind.py seul : renvoie l'entrée bind et le résumé, sans lancer bind."""
     d = workdir / ".apercu" / uuid.uuid4().hex[:8]
     d.mkdir(parents=True)
     try:
         (d / fname).write_text(structure)
+        if params:
+            (d / params[0]).write_text(params[1])
+            p2b = p2b + ["--params", params[0]]
         r = subprocess.run([env["EHT_PYTHON"], str(POSCAR2BIND), fname, "-o", "apercu.bind"] + p2b,
                            cwd=d, env=env, capture_output=True, text=True, timeout=120)
         bind_text = (d / "apercu.bind").read_text() if r.returncode == 0 else ""
@@ -281,15 +304,17 @@ class Handler(BaseHTTPRequestHandler):
             o = body.get("options", {})
             fname = structure_filename(o)
             p2b = poscar2bind_args(o)
+            params = params_file(body, fname)
             name = (body.get("name") or "").strip()
             if path == "/api/preview":
-                r = preview(self.jobs.workdir, self.env, structure, fname, p2b)
-                r["cmd"] = command_line(name or "phase", fname, p2b, ehtview_opts(o), o.get("csv"))
+                r = preview(self.jobs.workdir, self.env, structure, fname, p2b, params)
+                shown = p2b + (["--params", params[0]] if params else [])
+                r["cmd"] = command_line(name or "phase", fname, shown, ehtview_opts(o), o.get("csv"))
                 return self._send(200, r)
             if path == "/api/run":
                 if not NAME_RE.match(name) or name in (".", ".."):
                     raise BadInput("nom du calcul : lettres, chiffres, _ . + - (64 caractères au plus)")
-                job = self.jobs.start(name, structure, fname, p2b, ehtview_opts(o), bool(o.get("csv")))
+                job = self.jobs.start(name, structure, fname, p2b, ehtview_opts(o), bool(o.get("csv")), params)
                 return self._send(200, job)
             self._send(404, {"error": "introuvable"})
         except BadInput as e:

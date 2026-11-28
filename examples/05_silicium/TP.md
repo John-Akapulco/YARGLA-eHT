@@ -16,6 +16,10 @@ Distinguer gap direct et gap indirect ; voir que la qualité d'un calcul eHT dé
 ../../scripts/eht-run -n Si_std -v "-sigma 0.3" Si.POSCAR --kmesh 20 20 20 --cohp
 ```
 
+Dans l'interface `eht-gui` : charger `Si.POSCAR`, puis `Si_HSE06.parms` dans « Paramètres eHT ajustés » ;
+grille 20 × 20 × 20 ; σ = 0,3 eV. Nommer le calcul `Si`, puis le relancer sous le nom `Si_std` après
+« Retirer » les paramètres.
+
 ## Questions
 
 1. Avec les paramètres ajustés : où sont le haut de la bande de valence et le bas de la bande de conduction ?

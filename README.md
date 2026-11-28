@@ -90,8 +90,9 @@ export EHT_PYTHON=$(which python)     # un Python avec ASE (inutile si python3 l
 python3 scripts/eht-gui                # ouvre http://127.0.0.1:8765 ; Ctrl-C pour arrêter
 ```
 
-On charge un POSCAR ou un CIF (ou l'exemple du diamant), on règle les points k, le chemin de bandes, les DOS
-projetées et les liaisons. L'**aperçu** se met à jour à chaque changement, sans lancer bind : formule, nombre
+On charge un POSCAR ou un CIF (ou l'exemple du diamant), éventuellement un fichier de paramètres eHT ajustés
+(`--params`), on règle les points k, le chemin de bandes, les DOS
+projetées (par élément, par couche s/p/d ou par orbitale p_x, p_y, p_z…), les fat bands par orbitale et les liaisons. L'**aperçu** se met à jour à chaque changement, sans lancer bind : formule, nombre
 d'électrons et d'orbitales, grille de k et nombre de points obtenus, chemin de bandes, liaisons retenues pour le
 COOP, entrée bind complète et **commande `eht-run` équivalente**. Une **vue 3D de la structure cristalline** montre la maille
 réellement envoyée à bind (après `--primitive` le cas échéant) : rotation à la souris, vues selon a, b, c,
@@ -132,8 +133,8 @@ open phase_view.html                  # macOS ; xdg-open sous Linux
 python scripts/bind2csv.py phase.bind --fermi-zero   # facultatif : CSV + phase.png/.pdf
 ```
 
-Exemple complet sur le diamant : `cd examples && python ../scripts/poscar2bind.py diamond.POSCAR --cohp -o
-diamond.bind`, puis les mêmes commandes.
+Exemple complet sur le diamant : `cd examples/03_diamant && python ../../scripts/poscar2bind.py diamant.POSCAR --cohp -o
+diamant.bind`, puis les mêmes commandes.
 
 Options principales de `poscar2bind.py` (`--help` pour la liste complète) :
 

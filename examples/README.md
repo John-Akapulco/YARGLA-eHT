@@ -25,8 +25,8 @@ cd examples/02_fluor_cubique
 ```
 
 La commande exacte est donnée dans chaque fiche. Avec l'interface `eht-gui`, on charge le POSCAR et on reporte
-les mêmes réglages dans le formulaire. Les fichiers `*.parms` (Na, Si, graphite) contiennent les paramètres eHT
-ajustés de l'article. On les passe par `--params`, qui les écrit dans l'entrée bind (section `Parameters`).
+les mêmes réglages dans le formulaire : les TP 2 à 6 s'y font (le TP 1 part d'entrées bind écrites à la main). Les fichiers `*.parms` (Na, Si, graphite) contiennent les paramètres eHT
+ajustés de l'article. On les passe par `--params` (dans `eht-gui` : « Paramètres eHT ajustés », carte 1), qui les écrit dans l'entrée bind (section `Parameters`).
 
 ## Valeurs de référence
 

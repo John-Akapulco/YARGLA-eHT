@@ -14,6 +14,10 @@ comprendre ce qu'est un semi-métal et les artefacts du lissage.
 ../../scripts/eht-run -v "-sigma 0.3 -fatorb" graphite.POSCAR --kmesh 25 25 25 --params C_graphite_PBE.parms --pdos orbital --cohp
 ```
 
+Dans l'interface `eht-gui` : charger `graphite.POSCAR`, puis `C_graphite_PBE.parms` dans « Paramètres eHT
+ajustés » ; grille 25 × 25 × 25 ; DOS projetées « par élément et par orbitale », « fat bands par orbitale » ;
+σ = 0,3 eV.
+
 Graphite hexagonal AB (P6₃/mmc), a = 2,464 Å, c = 6,711 Å, 4 atomes par maille.
 
 ## Questions

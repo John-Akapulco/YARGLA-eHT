@@ -119,6 +119,13 @@
     <textarea id="structure" spellcheck="false"
       placeholder="Choisissez un fichier, ou collez ici le contenu d'un POSCAR ou d'un CIF."></textarea>
     <p class="help">Un calcul du même nom est refait dans le même dossier : bind n'est relancé que si l'entrée a changé.</p>
+    <div class="row">
+      <label>Paramètres eHT ajustés <input type="file" id="parms-file" accept=".parms,.dat,.txt,*"></label>
+      <span id="parms-info" class="help">aucun : paramètres standard</span>
+      <button type="button" id="parms-clear" hidden>Retirer</button>
+    </div>
+    <p class="help">Facultatif. Fichier au format de <code>eht_parms.dat</code> (par exemple <code>Na_PBE.parms</code> des
+      exemples) : il remplace les paramètres standard des éléments qu'il contient (option <code>--params</code>).</p>
   </div>
 
   <div class="card">
@@ -160,9 +167,13 @@
     <div class="row">
       <label>DOS projetées <select id="pdos">
         <option value="element-l">par élément et par s, p, d</option>
+        <option value="orbital">par élément et par orbitale (s, px, py, pz, d…)</option>
         <option value="element">par élément</option>
         <option value="atom">par atome</option>
         <option value="none">aucune</option></select></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="fatorb"> fat bands par orbitale (C-px, C-py, C-pz… au lieu de C-s, C-p)</label>
     </div>
     <div class="row">
       <label><input type="checkbox" id="coop" checked> COOP des liaisons</label>
@@ -283,11 +294,14 @@ function options() {
     coop: chk("coop"), cohp: chk("cohp"), bond_mode: radio("bond_mode"),
     bond_scale: num("bond_scale"), rcut: num("rcut"), max_shells: num("max_shells"),
     rcut_overlap: num("rcut_overlap"), sigma: num("sigma"),
-    nomid: chk("nomid"), nofat: chk("nofat"), noorb: chk("noorb"), csv: chk("csv"),
+    nomid: chk("nomid"), nofat: chk("nofat"), fatorb: chk("fatorb"), noorb: chk("noorb"), csv: chk("csv"),
   };
 }
+let parms = null;                 // { name, text } du fichier de paramètres ajustés
 function payload() {
-  return { structure: $("structure").value, name: $("name").value.trim() || "phase", options: options() };
+  const p = { structure: $("structure").value, name: $("name").value.trim() || "phase", options: options() };
+  if (parms) { p.params = parms.text; p.params_name = parms.name; }
+  return p;
 }
 
 // champs grisés selon les choix
@@ -301,6 +315,7 @@ function syncEnabled() {
   $("bond_scale").disabled = !coop || rc;
   $("rcut").disabled = !coop || !rc;
   document.querySelectorAll("input[name=bond_mode]").forEach(r => r.disabled = !coop);
+  $("fatorb").disabled = $("nofat").checked || !$("band").checked;
 }
 
 // ---------------------------------------------------------------- appels au serveur
@@ -329,6 +344,21 @@ $("file").addEventListener("change", async e => {
   $("structure").value = await f.text();
   $("format").value = /\.cif$/i.test(f.name) ? "cif" : "vasp";
   setName(f.name);
+  schedulePreview(0);
+});
+$("parms-file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > 1e6) { showError("preview", "Fichier de paramètres trop gros (1 Mo au plus)."); return; }
+  parms = { name: f.name, text: await f.text() };
+  $("parms-info").textContent = f.name;
+  $("parms-clear").hidden = false;
+  schedulePreview(0);
+});
+$("parms-clear").addEventListener("click", () => {
+  parms = null; $("parms-file").value = "";
+  $("parms-info").textContent = "aucun : paramètres standard";
+  $("parms-clear").hidden = true;
   schedulePreview(0);
 });
 $("ex-diamant").addEventListener("click", async () => {
@@ -373,6 +403,13 @@ function renderPreview(r) {
   add("maille a, b, c", m.cell.map(v => len(v).toFixed(3)).join(", ") + " Å");
   add("électrons de valence", m.electrons);
   add("orbitales atomiques", m.orbitals.length + " (taille de la matrice H(k))");
+  const cp = m.custom_params || {};
+  if (Object.keys(cp).length)
+    add("paramètres eHT", `<b>ajustés</b> pour ${Object.values(cp).map(l => esc(l.split(" ")[0])).join(", ")}` +
+        Object.values(cp).map(l => `<br><code>${esc(l)}</code>`).join(""));
+  else if (parms)
+    add("paramètres eHT", `standard : <b>aucun élément de ${esc(parms.name)} n'est dans la structure</b>`);
+  else add("paramètres eHT", "standard (eht_parms.dat)");
   add("grille de k", `${m.kmesh.join(" × ")} → <b>${m.nkpts_irreducible}</b> points (renversement du temps)`);
   add("mailles voisines (recouvrements)", m.overlap_cells.join(" × "));
   if (m.band) add("chemin de bandes", `<code>${esc(m.band.path)}</code> (${m.band.npts_per_segment} points par segment)`);
@@ -413,7 +450,7 @@ $("btn-preview").addEventListener("click", () => {
 $("structure").addEventListener("input", () => schedulePreview(900));
 $("form").addEventListener("change", e => {
   syncEnabled();
-  if (e.target.id !== "file" && e.target.id !== "structure") schedulePreview();
+  if (!["file", "parms-file", "structure"].includes(e.target.id)) schedulePreview();
 });
 
 // ---------------------------------------------------------------- calcul
