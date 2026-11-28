@@ -12,7 +12,7 @@ build/
 *.korb.bind
 *.fat.bind
 *_view.html
-!examples/Hchain_view.html
+!examples/01_chaine_H/H_chaine_2A_view.html
 
 # macOS
 .DS_Store

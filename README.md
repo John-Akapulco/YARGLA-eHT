@@ -28,7 +28,7 @@ module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en Ja
 | `scripts/eht-gui` | interface locale dans le navigateur : préparer, lancer et retrouver les calculs |
 | `scripts/poscar2bind.py` | POSCAR / CIF → entrée bind (k-points, chemin de bandes, PDOS, COOP/HP) |
 | `scripts/bind2csv.py` | sorties bind → fichiers CSV et figure matplotlib (sans navigateur) |
-| `examples/` | chaîne d'hydrogène (premier exercice) et diamant (POSCAR) |
+| `examples/` | six TP (chaîne H, fluor cubique, diamant, Na, Si, graphite) avec fiches et résultats attendus |
 
 ## Installation
 
@@ -143,7 +143,8 @@ Options principales de `poscar2bind.py` (`--help` pour la liste complète) :
 | `--primitive` | maille primitive standard (spglib ; la version 2.7 est refusée) |
 | `--charge Q` | charge de la maille |
 | `--path 'GXMG,RX'` / `--no-band` / `--band-npts 30` | chemin de bandes (défaut : chemin automatique d'ASE) |
-| `--pdos element-l\|element\|atom\|none` | projections de DOS |
+| `--pdos element-l\|orbital\|element\|atom\|none` | projections de DOS (`orbital` : s, p_x, p_y, p_z… séparés) |
+| `--params FICHIER` | paramètres eHT propres à certains éléments, au format `eht_parms.dat` (écrits dans l'entrée bind, section `Parameters`) |
 | `--bond-scale 1.20` / `--rcut R` | liaisons retenues pour le COOP : d < 1,2 × (r_cov A + r_cov B), ou d < R |
 | `--cohp` | ajoute les populations de Hamilton (−HP ≈ −COHP) |
 | `--rcut-overlap 12` | portée (Å) des recouvrements ; garder ≥ 12 Å pour K, Cs… |
@@ -168,6 +169,7 @@ Options :
 -nospecial        ne prend pas les points spéciaux du chemin
 -nomid            n'ajoute pas les milieux des segments (k = π/2a…)
 -noorb, -nofat    pas d'orbitales / pas de fat bands
+-fatorb           fat bands par orbitale (C-px, C-py, C-pz…) au lieu de par couche (C-s, C-p)
 -lobster F        ajoute COHPCAR.lobster ;  -lobcoop F : COOPCAR.lobster
 -bind EXE  -template F  -o page.html
 ```
@@ -175,23 +177,22 @@ Options :
 L'entrée bind doit contenir `orbital mapping` dans le bloc `Print` et la section `Average Properties` avec des
 `K Points` explicites. Les fichiers écrits par `scripts/poscar2bind.py` respectent déjà ces conditions.
 
-## Premier exercice : la chaîne d'hydrogène
+## Exemples pédagogiques
+
+Le dossier [`examples/`](examples/README.md) contient six TP, du plus simple au plus riche, repris de
+l'article d'Avery, Ludowieg, Autschbach et Zurek (*J. Chem. Educ.* 2018, 95, 331) : chaîne d'hydrogène, fluor
+cubique hypothétique, diamant, sodium, silicium et graphite. Chaque fiche (`TP.md`) donne la commande, les
+questions et, pour l'enseignant, les résultats attendus comparés à ceux de l'article.
+
+Premier contact : la chaîne d'hydrogène, avec une page déjà calculée à ouvrir directement.
 
 ```bash
-cd examples
-bind Hchain.bind && ehtview Hchain.bind -sigma 0.3 && open Hchain_view.html
+open examples/01_chaine_H/H_chaine_2A_view.html
 ```
 
-On retrouve la figure de Hoffmann :
-
-- à **k = 0 (Γ)**, tous les coefficients ont la même phase : l'orbitale est entièrement liante, en bas de bande ;
-- à **k = π/a (X)**, les phases alternent : l'orbitale est entièrement anti-liante, en haut de bande ;
-- à **k = π/2a**, Re ψ vaut + 0 − 0 + : l'orbitale est non liante, au milieu de la bande. Ici c'est aussi le
-  niveau de Fermi, puisqu'il y a 1 électron par H.
-- le COOP H–H est positif sous E_F et négatif au-dessus.
-
-Questions possibles : pourquoi la bande n'est-elle pas symétrique autour de son centre (rôle du recouvrement S
-dans l'eHT) ? Que devient la figure pour une chaîne de 2 H par maille (dimérisation de Peierls) ?
+On y retrouve la figure de Hoffmann : en **k = 0 (Γ)** toutes les 1s sont en phase (liant, bas de bande) ; en
+**k = π/a (X)** les phases alternent (anti-liant, haut de bande) ; en **k = π/2a**, Re ψ = + 0 − 0 + (non liant,
+au niveau de Fermi pour 1 électron par H). Le COOP H–H est positif sous E_F et négatif au-dessus.
 
 ## Lire la page
 

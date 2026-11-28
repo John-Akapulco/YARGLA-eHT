@@ -1,0 +1,4 @@
+; C ajuste sur le graphite VASP-PBE avec eHtuner (Avery et al. 2018, SI section 2)
+;Atomlab AtNo Nvalen Nzeta Nquant Ang  IP  exp1  exp2  coeff1  coeff2
+C 6 4 1 2 s -21.400 1.9033 0.0000 1.0000 0.0000
+C 6 4 1 2 p -11.400 1.7622 0.0000 1.0000 0.0000

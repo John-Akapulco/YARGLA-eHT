@@ -77,6 +77,48 @@ def read_eht_parms(path):
     return parms
 
 
+def read_custom_parms(path):
+    """Custom parameters given in eht_parms.dat format (e.g. copied from a paper):
+        SYMBOL Z Nval Nzeta Nquant Ang IP exp1 exp2 coeff1 coeff2
+    Returns {SYMBOL: {"nval", "shells", "line"}} where "line" is the same
+    element written in the format of bind's 'Parameters' section:
+        Sym Z Nval  ns zeta_s IP_s  np zeta_p IP_p  [nd zeta1 IP c1 zeta2 c2]
+    (exponents BEFORE energies there; the d double zeta is normalised by bind).
+    """
+    raw = OrderedDict()
+    with open(path) as fh:
+        for line in fh:
+            line = line.split(";")[0].replace("\u2212", "-")     # « − » typographique des PDF
+            tok = line.split()
+            if len(tok) < 11 or tok[5].lower() not in L_OF:
+                continue
+            sym = tok[0].upper()
+            e = raw.setdefault(sym, {"Z": int(tok[1]), "nval": int(tok[2]), "sh": {}})
+            e["sh"][tok[5].lower()] = {"n": int(tok[4]), "IP": float(tok[6]), "e1": float(tok[7]),
+                                       "e2": float(tok[8]), "c1": float(tok[9]), "c2": float(tok[10])}
+    out = OrderedDict()
+    for sym, e in raw.items():
+        sh = e["sh"]
+        if "s" not in sh:
+            sys.exit(f"--params: {sym} has no s line")
+        sname = sym.capitalize()
+        f = [sname, str(e["Z"]), str(e["nval"]), f"{sh['s']['n']}", f"{sh['s']['e1']:.4f}", f"{sh['s']['IP']:.4f}"]
+        shells = [0]
+        if "p" in sh or "d" in sh:
+            pp = sh.get("p", {"n": 0, "e1": 0.0, "IP": 0.0})
+            f += [f"{pp['n']}", f"{pp['e1']:.4f}", f"{pp['IP']:.4f}"]
+            if abs(pp["e1"]) > 1e-8:
+                shells.append(1)
+        if "d" in sh and abs(sh["d"]["e1"]) > 1e-8:
+            d = sh["d"]
+            f += [f"{d['n']}", f"{d['e1']:.4f}", f"{d['IP']:.4f}", f"{d['c1']:.4f}", f"{d['e2']:.4f}", f"{d['c2']:.4f}"]
+            shells.append(2)
+        if "f" in sh:
+            sys.exit(f"--params: f orbitals ({sym}) are not handled by poscar2bind")
+        out[sym] = {"nval": e["nval"], "shells": shells, "line": " ".join(f)}
+    return out
+
+
 # --------------------------------------------------------------------------
 # structure helpers
 # --------------------------------------------------------------------------
@@ -136,6 +178,14 @@ def orbital_table(symbols, parms):
     return table
 
 
+def first_of_shell(orbs, n):
+    """Index of the first orbital of the shell that contains orbital n."""
+    ia, s, l = orbs[n]
+    while n > 0 and orbs[n - 1][0] == ia and orbs[n - 1][2] == l:
+        n -= 1
+    return n
+
+
 def contrib_lines(kind, items, per_line=8):
     """Projected-DOS line(s) for bind: 'Orbital 1 1.0, 2 1.0 \\' ...
     bind's reader: tokens are comma-separated; a token ending with a backslash
@@ -190,6 +240,8 @@ def main(argv=None):
                    help="reduce to the standard primitive cell (spglib 2.6)")
     p.add_argument("--symprec", type=float, default=1e-3)
     p.add_argument("--parms", default=DEFAULT_PARMS, help="eht_parms.dat to read valence electrons")
+    p.add_argument("--params", help="custom eHT parameters for some elements, in eht_parms.dat format "
+                   "(written into the bind input as a 'Parameters' section)")
     p.add_argument("--charge", type=float, default=0.0, help="charge of the cell")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--kmesh", type=int, nargs=3, metavar=("N1", "N2", "N3"))
@@ -200,7 +252,8 @@ def main(argv=None):
     p.add_argument("--no-band", action="store_true", help="no band structure")
     p.add_argument("--path", help="band path in ASE notation, e.g. 'GXMG,RX' (default: automatic)")
     p.add_argument("--band-npts", type=int, default=30, help="k points per band segment")
-    p.add_argument("--pdos", choices=["element-l", "atom", "element", "none"], default="element-l")
+    p.add_argument("--pdos", choices=["element-l", "orbital", "atom", "element", "none"], default="element-l",
+                   help="element-l: per element and s/p/d; orbital: per element and px, py, pz, dxy...")
     p.add_argument("--bond-scale", type=float, default=1.20,
                    help="bond if d < scale * (r_cov(A)+r_cov(B)) (ASE covalent radii)")
     p.add_argument("--rcut", type=float, help="fixed bond cutoff in A (overrides --bond-scale)")
@@ -230,6 +283,9 @@ def main(argv=None):
     pos = atoms.get_positions()
 
     parms = read_eht_parms(a.parms)
+    custom = read_custom_parms(a.params) if a.params else OrderedDict()
+    for sym, c in custom.items():
+        parms[sym] = {"nval": c["nval"], "shells": c["shells"]}
     missing = sorted({s for s in symbols if s.upper() not in parms})
     if missing:
         sys.exit(f"no eHT parameters for {missing} in {a.parms}")
@@ -249,12 +305,24 @@ def main(argv=None):
     w("")
     w("Geometry")
     w(f"{nat + 3}")
+    starred = []                                     # éléments à paramètres propres, dans l'ordre
     for i, (s, r) in enumerate(zip(symbols, pos), 1):
-        w(f"{i:4d} {s:2s} {r[0]:16.10f} {r[1]:16.10f} {r[2]:16.10f}")
+        lab = s
+        if s.upper() in custom and s.upper() not in starred:
+            starred.append(s.upper())
+            lab = "*"                                # 1re occurrence : paramètres lus dans « Parameters »
+        w(f"{i:4d} {lab:2s} {r[0]:16.10f} {r[1]:16.10f} {r[2]:16.10f}")
     for k in range(3):
         r = pos[0] + cell[k]
         w(f"{nat + 1 + k:4d} &  {r[0]:16.10f} {r[1]:16.10f} {r[2]:16.10f}")
     w("")
+    if starred:
+        w(f"; paramètres eHT propres, lus dans {os.path.basename(a.params)} (les autres : eht_parms.dat)")
+        w("; Sym Z Nval  ns zeta_s IP_s  np zeta_p IP_p  [nd zeta1 IP_d c1 zeta2 c2]")
+        w("Parameters")
+        for sym in starred:
+            w(custom[sym]["line"])
+        w("")
     ovl = overlaps_for(cell, a.rcut_overlap)
     w("Lattice")
     w("3")
@@ -312,6 +380,16 @@ def main(argv=None):
                 for l in parms[el.upper()]["shells"]:
                     idx = [n + 1 for n, (ia, s, ll) in enumerate(orbs) if s == el and ll == l]
                     projections.append(("Orbital", idx, f"{el}-{'spdf'[l]}"))
+        elif a.pdos == "orbital":
+            names = {0: ["s"], 1: ["px", "py", "pz"], 2: ["dx2y2", "dz2", "dxy", "dxz", "dyz"],
+                     3: [f"f{m}" for m in range(1, 8)]}
+            for el in OrderedDict.fromkeys(symbols):
+                for l in parms[el.upper()]["shells"]:
+                    first = [n for n, (ia, s, ll) in enumerate(orbs) if s == el and ll == l]
+                    for m, nm in enumerate(names[l]):
+                        # orbitale m de la couche l de chaque atome de l'élément
+                        idx = [n + 1 for n in first if (n - first_of_shell(orbs, n)) == m]
+                        projections.append(("Orbital", idx, f"{el}-{nm}"))
         elif a.pdos == "element":
             for el in OrderedDict.fromkeys(symbols):
                 idx = [i + 1 for i, s in enumerate(symbols) if s == el]
@@ -385,6 +463,7 @@ def main(argv=None):
         "symbols": symbols,
         "positions": pos.tolist(),
         "electrons": nelect,
+        "custom_params": {sym: custom[sym]["line"] for sym in starred},
         "kmesh": list(map(int, mesh)), "nkpts_irreducible": len(kpts),
         "overlap_cells": ovl,
         "orbitals": [{"index": n + 1, "atom": ia + 1, "symbol": s, "l": "spdf"[l]}

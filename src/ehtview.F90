@@ -15,6 +15,7 @@
 !>   -nomid          n'ajoute pas les milieux des segments (ex. k = pi/2a entre 0 et pi/a)
 !>   -noorb          pas de calcul d'orbitales à k
 !>   -nofat          pas de fat bands
+!>   -fatorb         fat bands par orbitale (C-px, C-py, C-pz...) au lieu de par couche (C-s, C-p)
 !>   -lobster F      ajoute un COHPCAR.lobster (−COHP) pour comparaison
 !>   -lobcoop F      ajoute un COOPCAR.lobster
 !>   -bind EXE       exécutable bind      [variable EHT_BIND, sinon « bind »]
@@ -36,6 +37,7 @@ program ehtview
   character(len=LL) :: lobfile = '', lobcoopfile = '', fkorb, ffat
   real(dp) :: sigma = 0.15_dp, de = 0.02_dp
   logical :: do_orb = .true., do_fat = .true., use_special = .true., use_mid = .true., changed
+  logical :: fat_by_orb = .false.
   integer :: nuser = 0
   character(len=16) :: ulab(64)
   real(dp) :: uk(3, 64)
@@ -201,7 +203,7 @@ contains
     n = command_argument_count()
     if (n == 0) then
       write(*, '(a)') 'usage : ehtview foo.bind [-sigma S] [-de D] [-k LAB k1 k2 k3]... [-nospecial]'
-      write(*, '(a)') '                 [-noorb] [-nofat] [-lobster COHPCAR.lobster] [-lobcoop COOPCAR.lobster]'
+      write(*, '(a)') '                 [-noorb] [-nofat] [-fatorb] [-lobster COHPCAR.lobster] [-lobcoop COOPCAR.lobster]'
       write(*, '(a)') '                 [-bind EXE] [-template F] [-o page.html]'
       stop
     end if
@@ -225,6 +227,7 @@ contains
       case ('-nomid'); use_mid = .false.
       case ('-noorb'); do_orb = .false.
       case ('-nofat'); do_fat = .false.
+      case ('-fatorb'); fat_by_orb = .true.
       case ('-lobster'); i = i + 1; call get_command_argument(i, lobfile)
       case ('-lobcoop'); i = i + 1; call get_command_argument(i, lobcoopfile)
       case ('-bind'); i = i + 1; call get_command_argument(i, bindexe)
@@ -288,18 +291,24 @@ contains
   end subroutine band_axis
 
   !> Groupes (élément, l) pour les fat bands : « C-s », « C-p », « K-s »...
+  !> Avec -fatorb : (élément, orbitale) : « C-s », « C-px », « C-py », « C-pz »...
   subroutine make_groups()
     integer :: j, g
     character(len=16) :: lab
     allocate(gid(r%norb))
     ngroups = 0
     do j = 1, r%norb
-      lab = trim(r%sym(r%orb_atom(j)))//'-'//r%orb_l(j)
+      if (fat_by_orb) then
+        lab = trim(r%sym(r%orb_atom(j)))//'-'//trim(r%orb_name(j))
+      else
+        lab = trim(r%sym(r%orb_atom(j)))//'-'//r%orb_l(j)
+      end if
       g = 0
       do i = 1, ngroups
         if (glabel(i) == lab) g = i
       end do
       if (g == 0) then
+        if (ngroups == size(glabel)) call fatal('trop de groupes de fat bands (64 au plus) : retirez -fatorb')
         ngroups = ngroups + 1
         glabel(ngroups) = lab
         g = ngroups

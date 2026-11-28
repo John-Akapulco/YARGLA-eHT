@@ -327,7 +327,7 @@ contains
     end if
   end subroutine parse_proj
 
-  !> Donne un nom lisible à une projection : « C-s », « K-p », « Fe », « proj3 ».
+  !> Donne un nom lisible à une projection : « C-s », « K-p », « C-pz », « Fe », « proj3 ».
   subroutine label_projection(r, c)
     type(bind_run), intent(in) :: r
     type(stick_curve), intent(inout) :: c
@@ -346,6 +346,8 @@ contains
       end do
       if (same) then
         c%label = trim(el)//'-'//l
+        ! une seule orbitale de la couche (px, dxy...) sur tous les atomes : on la nomme
+        if (all(r%orb_name(c%orbs) == r%orb_name(c%orbs(1)))) c%label = trim(el)//'-'//trim(r%orb_name(c%orbs(1)))
       else
         c%label = 'proj'
       end if
