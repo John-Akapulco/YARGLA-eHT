@@ -26,7 +26,7 @@ Graphite hexagonal AB (P6₃/mmc), a = 2,464 Å, c = 6,711 Å, 4 atomes par mail
    dispersées, et pourquoi ?
 2. Comparez la dispersion le long de Γ–A (perpendiculaire aux feuillets) et le long de Γ–M–K (dans les
    feuillets). Que dit-elle des interactions entre feuillets ?
-3. Où les bandes π se croisent-elles au niveau de Fermi ? Le graphite a-t-il un gap ?
+3. Où les bandes π se croisent-elles, et à quelle énergie par rapport à E_F ? Le graphite a-t-il un gap ?
 4. Diminuez σ (0,3 → 0,05 eV) : que devient la DOS à E_F ? Pourquoi parle-t-on de semi-métal ?
 5. Intégrez les PDOS jusqu'à E_F : électrons s, p_x + p_y, p_z. Comment interpréter ces valeurs en termes
    d'hybridation sp² et d'électrons π ? Calculez le rapport (p_x + p_y)/s.
@@ -35,13 +35,14 @@ Graphite hexagonal AB (P6₃/mmc), a = 2,464 Å, c = 6,711 Å, 4 atomes par mail
 
 ## Pour l'enseignant : résultats attendus
 
-- E_F = −11,003 eV. Les bandes π touchent E_F en K et H (« gap » de 0,00 eV) : semi-métal. Avec σ = 0,3 eV,
+- E_F = −11,003 eV. Les deux bandes π se touchent en K et en H (et tout le long de K–H), 0,14 eV au-dessus de
+  E_F : pas de gap, la plus haute bande π occupée dépasse légèrement E_F près de K et H (petites poches de trous) : semi-métal. Avec σ = 0,3 eV,
   la DOS à E_F semble finie ; avec σ = 0,05 eV, elle est presque nulle (0,11 état/eV/maille, reste du lissage).
   C'est le point souligné par l'article.
 - PDOS jusqu'à E_F : s 5,00 ; p_x 3,50 + p_y 3,50 = 7,00 ; p_z 4,00. Article : 4,94 / 7,01 / 4,04. Environ
   12 électrons sp² (σ) et 4 électrons π pour 4 C. Rapport (p_x + p_y)/s = 1,40 (article : 1,42, « s-rich
   hybrids » : un sp² idéal donnerait 2).
-- Paramètres standard : s 4,55 ; p_x + p_y 7,46 ; p_z 3,99.
+- Paramètres standard : s 4,55 ; p_x + p_y 7,45 ; p_z 4,00.
 - Bandes σ très dispersées (liaisons covalentes dans le plan) ; bandes π moins dispersées ; très faible
   dispersion selon Γ–A (interactions faibles entre feuillets).
 - COOP C–C (1,423 Å) : +0,449 intégré.

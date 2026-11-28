@@ -34,9 +34,10 @@ Maille primitive du cubique centré, 1 atome, a = 4,29 Å (l'article ne donne pa
 - E_F = −4,733 eV. 1 électron par maille : la bande de plus basse énergie est à moitié pleine.
 - DOS(E_F) ≈ 0,44 état/eV/maille (σ = 0,05 eV), finie : métal.
 - Bande la plus basse : 4,83 eV de large, minimum en Γ, maximum en P (selon le chemin standard).
-- PDOS jusqu'à E_F : 3s 0,78, 3p 0,21 électron : hybridation s–p dans la bande de conduction.
+- PDOS jusqu'à E_F : 3s 0,79, 3p 0,22 électron : hybridation s–p dans la bande de conduction. (Total 1,01 et
+  non 1 : avec σ = 0,3 eV, le lissage déborde au-delà de E_F, où la DOS d'un métal n'est pas nulle.)
 - COOP Na–Na (3,715 Å, 8 voisins) : +0,093 intégré, faiblement liant.
 - Maille conventionnelle : deux fois plus de bandes, repliées dans une zone de Brillouin deux fois plus petite.
 - Paramètres standard (ζ = 0,733 pour 3s et 3p, orbitales plus diffuses) : E_F = −4,759 eV, mais bande la plus
-  basse beaucoup plus large (10,55 eV au lieu de 4,83 eV), plus de caractère 3p (s 0,67 / p 0,33) et COOP
+  basse beaucoup plus large (10,55 eV au lieu de 4,83 eV), plus de caractère 3p (s 0,67 / p 0,34) et COOP
   Na–Na de +0,163. Les orbitales trop diffuses exagèrent les recouvrements.

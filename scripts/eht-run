@@ -82,6 +82,27 @@ dir="${dir:-${name}_eht}"
 mkdir -p "$dir"
 dir="$(cd "$dir" && pwd)"
 [[ "$sabs" == "$dir/$sbase" ]] || cp "$sabs" "$dir/$sbase"
+
+# Fichiers passés à poscar2bind.py : leurs chemins relatifs ne valent plus après « cd "$dir" ».
+# --params est copié dans le dossier du calcul (comme la structure) ; --parms devient absolu.
+p2b=()
+absfile() { [[ -f "$1" ]] || die "fichier introuvable : $1"; echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
+while (($#)); do
+  case "$1" in
+    --params|--parms)
+      (($# >= 2)) || die "$1 attend un fichier"
+      opt="$1" f="$(absfile "$2")" || exit 1; shift 2 ;;
+    --params=*|--parms=*)
+      opt="${1%%=*}" f="$(absfile "${1#*=}")" || exit 1; shift ;;
+    *) p2b+=("$1"); shift; continue ;;
+  esac
+  if [[ "$opt" == --params ]]; then
+    [[ "$f" == "$dir/$(basename "$f")" ]] || cp "$f" "$dir/"
+    f="$(basename "$f")"
+  fi
+  p2b+=("$opt" "$f")
+done
+set -- ${p2b[@]+"${p2b[@]}"}
 cd "$dir"
 echo "eht-run : calcul « $name » dans $dir"
 

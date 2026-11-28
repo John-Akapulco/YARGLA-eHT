@@ -46,9 +46,10 @@ bind H_chaine_2A.bind && ../../bin/ehtview H_chaine_2A.bind -sigma 0.3 && open H
 - Chaîne à 1 Å : E_F = −11,04 eV. Bande de −19,12 eV (Γ) à +18,99 eV (X), soit 38 eV de large. Elle est
   stabilisée de 5,5 eV sous H_ii mais déstabilisée de 32,6 eV au-dessus : le recouvrement S (très grand à 1 Å)
   rend l'anti-liant plus déstabilisé que le liant n'est stabilisé.
-- COOP 1ᵉʳˢ voisins (σ = 0,1 eV, énergies par rapport à E_F) : +0,17 vers −8 eV, 0 à E_F, −0,36 vers +30 eV.
+- COOP 1ᵉʳˢ voisins (σ = 0,1 eV, énergies par rapport à E_F) : +0,29 vers −8 eV, 0 à E_F, −0,72 vers +30 eV.
   Valeur intégrée jusqu'à E_F (bind) : +0,347.
-- COOP 2ᵉˢ voisins : +0,03 en bas, −0,03 à E_F, +0,08 en haut. Intégré jusqu'à E_F : −0,031 (faiblement
+- COOP 2ᵉˢ voisins : +0,06 en bas, −0,01 à E_F (minimum −0,016 vers +4 eV), +0,16 en haut. Intégré jusqu'à E_F : −0,031 (faiblement
   anti-liant). En k = π/a, les voisins à 2a ont la même phase (+ − + −), d'où une interaction liante.
-- Chaîne à 2 Å : E_F = −13,55 eV, presque à H_ii ; bande beaucoup plus étroite et presque symétrique.
+- Chaîne à 2 Å : E_F = −13,55 eV, presque à H_ii ; bande de 4,33 eV seulement (−15,37 à −11,04 eV), bien moins
+  asymétrique : −1,8 / +2,6 eV autour de H_ii, contre −5,5 / +32,6 eV à 1 Å.
 - Résultat de l'article reproduit : COOP 2ᵉˢ voisins liant aux deux bords de la bande et anti-liant au milieu.
