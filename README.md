@@ -96,7 +96,10 @@ d'électrons et d'orbitales, grille de k et nombre de points obtenus, chemin de 
 COOP, entrée bind complète et **commande `eht-run` équivalente**. Une **vue 3D de la structure cristalline** montre la maille
 réellement envoyée à bind (après `--primitive` le cas échéant) : rotation à la souris, vues selon a, b, c,
 supermailles, étiquettes (élément ou numéro d'atome de l'entrée bind), export PNG. Les liaisons y suivent le
-critère du COOP, et un clic sur une liaison du tableau de l'aperçu la surligne dans la structure. « Calculer » lance le calcul en arrière-plan,
+critère du COOP, et un clic sur une liaison du tableau de l'aperçu la surligne dans la structure. **Mesures** : un clic sur 2, 3 ou 4 atomes
+donne la distance, l'angle de valence (au sommet du 2ᵉ atome) ou l'angle dièdre (convention IUPAC, −180° à
++180°). Les atomes hors de la maille d'origine sont repérés par leur translation, par exemple `C2(+1,0,0)`.
+Les mesures s'accumulent dans un historique copiable en CSV. « Calculer » lance le calcul en arrière-plan,
 affiche le journal, puis donne le lien vers la page ehtview. Les calculs sont rangés dans `./eht_calculs/NOM/`
 (option `--workdir`) et restent accessibles dans la liste « Calculs déjà faits ».
 

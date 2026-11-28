@@ -82,6 +82,13 @@
   .xv-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #0006;
             vertical-align: -1px; margin-right: 4px; }
   #xv-info { color: var(--text2); font-size: 12.5px; min-height: 1.4em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .xv-meas { margin-top: 8px; border-top: 1px solid var(--grid); padding-top: 8px; }
+  .xv-meas .cur { font-size: 13.5px; font-variant-numeric: tabular-nums; min-height: 1.5em; }
+  .xv-meas .cur b { font-weight: 600; }
+  .xv-meas table { margin-top: 6px; }
+  .xv-meas td.v { text-align: right; font-weight: 600; }
+  .sel-badge { display: inline-block; min-width: 17px; height: 17px; line-height: 17px; text-align: center;
+               border-radius: 9px; background: #e07b00; color: #fff; font-size: 11px; font-weight: 700; margin-right: 3px; }
   tr.bondrow { cursor: pointer; }
   tr.bondrow:hover td { background: #f0f5fc; }
   tr.bondrow.on td { background: #fff1d6; }
@@ -224,6 +231,15 @@
       </div>
       <canvas id="xv-canvas"></canvas>
       <div id="xv-info"></div>
+      <div class="xv-meas">
+        <div class="row" style="margin:0 0 4px">
+          <b>Mesures</b>
+          <span class="muted" style="font-size:12.5px">clic sur 2 atomes : distance · 3 : angle de valence (au 2ᵉ) ·
+            4 : angle dièdre · clic dans le vide : nouvelle sélection</span>
+        </div>
+        <div class="cur" id="xv-cur"></div>
+        <div id="xv-hist"></div>
+      </div>
       <div class="xv-legend" id="xv-legend"></div>
       <p class="help">Liaisons tracées avec le critère du COOP (carte 4). Cliquez sur une liaison du tableau de
         l'aperçu pour la surligner dans la structure.</p>
@@ -496,6 +512,7 @@ const XV = (() => {
       let f = r[0] * Ginv[0][j] + r[1] * Ginv[1][j] + r[2] * Ginv[2][j];
       f -= Math.floor(f); if (f > 1 - tol) f = 0; return f;
     }));
+    sel = [];
     // atomes : mailles 0..n-1, plus les images sur les faces du bord (f = 0 recopié en f = n)
     atoms = []; const index = new Map();
     for (let i = 0; i < frac.length; i++)
@@ -503,7 +520,7 @@ const XV = (() => {
         const f = [frac[i][0] + t0, frac[i][1] + t1, frac[i][2] + t2];
         if (f[0] > sc[0] + tol || f[1] > sc[1] + tol || f[2] > sc[2] + tol) continue;
         index.set(`${i},${t0},${t1},${t2}`, atoms.length);
-        atoms.push({ i, s: M.symbols[i], f, r: toCart(f) });
+        atoms.push({ i, s: M.symbols[i], f, r: toCart(f), T: [t0, t1, t2] });
       }
     // liaisons de la maille (i, j, translation t), puis recopiées entre atomes affichés
     const cellbonds = [], n = frac.length;
@@ -654,6 +671,24 @@ const XV = (() => {
       }
     }
 
+    // atomes sélectionnés pour les mesures : anneau orange numéroté, segments pointillés
+    if (sel.length) {
+      ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeStyle = "#e07b00";
+      for (let k = 1; k < sel.length; k++) {
+        const p = proj[sel[k - 1]], q = proj[sel[k]];
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      sel.forEach((ia, k) => {
+        const [x, y] = proj[ia], r = rad(atoms[ia]) + 3;
+        ctx.lineWidth = 3; ctx.strokeStyle = "#e07b00";
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke();
+        ctx.fillStyle = "#e07b00"; ctx.beginPath(); ctx.arc(x + r * 0.75, y - r * 0.75, 8, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "700 11px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k + 1, x + r * 0.75, y - r * 0.75);
+      });
+    }
+
     // trièdre a, b, c en bas à gauche
     const ox = 34, oy = H - 34;
     ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -665,6 +700,73 @@ const XV = (() => {
     });
   }
 
+  // ---- mesures : distances, angles de valence, angles dièdres ----
+  let sel = [], hist = [];
+  function atomAt(e) {                                        // atome sous la souris (le plus proche de l'œil)
+    const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    const S = base * zoom * Math.min(cv.clientWidth, cv.clientHeight) / 2, size = +$("xv-size").value;
+    let best = -1, bz = -Infinity;
+    proj.forEach((p, i) => {
+      const r = Math.max(5, S * size * 0.45 * el(atoms[i].s)[0]);
+      if ((p[0] - x) ** 2 + (p[1] - y) ** 2 < r * r && p[2] > bz) { best = i; bz = p[2]; }
+    });
+    return best;
+  }
+  // nom d'un atome affiché : symbole + numéro dans l'entrée bind, + maille d'origine si ce n'est pas (0,0,0)
+  function aname(ia) {
+    const A = atoms[ia], T = A.T;
+    return `${A.s}${A.i + 1}` + (T.some(t => t) ? `(${T.map(t => (t > 0 ? "+" : "") + t).join(",")})` : "");
+  }
+  const dist = (p, q) => Math.hypot(...sub(q, p));
+  function angle(p, q, r) {                                   // angle p-q-r au sommet q, en degrés
+    const u = sub(p, q), v = sub(r, q);
+    return Math.acos(Math.max(-1, Math.min(1, dot(u, v) / (Math.hypot(...u) * Math.hypot(...v))))) * 180 / Math.PI;
+  }
+  function dihedral(p, q, r, s) {                             // convention IUPAC, entre -180 et 180 degrés
+    const b1 = sub(q, p), b2 = sub(r, q), b3 = sub(s, r);
+    const n1 = cross(b1, b2), n2 = cross(b2, b3);
+    return Math.atan2(Math.hypot(...b2) * dot(b1, n2), dot(n1, n2)) * 180 / Math.PI;
+  }
+  function pick(ia) {
+    if (ia < 0) { sel = []; showMeas(); draw(); return; }      // clic dans le vide : on repart de zéro
+    if (sel.length && sel[sel.length - 1] === ia) return;     // double clic sur le même atome
+    if (sel.length === 4) sel = [];
+    sel.push(ia);
+    const P = sel.map(k => atoms[k].r), N = sel.map(aname);
+    if (sel.length === 2) hist.unshift({ kind: "distance", atoms: N.join(" – "), v: dist(P[0], P[1]), unit: "Å" });
+    if (sel.length === 3) hist.unshift({ kind: "angle", atoms: N.join(" – "), v: angle(P[0], P[1], P[2]), unit: "°" });
+    if (sel.length === 4) hist.unshift({ kind: "dièdre", atoms: N.join(" – "), v: dihedral(P[0], P[1], P[2], P[3]), unit: "°" });
+    hist = hist.slice(0, 50);
+    showMeas(); draw();
+  }
+  function showMeas() {
+    const P = sel.map(k => atoms[k].r), N = sel.map(aname), out = [];
+    const badge = k => `<span class="sel-badge">${k}</span>`;
+    if (sel.length) out.push(N.map((n, k) => badge(k + 1) + esc(n)).join(" &nbsp;"));
+    if (sel.length >= 2) out.push("d(1–2) = <b>" + dist(P[0], P[1]).toFixed(4) + " Å</b>" +
+      (sel.length >= 3 ? " · d(2–3) = <b>" + dist(P[1], P[2]).toFixed(4) + " Å</b>" : "") +
+      (sel.length >= 4 ? " · d(3–4) = <b>" + dist(P[2], P[3]).toFixed(4) + " Å</b>" : ""));
+    if (sel.length >= 3) out.push("angle(1–2–3) = <b>" + angle(P[0], P[1], P[2]).toFixed(2) + "°</b>" +
+      (sel.length >= 4 ? " · angle(2–3–4) = <b>" + angle(P[1], P[2], P[3]).toFixed(2) + "°</b>" : ""));
+    if (sel.length === 4) out.push("dièdre(1–2–3–4) = <b>" + dihedral(P[0], P[1], P[2], P[3]).toFixed(2) + "°</b>");
+    $("xv-cur").innerHTML = out.length ? out.join("<br>") : '<span class="muted">Aucun atome sélectionné.</span>';
+    $("xv-hist").innerHTML = hist.length ? `<details open><summary>Historique (${hist.length})
+        <button type="button" id="xv-copy">Copier (CSV)</button> <button type="button" id="xv-clear">Effacer</button></summary>
+      <table><tr><th>mesure</th><th>atomes</th><th style="text-align:right">valeur</th></tr>` +
+      hist.map(h => `<tr><td>${h.kind}</td><td>${esc(h.atoms)}</td><td class="v">${h.v.toFixed(h.unit === "Å" ? 4 : 2)} ${h.unit}</td></tr>`).join("") +
+      "</table></details>" : "";
+    if (hist.length) {
+      $("xv-clear").onclick = e => { e.preventDefault(); hist = []; sel = []; showMeas(); draw(); };
+      $("xv-copy").onclick = e => {
+        e.preventDefault();
+        const csv = "mesure;atomes;valeur;unite\n" + hist.map(h => `${h.kind};${h.atoms};${h.v.toFixed(5)};${h.unit}`).join("\n");
+        (navigator.clipboard ? navigator.clipboard.writeText(csv) : Promise.reject()).then(
+          () => { e.target.textContent = "Copié"; setTimeout(() => e.target.textContent = "Copier (CSV)", 1200); },
+          () => { window.prompt("Copiez le texte :", csv); });
+      };
+    }
+  }
+
   function legend() {
     const cnt = {};
     M.symbols.forEach(s => cnt[s] = (cnt[s] || 0) + 1);
@@ -674,25 +776,31 @@ const XV = (() => {
   }
 
   // ---- souris ----
-  let drag = null;
-  cv.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); cv.classList.add("drag"); });
-  cv.addEventListener("pointerup", e => { drag = null; cv.classList.remove("drag"); });
+  let drag = null, moved = 0;
+  cv.addEventListener("pointerdown", e => {
+    drag = [e.clientX, e.clientY]; moved = 0;
+    if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("pointerup", e => {
+    const wasClick = drag && moved < 4;
+    drag = null; cv.classList.remove("drag");
+    if (wasClick && M) pick(atomAt(e));
+  });
   cv.addEventListener("pointermove", e => {
     if (!M) return;
-    if (drag) { rotate(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY]; return; }
-    const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-    const S = base * zoom * Math.min(cv.clientWidth, cv.clientHeight) / 2, size = +$("xv-size").value;
-    let best = -1, bz = -Infinity;
-    proj.forEach((p, i) => {
-      const r = S * size * 0.45 * el(atoms[i].s)[0];
-      if ((p[0] - x) ** 2 + (p[1] - y) ** 2 < r * r && p[2] > bz) { best = i; bz = p[2]; }
-    });
+    if (drag) {
+      const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (moved >= 4) { cv.classList.add("drag"); rotate(dx, dy); }
+      drag = [e.clientX, e.clientY]; return;
+    }
+    const best = atomAt(e);
     if (best !== hover) {
       hover = best; draw();
       if (best < 0) { $("xv-info").textContent = ""; return; }
       const A = atoms[best], nb = bonds.filter(q => q.a === best || q.b === best)
         .map(q => `${atoms[q.a === best ? q.b : q.a].s} ${q.d.toFixed(3)} Å`);
-      $("xv-info").textContent = `${A.s}${A.i + 1} (atome ${A.i + 1} de l'entrée bind) — réduites ` +
+      $("xv-info").textContent = `${aname(best)} (atome ${A.i + 1} de l'entrée bind) — réduites ` +
         `(${A.f.map(x => (x - Math.floor(x + 1e-6)).toFixed(4)).join(", ")})` + (nb.length ? ` — voisins : ${nb.join(", ")}` : "");
     }
   });
@@ -722,7 +830,8 @@ const XV = (() => {
         const n = meta.symbols.length;
         $("xv-sc").value = n <= 4 ? "2,2,2" : n <= 20 ? "2,2,1" : "1,1,1";
       }
-      build();
+      if (first) hist = [];
+      build(); showMeas();
       if (first || !R) { viewAlong("c"); rotate(25, 18); fit(); }
       draw();
     },
