@@ -1,0 +1,132 @@
+# ehtview : visualiser bandes, DOS, COOP/COHP et orbitales cristallines (Hückel étendu)
+
+`ehtview` est un petit programme **Fortran 2018** qui lit les sorties du programme `bind` de
+[YAeHMOP](https://github.com/greglandrum/yaehmop) (Hückel étendu pour solides). Il produit **une page HTML
+autonome**, qui s'ouvre par double-clic, sans serveur, sans bibliothèque et sans connexion :
+
+- structure de bandes, avec **fat bands** (poids de Mulliken par élément et par orbitale s/p/d) ;
+- DOS totale et projetées ;
+- COOP et populations de Hamilton (−HP, l'analogue eHT du −COHP), par liaison ;
+- en option, le **−COHP de LOBSTER** (fichier `COHPCAR.lobster`) à côté de l'eHT, pour comparaison ;
+- **l'orbitale cristalline d'une bande à plusieurs points k** : les points de haute symétrie du chemin (k = 0,
+  π/a…) et les milieux des segments (π/2a…). Elle est dessinée à la manière de R. Hoffmann (*Solids and
+  Surfaces*), avec des lobes dont la taille suit le coefficient et le remplissage suit la phase, et elle est
+  accompagnée du tableau des coefficients.
+
+Le programme est destiné aux étudiants de Master : environ 1 700 lignes de Fortran commentées en français, un
+module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en JavaScript pur.
+
+## Installation
+
+Il faut `gfortran` (version 9 ou plus) et `bind` compilé (voir `../README.md`).
+
+```bash
+# gfortran par conda (c'est ce qui a été fait ici : environnement « eht », gfortran 16.2)
+conda create -n eht -c conda-forge gfortran make
+cd ~/eHT/ehtview
+conda run -n eht make          # -> bin/ehtview ; le modèle HTML est share/ehtview_template.html
+```
+
+Le chemin du modèle HTML est inscrit dans l'exécutable à la compilation. Si on déplace le dossier, il faut
+recompiler, ou définir `EHTVIEW_TEMPLATE=/chemin/ehtview_template.html`.
+
+## Utilisation
+
+```bash
+export EHT_BIND=~/codes/yaehmop/tightbind/build/bind     # sinon ehtview cherche « bind » dans le PATH
+
+bind phase.bind                       # le calcul principal (DOS, COOP, bandes)
+ehtview phase.bind                    # -> phase_view.html
+open phase_view.html                  # macOS ; xdg-open sous Linux
+```
+
+`ehtview` lance lui-même deux petits calculs bind supplémentaires et les garde pour les fois suivantes :
+
+| Fichier créé | Contenu | Relancé si… |
+|---|---|---|
+| `phase.korb.bind(.out)` | coefficients et matrice de charge aux points k de la galerie | l'entrée a changé |
+| `phase.fat.bind(.out)` | matrice de charge le long du chemin de bandes (fat bands) | l'entrée a changé |
+
+Options :
+
+```
+-sigma S          largeur des gaussiennes de lissage (eV)          [0.15]
+-de D             pas de la grille en énergie (eV)                  [0.02]
+-k LAB k1 k2 k3   ajoute un point k pour les orbitales (coordonnées réduites), ex. -k M 0.5 0.5 0
+-nospecial        ne prend pas les points spéciaux du chemin
+-nomid            n'ajoute pas les milieux des segments (k = π/2a…)
+-noorb, -nofat    pas d'orbitales / pas de fat bands
+-lobster F        ajoute COHPCAR.lobster ;  -lobcoop F : COOPCAR.lobster
+-bind EXE  -template F  -o page.html
+```
+
+L'entrée bind doit contenir `orbital mapping` dans le bloc `Print` et la section `Average Properties` avec des
+`K Points` explicites. Les fichiers écrits par `~/eHT/scripts/poscar2bind.py` respectent déjà ces conditions.
+
+## Premier exercice : la chaîne d'hydrogène
+
+```bash
+cd examples
+bind Hchain.bind && ehtview Hchain.bind -sigma 0.3 && open Hchain_view.html
+```
+
+On retrouve la figure de Hoffmann :
+
+- à **k = 0 (Γ)**, tous les coefficients ont la même phase : l'orbitale est entièrement liante, en bas de bande ;
+- à **k = π/a (X)**, les phases alternent : l'orbitale est entièrement anti-liante, en haut de bande ;
+- à **k = π/2a**, Re ψ vaut + 0 − 0 + : l'orbitale est non liante, au milieu de la bande. Ici c'est aussi le
+  niveau de Fermi, puisqu'il y a 1 électron par H.
+- le COOP H–H est positif sous E_F et négatif au-dessus.
+
+Questions possibles : pourquoi la bande n'est-elle pas symétrique autour de son centre (rôle du recouvrement S
+dans l'eHT) ? Que devient la figure pour une chaîne de 2 H par maille (dimérisation de Peierls) ?
+
+## Lire la page
+
+- **Graphes** : l'axe des énergies est commun à tous les panneaux. La molette zoome, les cases de légende
+  masquent ou affichent les courbes, et le bouton « SVG » exporte un panneau pour un rapport.
+- **Clic sur une bande** : elle devient la bande de la galerie (trait noir épais). Ses points k sont marqués par
+  des ronds blancs.
+- **Galerie** : choisir la direction de vue (a, b, c, x, y, z), la supermaille et la taille des lobes. Un clic
+  sur une vignette affiche ses coefficients dans le tableau.
+
+## Conventions
+
+- Fonction de Bloch : ψ_nk(r) = Σ_R e^{+2iπ k·n} Σ_μ c_μ φ_μ(r − τ_μ − R), avec les c_μ imprimés par bind. Le
+  signe de la phase a été vérifié numériquement sur une chaîne H₂ asymétrique.
+- Sur chaque atome de la maille n, on dessine Re[c_μ e^{2iπ k·n}], après avoir fixé la phase globale pour que le
+  plus grand coefficient soit réel et positif. Pour les niveaux dégénérés, le mélange entre partenaires est
+  arbitraire.
+- DOS : bâtons de bind ×2 (spin), élargis par des gaussiennes normalisées. ∫ jusqu'à E_F = nombre d'électrons
+  (contrôle affiché dans « Données et conventions »).
+- COOP : convention de bind, par liaison, égale à la **moitié** de la population de recouvrement de Mulliken.
+  HP < 0 pour une interaction liante : on trace −HP.
+- LOBSTER : E_F de LOBSTER aligné sur E_F de l'eHT. Les échelles d'énergie diffèrent, donc on ne compare que
+  les tendances.
+
+## Architecture du code
+
+| Fichier | Rôle |
+|---|---|
+| `src/m_util.f90` | précision, chaînes, lecture de fichiers, inverse 3×3 |
+| `src/m_bindout.f90` | lecture de `.out` (structure, orbitales, DOS, COOP, E_F) et de `.band` |
+| `src/m_kruns.f90` | entrée bind « points k choisis », lancement de bind, lecture des coefficients |
+| `src/m_lobster.f90` | lecture de `COHPCAR.lobster` / `COOPCAR.lobster` |
+| `src/m_json.f90` | écriture JSON minimale |
+| `src/ehtview.F90` | programme principal : options, axe des k, élargissement, écriture de la page |
+| `share/ehtview_template.html` | page (HTML + CSS + JS), les données sont insérées à la place de `/*__EHTVIEW_DATA__*/` |
+
+## Limites connues
+
+- Orbitales f : non dessinées. Orbitales d : dessin schématique.
+- Grosses mailles : la sortie « fat » de bind grossit comme N_k × N_orb². Au-delà de 3·10⁷ valeurs, les fat bands
+  sont abandonnées avec un avertissement. Pour KC8 (72 orbitales, 391 points k) : 45 Mo, 26 s la première fois,
+  6 s ensuite.
+- LOBSTER à spin polarisé : somme des deux spins en supposant les colonnes du spin 1 avant celles du spin 2,
+  **non vérifié** sur un vrai fichier.
+- `K points auto` et calculs de Walsh de bind : non pris en charge.
+- Calculs moléculaires (`Molecular`) : non testés.
+
+## Licence
+
+BSD 2-clauses (comme YAeHMOP), voir `LICENSE`.

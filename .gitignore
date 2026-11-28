@@ -1,0 +1,18 @@
+# compilation
+bin/
+build/
+*.o
+*.mod
+
+# sorties de bind et fichiers créés par ehtview
+*.out
+*.status
+*.log
+*.band
+*.korb.bind
+*.fat.bind
+*_view.html
+!examples/Hchain_view.html
+
+# macOS
+.DS_Store

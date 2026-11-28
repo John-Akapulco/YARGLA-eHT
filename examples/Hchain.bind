@@ -1,0 +1,47 @@
+Chaine 1D de H, a = 2.0 A (exemple de R. Hoffmann, Solids and Surfaces, ch. 1)
+; k = 0 (Gamma), pi/2a et pi/a (X) : orbitales de Bloch d'une bande s
+Geometry
+2
+1 H 0.0 0.0 0.0
+2 & 2.0 0.0 0.0
+Lattice
+1
+8
+1 2
+Electrons
+1
+Average Properties
+K Points
+21
+0.000 0 0 1
+0.025 0 0 2
+0.050 0 0 2
+0.075 0 0 2
+0.100 0 0 2
+0.125 0 0 2
+0.150 0 0 2
+0.175 0 0 2
+0.200 0 0 2
+0.225 0 0 2
+0.250 0 0 2
+0.275 0 0 2
+0.300 0 0 2
+0.325 0 0 2
+0.350 0 0 2
+0.375 0 0 2
+0.400 0 0 2
+0.425 0 0 2
+0.450 0 0 2
+0.475 0 0 2
+0.500 0 0 1
+Band
+40
+2
+G 0 0 0
+X 0.5 0 0
+COOP
+1
+Atom 1 1 1 1 0 0
+Print
+orbital mapping
+End_Print
