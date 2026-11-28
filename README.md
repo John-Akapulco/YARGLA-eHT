@@ -1,5 +1,8 @@
 # ehtview : visualiser bandes, DOS, COOP/COHP et orbitales cristallines (Hückel étendu)
 
+[![Licence : BSD-2-Clause](https://img.shields.io/badge/licence-BSD--2--Clause-blue.svg)](LICENSE)
+[![Fortran 2018](https://img.shields.io/badge/Fortran-2018-734f96.svg?logo=fortran&logoColor=white)](src/)
+
 `ehtview` est un petit programme **Fortran 2018** qui lit les sorties du programme `bind` de
 [YAeHMOP](https://github.com/greglandrum/yaehmop) (Hückel étendu pour solides). Il produit **une page HTML
 autonome**, qui s'ouvre par double-clic, sans serveur, sans bibliothèque et sans connexion :
