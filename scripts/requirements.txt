@@ -1,0 +1,6 @@
+# Dépendances des scripts Python (testé : Python 3.11, ASE 3.29, numpy 2.4, matplotlib 3.11, spglib 2.6)
+ase>=3.22
+numpy
+matplotlib
+# seulement pour poscar2bind.py --primitive ; ne pas utiliser spglib 2.7 (résultats faux)
+spglib>=2.6,<2.7

@@ -16,29 +16,96 @@ autonome**, qui s'ouvre par double-clic, sans serveur, sans bibliothèque et san
 Le programme est destiné aux étudiants de Master : environ 1 700 lignes de Fortran commentées en français, un
 module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en JavaScript pur.
 
+## Contenu du dépôt
+
+| Dossier | Contenu |
+|---|---|
+| `src/`, `share/`, `Makefile` | le programme `ehtview` (Fortran) et le modèle de page HTML |
+| `scripts/poscar2bind.py` | POSCAR / CIF → entrée bind (k-points, chemin de bandes, PDOS, COOP/HP) |
+| `scripts/bind2csv.py` | sorties bind → fichiers CSV et figure matplotlib (sans navigateur) |
+| `examples/` | chaîne d'hydrogène (premier exercice) et diamant (POSCAR) |
+
 ## Installation
 
-Il faut `gfortran` (version 9 ou plus) et `bind` compilé (voir `../README.md`).
+Trois briques : `bind` (le calcul, en C), `ehtview` (Fortran) et les scripts Python.
+
+### 1. Compiler `bind` (YAeHMOP)
+
+Il faut un compilateur C et CMake (≥ 3.10). Ce qui suit a été fait sous macOS 12, avec Apple clang 14 et CMake 4.4,
+sur le commit `4ded45bb` de YAeHMOP. Aucune modification du source ni aucun flag spécial n'ont été nécessaires.
+
+```bash
+git clone https://github.com/greglandrum/yaehmop ~/codes/yaehmop
+cd ~/codes/yaehmop/tightbind
+mkdir build && cd build
+cmake .. -DCMAKE_BUILD_TYPE=Release   # diagonaliseur interne, sans BLAS/LAPACK
+make -j4                              # -> build/bind
+./bind --help 2>&1 | head -3          # contrôle rapide
+```
+
+- Le chemin de `eht_parms.dat` (paramètres de Hückel étendu) est **inscrit dans `bind` à la compilation**. Si on
+  déplace le clone, il faut recompiler.
+- `-DUSE_BLAS_LAPACK=ON` accélère les grosses mailles (option **non testée** ici).
+- Sous Linux : `sudo apt install build-essential cmake`, puis les mêmes commandes.
+- Facultatif : les utilitaires historiques `fit_dos`, `fit_coop`… (dans `tightbind/utils`) ne sont pas nécessaires ;
+  ils sont interactifs et `ehtview` / `bind2csv.py` les remplacent.
+
+### 2. Compiler `ehtview`
+
+Il faut `gfortran` (version 9 ou plus).
 
 ```bash
 # gfortran par conda (c'est ce qui a été fait ici : environnement « eht », gfortran 16.2)
 conda create -n eht -c conda-forge gfortran make
-cd ~/eHT/ehtview
+cd ehtview
 conda run -n eht make          # -> bin/ehtview ; le modèle HTML est share/ehtview_template.html
 ```
 
 Le chemin du modèle HTML est inscrit dans l'exécutable à la compilation. Si on déplace le dossier, il faut
 recompiler, ou définir `EHTVIEW_TEMPLATE=/chemin/ehtview_template.html`.
 
+### 3. Scripts Python
+
+```bash
+pip install -r scripts/requirements.txt      # ASE, numpy, matplotlib, spglib 2.6
+export YAEHMOP_PARMS=~/codes/yaehmop/tightbind/eht_parms.dat   # valeur par défaut de poscar2bind.py
+```
+
+`poscar2bind.py` lit `eht_parms.dat` pour compter les électrons de valence et les orbitales. Il doit donc lire le
+même fichier que `bind`.
+
 ## Utilisation
 
 ```bash
 export EHT_BIND=~/codes/yaehmop/tightbind/build/bind     # sinon ehtview cherche « bind » dans le PATH
 
-bind phase.bind                       # le calcul principal (DOS, COOP, bandes)
-ehtview phase.bind                    # -> phase_view.html
+python scripts/poscar2bind.py POSCAR --cohp -o phase.bind   # entrée bind (+ phase.bind.meta.json)
+$EHT_BIND phase.bind                  # le calcul principal (DOS, COOP, bandes)
+bin/ehtview phase.bind                # -> phase_view.html
 open phase_view.html                  # macOS ; xdg-open sous Linux
+
+python scripts/bind2csv.py phase.bind --fermi-zero   # facultatif : CSV + phase.png/.pdf
 ```
+
+Exemple complet sur le diamant : `cd examples && python ../scripts/poscar2bind.py diamond.POSCAR --cohp -o
+diamond.bind`, puis les mêmes commandes.
+
+Options principales de `poscar2bind.py` (`--help` pour la liste complète) :
+
+| Option | Rôle (défaut) |
+|---|---|
+| `--kspacing 0.30` / `--kmesh N1 N2 N3` | grille de k (KSPACING façon VASP, 2π inclus), réduite par renversement du temps seulement |
+| `--primitive` | maille primitive standard (spglib ; la version 2.7 est refusée) |
+| `--charge Q` | charge de la maille |
+| `--path 'GXMG,RX'` / `--no-band` / `--band-npts 30` | chemin de bandes (défaut : chemin automatique d'ASE) |
+| `--pdos element-l\|element\|atom\|none` | projections de DOS |
+| `--bond-scale 1.20` / `--rcut R` | liaisons retenues pour le COOP : d < 1,2 × (r_cov A + r_cov B), ou d < R |
+| `--cohp` | ajoute les populations de Hamilton (−HP ≈ −COHP) |
+| `--rcut-overlap 12` | portée (Å) des recouvrements ; garder ≥ 12 Å pour K, Cs… |
+
+Pièges de l'entrée bind à connaître si on l'écrit à la main : les extrémités des vecteurs de réseau (`&`) doivent
+être les atomes de plus grand numéro ; dans les PDOS, la continuation `\` doit finir la ligne sans virgule avant ;
+les lignes sont limitées à 2048 caractères.
 
 `ehtview` lance lui-même deux petits calculs bind supplémentaires et les garde pour les fois suivantes :
 
@@ -61,7 +128,7 @@ Options :
 ```
 
 L'entrée bind doit contenir `orbital mapping` dans le bloc `Print` et la section `Average Properties` avec des
-`K Points` explicites. Les fichiers écrits par `~/eHT/scripts/poscar2bind.py` respectent déjà ces conditions.
+`K Points` explicites. Les fichiers écrits par `scripts/poscar2bind.py` respectent déjà ces conditions.
 
 ## Premier exercice : la chaîne d'hydrogène
 

@@ -16,3 +16,12 @@ build/
 
 # macOS
 .DS_Store
+
+# fichiers écrits par les scripts Python
+*.meta.json
+*_dos.csv
+*_coop.csv
+*_bands.csv
+*_bands_ticks.csv
+*_summary.json
+__pycache__/
