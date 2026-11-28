@@ -93,6 +93,7 @@ Trois façons de faire, de la plus guidée à la plus détaillée.
 ```bash
 export EHT_PYTHON=$(which python)     # un Python avec ASE (inutile si python3 l'a déjà)
 python3 scripts/eht-gui                # ouvre http://127.0.0.1:8765 ; Ctrl-C pour arrêter
+python3 scripts/eht-gui --scan ~/mes_tests   # liste aussi les calculs de ce dossier
 ```
 
 On charge un POSCAR ou un CIF (ou l'exemple du diamant), éventuellement un fichier de paramètres eHT ajustés
@@ -105,7 +106,13 @@ supermailles, étiquettes (élément ou numéro d'atome de l'entrée bind), expo
 critère du COOP, et un clic sur une liaison du tableau de l'aperçu la surligne dans la structure. **Mesures** : un clic sur 2, 3 ou 4 atomes
 donne la distance, l'angle de valence (au sommet du 2ᵉ atome) ou l'angle dièdre (convention IUPAC, −180° à
 +180°). Les atomes hors de la maille d'origine sont repérés par leur translation, par exemple `C2(+1,0,0)`.
-Les mesures s'accumulent dans un historique copiable en CSV. La **zone de Brillouin** de la maille s'affiche
+Les mesures s'accumulent dans un historique copiable en CSV. La carte **Calculs**, en tête de page, liste tous les
+calculs trouvés (une entrée `NOM.bind` avec sa sortie `NOM.bind.out`) dans `eht_calculs`, dans les exemples du
+dépôt et dans les dossiers ajoutés par `--scan DOSSIER` (option répétable). On les **classe** par périodicité du
+calcul (0D molécule, 1D chaîne, 2D couche, 3D cristal), par dimensionnalité du réseau de liaisons (le graphite est
+2D, un cristal moléculaire 0D ; méthode des graphes périodiques de Larsen *et al.*, *Phys. Rev. Mater.* 2019, 3,
+034003), par caractère électronique (gap le long du chemin des bandes), par système chimique, par paramètres
+(standard ou ajustés), par dossier ou par date, et on les filtre par nom, formule ou élément. La **zone de Brillouin** de la maille s'affiche
 aussi, avec les points spéciaux et le chemin des bandes choisi (automatique ou saisi). « Calculer » lance le calcul en arrière-plan,
 affiche le journal, puis donne le lien vers la page ehtview. Les calculs sont rangés dans `./eht_calculs/NOM/`
 (option `--workdir`) et restent accessibles dans la liste « Calculs déjà faits ».

@@ -181,18 +181,286 @@ class Jobs:
                 self.busy.discard(job["name"])
 
     def list_runs(self):
+        """Tous les calculs des dossiers parcourus (SCAN_ROOTS), du plus récent au plus ancien.
+        Un calcul = un fichier NOM.bind accompagné de NOM.bind.out (ou de NOM_view.html)."""
         out = []
-        for d in sorted(self.workdir.iterdir() if self.workdir.exists() else [],
-                        key=lambda p: p.stat().st_mtime, reverse=True):
-            if not d.is_dir() or d.name.startswith("."):
-                continue
-            page = d / f"{d.name}_view.html"
-            files = sorted(f.name for f in d.iterdir()
-                           if f.is_file() and (f.suffix in TYPES or f.suffix in TEXT_FILES))
-            out.append({"name": d.name, "has_view": page.exists(),
-                        "mtime": time.strftime("%d/%m/%Y %H:%M", time.localtime(d.stat().st_mtime)),
-                        "files": files, "running": d.name in self.busy})
+        for key, root in SCAN_ROOTS:
+            for bind in find_runs(root):
+                d, name = bind.parent, bind.name[:-5]
+                own = d.name in (name, name + "_eht")              # dossier propre au calcul (eht-run, eht-gui)
+                files = sorted(f.name for f in d.iterdir()
+                               if f.is_file() and (f.suffix in TYPES or f.suffix in TEXT_FILES)
+                               and (own or f.name.startswith(name + ".") or f.name.startswith(name + "_")))
+                rel = d.relative_to(root).as_posix()
+                base = "/files/" + key + "/" + ("" if rel == "." else rel + "/")
+                mt = max((d / f).stat().st_mtime for f in files) if files else bind.stat().st_mtime
+                page = f"{name}_view.html"
+                out.append({"id": key + "/" + (rel + "/" if rel != "." else "") + name, "name": name,
+                            "root": key, "folder": "" if rel == "." else rel, "base": base,
+                            "page": page if page in files else None, "files": files, "t": mt,
+                            "mtime": time.strftime("%d/%m/%Y %H:%M", time.localtime(mt)),
+                            "day": time.strftime("%Y-%m-%d", time.localtime(mt)),
+                            "running": key == "calculs" and name in self.busy,
+                            "summary": run_summary(bind)})
+        out.sort(key=lambda r: r["t"], reverse=True)
         return out
+
+
+SCAN_ROOTS = []           # [(clé, dossier)] : calculs de l'interface, exemples, dossiers --scan
+
+
+def find_runs(root, maxdepth=4):
+    """Entrées bind qui ont une sortie, sous root (dossiers cachés et fichiers internes d'ehtview exclus)."""
+    root = Path(root)
+    if not root.is_dir():
+        return []
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        depth = len(Path(dirpath).relative_to(root).parts)
+        dirnames[:] = sorted(x for x in dirnames if not x.startswith(".") and depth < maxdepth)
+        for f in filenames:
+            if (f.endswith(".bind") and not f.endswith((".korb.bind", ".fat.bind")) and not f.startswith(".")
+                    and (f + ".out" in filenames or f[:-5] + "_view.html" in filenames)):
+                found.append(Path(dirpath) / f)
+    return found
+
+
+# ---------------------------------------------------------------------------
+# Résumé d'un calcul pour la liste des calculs : lu dans l'entrée bind (géométrie,
+# réseau, électrons, paramètres), dans .bind.out (E_F) et dans .bind.band (gap).
+# ---------------------------------------------------------------------------
+# rayons covalents (Cordero 2008, tables d'ASE), les mêmes que la vue 3D de la page
+COV = {"H": 0.31, "He": 0.28, "Li": 1.28, "Be": 0.96, "B": 0.84, "C": 0.76, "N": 0.71, "O": 0.66, "F": 0.57, "Ne": 0.58, "Na": 1.66, "Mg": 1.41, "Al": 1.21, "Si": 1.11, "P": 1.07, "S": 1.05, "Cl": 1.02, "Ar": 1.06, "K": 2.03, "Ca": 1.76, "Sc": 1.70, "Ti": 1.60, "V": 1.53, "Cr": 1.39, "Mn": 1.39, "Fe": 1.32, "Co": 1.26, "Ni": 1.24, "Cu": 1.32, "Zn": 1.22, "Ga": 1.22, "Ge": 1.20, "As": 1.19, "Se": 1.20, "Br": 1.20, "Kr": 1.16, "Rb": 2.20, "Sr": 1.95, "Y": 1.90, "Zr": 1.75, "Nb": 1.64, "Mo": 1.54, "Tc": 1.47, "Ru": 1.46, "Rh": 1.42, "Pd": 1.39, "Ag": 1.45, "Cd": 1.44, "In": 1.42, "Sn": 1.39, "Sb": 1.39, "Te": 1.38, "I": 1.39, "Xe": 1.40, "Cs": 2.44, "Ba": 2.15, "La": 2.07, "Ce": 2.04, "Pr": 2.03, "Nd": 2.01, "Pm": 1.99, "Sm": 1.98, "Eu": 1.98, "Gd": 1.96, "Tb": 1.94, "Dy": 1.92, "Ho": 1.92, "Er": 1.89, "Tm": 1.90, "Yb": 1.87, "Lu": 1.87, "Hf": 1.75, "Ta": 1.70, "W": 1.62, "Re": 1.51, "Os": 1.44, "Ir": 1.41, "Pt": 1.36, "Au": 1.36, "Hg": 1.32, "Tl": 1.45, "Pb": 1.46, "Bi": 1.48, "Po": 1.40, "At": 1.50, "Rn": 1.50, "Fr": 2.60, "Ra": 2.21, "Ac": 2.15, "Th": 2.06, "Pa": 2.00, "U": 1.96, "Np": 1.90, "Pu": 1.87, "Am": 1.80, "Cm": 1.69}
+BOND_SCALE = 1.2          # liaison si d < 1,2 (r_A + r_B) : critère par défaut du COOP de poscar2bind.py
+METAL_GAP = 0.05          # eV : en dessous, pas de gap (métal ou semi-métal)
+INSULATOR_GAP = 3.0       # eV : au-dessus, isolant (l'eHT ne donne que des ordres de grandeur)
+
+
+def parse_bind_input(path):
+    """Géométrie, réseau, électrons et paramètres propres d'une entrée bind.
+    Les atomes « & » (fictifs) ne servent qu'à définir les vecteurs du réseau ;
+    « * » est le 1er atome d'un élément à paramètres propres (section Parameters).
+    Commentaires (« ; ») et lignes vides ignorés. Coordonnées cristallographiques
+    (« Geometry Crystallographic ») : symboles lus, positions ignorées."""
+    lines = [l.split(";")[0].rstrip() for l in path.read_text(errors="replace").splitlines()]
+    lines = [l for l in lines if l.strip()]
+    low = [l.strip().lower() for l in lines]
+    out = {"title": lines[0].strip() if lines else "", "symbols": [], "positions": [], "dim": None,
+           "vectors": [], "electrons": None, "custom": [], "cartesian": True}
+    def after(key):
+        return next((i for i, l in enumerate(low) if l == key or l.startswith(key + " ")), None)
+    i = after("parameters")
+    if i is not None:
+        for l in lines[i + 1:]:
+            t = l.split()
+            if not t or not re.match(r"^[A-Z][a-z]?$", t[0]) or len(t) < 6:
+                break
+            out["custom"].append(t[0])
+    i = after("geometry")
+    allpos = []
+    if i is not None:
+        out["cartesian"] = "crystallographic" not in low[i]
+        n = int(lines[i + 1].split()[0])
+        star = 0
+        for l in lines[i + 2:i + 2 + n]:
+            t = l.split()
+            sym, xyz = t[1], [float(x) for x in t[2:5]]
+            allpos.append(xyz)
+            if sym == "&":
+                continue
+            if sym == "*":
+                sym = out["custom"][star] if star < len(out["custom"]) else "X"
+                star += 1
+            out["symbols"].append(sym)
+            out["positions"].append(xyz)
+    i = after("lattice")
+    if i is not None:
+        dim = int(lines[i + 1].split()[0])
+        out["dim"] = dim
+        if out["cartesian"]:
+            for l in lines[i + 3:i + 3 + dim]:
+                a, b = (int(x) - 1 for x in l.split()[:2])
+                out["vectors"].append([allpos[b][k] - allpos[a][k] for k in range(3)])
+    elif after("molecular") is not None:
+        out["dim"] = 0
+    i = after("electrons")
+    if i is not None:
+        try:
+            out["electrons"] = float(lines[i + 1].split()[0])
+        except (IndexError, ValueError):
+            pass
+    return out
+
+
+def _rank(vectors):
+    """Rang d'une liste de vecteurs entiers (élimination de Gauss en fractions exactes)."""
+    from fractions import Fraction
+    rows = [[Fraction(x) for x in v] for v in vectors if any(v)]
+    rank, ncol = 0, len(rows[0]) if rows else 0
+    for c in range(ncol):
+        piv = next((r for r in range(rank, len(rows)) if rows[r][c] != 0), None)
+        if piv is None:
+            continue
+        rows[rank], rows[piv] = rows[piv], rows[rank]
+        for r in range(len(rows)):
+            if r != rank and rows[r][c] != 0:
+                f = rows[r][c] / rows[rank][c]
+                rows[r] = [a - f * b for a, b in zip(rows[r], rows[rank])]
+        rank += 1
+    return rank
+
+
+def bond_dimensionality(symbols, positions, vectors):
+    """Dimensionnalité du réseau de liaisons (méthode des graphes périodiques, cf. Larsen et al.,
+    Phys. Rev. Mater. 2019, 3, 034003) : les liaisons relient l'atome i de la maille 0 à l'atome j de
+    la maille t ; dans chaque composante connexe, les translations qui ferment un cycle engendrent un
+    réseau dont le rang (0 à 3) est la dimensionnalité. Liaison : d < 1,2 (r_A + r_B) ; un atome qui n'en a
+    aucune est relié à ses plus proches voisins (à 5 % près). Renvoie (dimension max, {dimension: nombre de
+    composantes}) ou (None, {}) si un élément est inconnu."""
+    import itertools
+    import math
+    n, dim = len(symbols), len(vectors)
+    if not n or any(s not in COV for s in symbols):
+        return None, {}
+    cutmax = BOND_SCALE * 2 * max(COV[s] for s in symbols)
+    # nombre de mailles à explorer dans chaque direction : hauteur de la maille selon ce vecteur
+    rng = []
+    for k in range(dim):
+        others = [vectors[j] for j in range(dim) if j != k]
+        v = vectors[k]
+        if len(others) == 2:
+            c = [others[0][1] * others[1][2] - others[0][2] * others[1][1],
+                 others[0][2] * others[1][0] - others[0][0] * others[1][2],
+                 others[0][0] * others[1][1] - others[0][1] * others[1][0]]
+            h = abs(sum(a * b for a, b in zip(v, c))) / (math.hypot(*c) or 1)
+        elif len(others) == 1:
+            o = others[0]
+            c = [v[1] * o[2] - v[2] * o[1], v[2] * o[0] - v[0] * o[2], v[0] * o[1] - v[1] * o[0]]
+            h = math.hypot(*c) / (math.hypot(*o) or 1)
+        else:
+            h = math.hypot(*v)
+        rng.append(range(-(int(cutmax / max(h, 1e-6)) + 1), int(cutmax / max(h, 1e-6)) + 2))
+    edges = []
+    for t in itertools.product(*rng) if dim else [()]:
+        shift = [sum(t[k] * vectors[k][x] for k in range(dim)) for x in range(3)]
+        for i in range(n):
+            for j in range(n):
+                if i == j and not any(t):
+                    continue
+                d = math.dist(positions[i], [positions[j][x] + shift[x] for x in range(3)])
+                if 0.1 < d < BOND_SCALE * (COV[symbols[i]] + COV[symbols[j]]):
+                    edges.append((i, j, t))
+    # atome sans aucune liaison au sens covalent (modèles étirés : chaîne H à 1 ou 2 Å, F à 2 Å…) :
+    # relié à ses plus proches voisins, à 5 % près
+    bonded = {i for i, j, t in edges}
+    lonely = [i for i in range(n) if i not in bonded]
+    if lonely:
+        near = {i: [] for i in lonely}
+        for t in itertools.product(*rng) if dim else [()]:
+            shift = [sum(t[k] * vectors[k][x] for k in range(dim)) for x in range(3)]
+            for i in lonely:
+                for j in range(n):
+                    if i == j and not any(t):
+                        continue
+                    near[i].append((math.dist(positions[i], [positions[j][x] + shift[x] for x in range(3)]), j, t))
+        for i in lonely:
+            dmin = min((d for d, j, t in near[i] if d > 0.1), default=None)
+            for d, j, t in near[i]:
+                if dmin and 0.1 < d < 1.05 * dmin:
+                    edges.append((i, j, t))
+                    edges.append((j, i, tuple(-x for x in t)))
+    adj = [[] for _ in range(n)]
+    for i, j, t in edges:
+        adj[i].append((j, t))
+    off, comp, dims = [None] * n, [None] * n, {}
+    for s in range(n):
+        if off[s] is not None:
+            continue
+        off[s], comp[s], stack, cycles = (0,) * dim, s, [s], []
+        while stack:
+            i = stack.pop()
+            for j, t in adj[i]:
+                image = tuple(off[i][k] + t[k] for k in range(dim))
+                if off[j] is None:
+                    off[j], comp[j] = image, s
+                    stack.append(j)
+                else:
+                    cycles.append([image[k] - off[j][k] for k in range(dim)])
+        r = _rank(cycles) if dim else 0
+        dims[r] = dims.get(r, 0) + 1
+    return max(dims), dims
+
+
+def band_gap(band_path, electrons):
+    """Gap le long du chemin des bandes (.bind.band) : bas de la bande nocc+1 moins haut de la bande nocc.
+    None si le fichier manque ; 0 si le nombre d'électrons est impair (bande à moitié pleine)."""
+    if electrons is None or not band_path.exists():
+        return None
+    if abs(electrons / 2 - round(electrons / 2)) > 1e-6:
+        return 0.0
+    nocc = int(round(electrons / 2))
+    lines = band_path.read_text(errors="replace").splitlines()
+    norb = next((int(l.split()[0]) for l in lines if l.rstrip().endswith("orbitals in the unit cell.")), None)
+    if not norb or nocc < 1 or nocc >= norb:
+        return None
+    vbm, cbm = -1e9, 1e9
+    for n, l in enumerate(lines):
+        if l.startswith("; K point:"):
+            e = [float(x) for x in lines[n + 1:n + 1 + norb]]
+            vbm, cbm = max(vbm, e[nocc - 1]), min(cbm, e[nocc])
+    return round(cbm - vbm, 4) if vbm > -1e9 else None
+
+
+def fermi_energy(out_path):
+    if not out_path.exists():
+        return None
+    with open(out_path, errors="replace") as fh:
+        for l in fh:
+            if l.startswith("#Fermi_Energy:"):
+                return float(l.split()[1])
+    return None
+
+
+def formula_of(symbols):
+    """Formule réduite, éléments dans l'ordre d'apparition : C4 -> C, Mg4N16 -> MgN4."""
+    from math import gcd
+    from functools import reduce
+    cnt = {}
+    for s in symbols:
+        cnt[s] = cnt.get(s, 0) + 1
+    g = reduce(gcd, cnt.values()) if cnt else 1
+    return "".join(s + (str(c // g) if c // g > 1 else "") for s, c in cnt.items())
+
+
+_SUMMARY_CACHE = {}
+
+
+def run_summary(bind):
+    """Résumé d'un calcul NOM.bind (mis en cache tant que ses fichiers ne changent pas)."""
+    files = [bind, bind.with_name(bind.name + ".out"), bind.with_name(bind.name + ".band")]
+    key = tuple(f.stat().st_mtime if f.exists() else 0 for f in files)
+    if _SUMMARY_CACHE.get(bind) and _SUMMARY_CACHE[bind][0] == key:
+        return _SUMMARY_CACHE[bind][1]
+    s = {"formula": None, "elements": [], "natoms": None, "periodicity": None, "bond_dim": None,
+         "bond_dim_parts": {}, "electrons": None, "params": None, "fermi": None, "gap": None, "electronic": None}
+    try:
+        if files[0].exists():
+            b = parse_bind_input(files[0])
+            s.update(formula=formula_of(b["symbols"]), elements=sorted(set(b["symbols"])),
+                     natoms=len(b["symbols"]), periodicity=b["dim"], electrons=b["electrons"],
+                     params="fitted" if b["custom"] else "standard")
+            if b["dim"] is not None and b["cartesian"]:
+                bd, parts = bond_dimensionality(b["symbols"], b["positions"], b["vectors"])
+                s.update(bond_dim=bd, bond_dim_parts={str(k): v for k, v in parts.items()})
+        s["fermi"] = fermi_energy(files[1])
+        s["gap"] = band_gap(files[2], s["electrons"])
+        if s["gap"] is not None:
+            s["electronic"] = ("metal" if s["gap"] <= METAL_GAP else
+                               "semiconductor" if s["gap"] < INSULATOR_GAP else "insulator")
+    except (OSError, ValueError, IndexError) as e:        # entrée bind écrite à la main et inattendue
+        s["error"] = str(e)
+    _SUMMARY_CACHE[bind] = (key, s)
+    return s
 
 
 def command_line(name, fname, p2b, vopts, csv):
@@ -291,6 +559,16 @@ class Handler(BaseHTTPRequestHandler):
         if m and m.group(1) in EXAMPLES:
             return self._send(200, {"content": EXAMPLES[m.group(1)].read_text(), "format": "vasp",
                                     "name": m.group(1)})
+        m = re.match(r"^/files/([^/]+)/(.+)$", path)
+        if m:
+            root = dict(SCAN_ROOTS).get(m.group(1))
+            parts = m.group(2).split("/")
+            if root and all(NAME_RE.match(x) and x not in (".", "..") for x in parts):
+                f = (root / Path(*parts)).resolve()
+                if (f.is_file() and root.resolve() in f.parents
+                        and (f.suffix in TYPES or f.suffix in TEXT_FILES)):
+                    return self._send(200, f.read_bytes(), TYPES.get(f.suffix, "text/plain; charset=utf-8"))
+            return self._send(404, err("introuvable", "not found"))
         m = re.match(r"^/runs/([^/]+)/([^/]+)$", path)
         if m and NAME_RE.match(m.group(1)) and NAME_RE.match(m.group(2)):
             f = (self.jobs.workdir / m.group(1) / m.group(2)).resolve()
@@ -346,11 +624,21 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--workdir", default="eht_calculs", help="dossier des calculs [./eht_calculs]")
     p.add_argument("--no-browser", action="store_true", help="ne pas ouvrir le navigateur")
+    p.add_argument("--scan", action="append", default=[], metavar="DOSSIER",
+                   help="autre dossier de calculs à lister (répétable) ; les exemples du dépôt sont toujours listés")
     a = p.parse_args()
 
     env = dict(os.environ, EHT_PYTHON=find_python())
     workdir = Path(a.workdir).expanduser().resolve()
     workdir.mkdir(parents=True, exist_ok=True)
+    SCAN_ROOTS.append(("calculs", workdir))
+    SCAN_ROOTS.append(("exemples", ROOT / "examples"))
+    for extra in a.scan:
+        d = Path(extra).expanduser().resolve()
+        key = re.sub(r"[^A-Za-z0-9_.+-]", "_", d.name) or "dossier"
+        while key in dict(SCAN_ROOTS):
+            key += "_"
+        SCAN_ROOTS.append((key, d))
     Handler.jobs = Jobs(workdir, env)
     Handler.env = env
     try:
@@ -359,6 +647,8 @@ def main():
         sys.exit(f"eht-gui : port {a.port} indisponible ({e}). Essayez --port {a.port + 1}")
     url = f"http://127.0.0.1:{a.port}/"
     print(f"eht-gui : {url}   (calculs dans {workdir})", flush=True)
+    for key, d in SCAN_ROOTS[1:]:
+        print(f"          listés aussi : {d}  [{key}]", flush=True)
     print("Ctrl-C pour arrêter.", flush=True)
     if not a.no_browser:
         threading.Timer(0.5, webbrowser.open, args=(url,)).start()

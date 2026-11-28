@@ -95,6 +95,15 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
   tr.bondrow { cursor: pointer; }
   tr.bondrow:hover td { background: #f0f5fc; }
   tr.bondrow.on td { background: #fff1d6; }
+  /* liste des calculs */
+  .runs { max-height: 460px; overflow: auto; }
+  .runs details.grp { margin: 4px 0 8px; }
+  .runs details.grp > summary { font-weight: 600; color: var(--text); padding: 3px 0; }
+  .runs details.grp > summary .muted { font-weight: 400; }
+  .runs td { font-size: 12.5px; }
+  .badge { display: inline-block; padding: 0 5px; border-radius: 4px; font-size: 11px; font-weight: 600;
+           background: #eef3fb; color: #1a5fae; margin-right: 3px; white-space: nowrap; }
+  .badge.b2 { background: #f1f1ef; color: #5f5f5f; }
   /* langue */
   html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
   header { position: relative; padding-right: 90px; }
@@ -240,6 +249,30 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
 
 <!-- ======================= colonne de droite : aperçu et résultats ======================= -->
 <div>
+  <div class="card" id="card-runs">
+    <h2><span data-l="fr">Calculs</span><span data-l="en">Runs</span> <span class="hint"><span id="runs-count"></span> <button type="button" id="btn-refresh"><span data-l="fr">Actualiser</span><span data-l="en">Refresh</span></button></span></h2>
+    <div class="row">
+      <label><span data-l="fr">Classer par</span><span data-l="en">Group by</span> <select id="runs-group">
+        <option value="periodicity" data-en="periodicity of the calculation (0D, 1D, 2D, 3D)">périodicité du calcul (0D, 1D, 2D, 3D)</option>
+        <option value="bond_dim" data-en="dimensionality of the bond network">dimensionnalité du réseau de liaisons</option>
+        <option value="electronic" data-en="electronic character (gap)">caractère électronique (gap)</option>
+        <option value="system" data-en="chemical system">système chimique</option>
+        <option value="params" data-en="eHT parameters">paramètres eHT</option>
+        <option value="folder" data-en="scanned folder (source)">dossier parcouru (origine)</option>
+        <option value="day" data-en="date">date</option>
+        <option value="none" data-en="no grouping">aucun classement</option></select></label>
+      <input type="text" id="runs-filter" size="18" placeholder="filtrer : nom, formule, élément" data-en-placeholder="filter: name, formula, element">
+    </div>
+    <div id="runs" class="runs"><p class="muted"><span data-l="fr">Aucun.</span><span data-l="en">None.</span></p></div>
+    <p class="help"><span data-l="fr"><b>Périodicité</b> : celle du calcul bind (molécule, chaîne, couche, cristal). <b>Réseau de liaisons</b> :
+      les liaisons (d &lt; 1,2 × (r<sub>cov</sub>A + r<sub>cov</sub>B), ou plus proches voisins d'un atome isolé) suivies de maille
+      en maille ; le graphite est 2D (feuillets), un cristal moléculaire 0D. <b>Gap</b> : le long du chemin des bandes,
+      ordre de grandeur seulement en eHT.</span><span data-l="en"><b>Periodicity</b>: that of the bind calculation (molecule, chain, layer, crystal).
+      <b>Bond network</b>: bonds (d &lt; 1.2 × (r<sub>cov</sub>A + r<sub>cov</sub>B), or nearest neighbors of an isolated atom)
+      followed from cell to cell; graphite is 2D (sheets), a molecular crystal 0D. <b>Gap</b>: along the band path, an order of
+      magnitude only in eHT.</span></p>
+  </div>
+
   <div class="card" id="card-xv">
     <h2><span data-l="fr">Structure cristalline</span><span data-l="en">Crystal structure</span> <span class="hint"><span data-l="fr">glisser : tourner · molette : zoom · double-clic : vue initiale</span><span data-l="en">drag: rotate · wheel: zoom · double-click: reset view</span></span></h2>
     <div id="xv-empty"><p class="muted"><span data-l="fr">La maille envoyée à bind s'affiche ici après l'aperçu.</span><span data-l="en">The cell sent to bind appears here after the preview.</span></p></div>
@@ -298,10 +331,6 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
     <details id="run-log-box" open><summary><span data-l="fr">Journal</span><span data-l="en">Log</span></summary><pre id="run-log"></pre></details>
   </div>
 
-  <div class="card">
-    <h2><span data-l="fr">Calculs déjà faits</span><span data-l="en">Previous runs</span> <span class="hint"><button type="button" id="btn-refresh"><span data-l="fr">Actualiser</span><span data-l="en">Refresh</span></button></span></h2>
-    <div id="runs"><p class="muted"><span data-l="fr">Aucun.</span><span data-l="en">None.</span></p></div>
-  </div>
 </div>
 </main>
 
@@ -806,19 +835,88 @@ function showJob(job) {
 }
 
 // ---------------------------------------------------------------- calculs précédents
-async function refreshRuns() {
-  let runs;
-  try { runs = await (await fetch("/api/runs")).json(); } catch { return; }
-  if (!runs.length) { $("runs").innerHTML = `<p class="muted">${tr("Aucun.", "None.")}</p>`; return; }
-  const link = (r, f) => `<a href="/runs/${encodeURIComponent(r)}/${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f)}</a>`;
-  $("runs").innerHTML = `<table><tr><th>${tr("calcul", "run")}</th><th>date</th><th>page</th><th>${tr("fichiers", "files")}</th></tr>` +
-    runs.map(r => `<tr><td><b>${esc(r.name)}</b>${r.running ? ` <span class="muted">${tr("(en cours)", "(running)")}</span>` : ""}</td>
-      <td class="muted">${esc(r.mtime)}</td>
-      <td>${r.has_view ? link(r.name, r.name + "_view.html") : '<span class="muted">—</span>'}</td>
-      <td class="files"><details><summary>${r.files.length}</summary>
-        ${r.files.filter(f => f !== r.name + "_view.html").map(f => link(r.name, f)).join(" ")}</details></td></tr>`).join("") +
-    "</table>";
+// classement des calculs : clé et libellé du groupe pour chaque choix
+const DIMNAME = {
+  periodicity: { 0: ["0D — molécule", "0D — molecule"], 1: ["1D — chaîne (polymère)", "1D — chain (polymer)"],
+                 2: ["2D — couche (surface)", "2D — layer (slab)"], 3: ["3D — cristal", "3D — crystal"] },
+  bond_dim: { 0: ["0D — molécules ou atomes isolés", "0D — molecules or isolated atoms"], 1: ["1D — chaînes", "1D — chains"],
+              2: ["2D — feuillets", "2D — sheets"], 3: ["3D — réseau tridimensionnel", "3D — three-dimensional network"] },
+};
+const ELEC = { metal: ["sans gap (métal ou semi-métal)", "no gap (metal or semimetal)"],
+               semiconductor: ["semi-conducteur (gap < 3 eV)", "semiconductor (gap < 3 eV)"],
+               insulator: ["isolant (gap ≥ 3 eV)", "insulator (gap ≥ 3 eV)"] };
+const unknown = () => tr("inconnu", "unknown");
+function groupOf(r, how) {
+  const s = r.summary || {};
+  switch (how) {
+    case "periodicity": case "bond_dim": {
+      const v = s[how];
+      return v === null || v === undefined ? ["9", unknown()] : [String(v), tr(...DIMNAME[how][v])];
+    }
+    case "electronic": {
+      const order = { metal: 0, semiconductor: 1, insulator: 2 };
+      return s.electronic ? [String(order[s.electronic]), tr(...ELEC[s.electronic])] : ["9", tr("inconnu (pas de bandes)", "unknown (no bands)")];
+    }
+    case "system": { const e = (s.elements || []).join("–"); return e ? [e, e] : ["~", unknown()]; }
+    case "params": return s.params === "fitted" ? ["0", tr("paramètres ajustés", "fitted parameters")]
+                        : s.params ? ["1", tr("paramètres standard", "standard parameters")] : ["9", unknown()];
+    case "folder": return [r.root, r.root];
+    case "day": return [String(99999999 - +r.day.replace(/-/g, "")), r.day];
+    default: return ["", ""];
+  }
 }
+function dimBadges(s) {
+  const p = s.periodicity, b = s.bond_dim;
+  let h = "";
+  if (p !== null && p !== undefined) h += `<span class="badge" title="${tr("périodicité du calcul", "periodicity of the calculation")}">${p}D</span>`;
+  if (b !== null && b !== undefined) {
+    const parts = Object.entries(s.bond_dim_parts || {}).map(([d, n]) => `${n} × ${d}D`).join(", ");
+    h += `<span class="badge b2" title="${tr("réseau de liaisons", "bond network")} : ${parts}">${tr("liaisons", "bonds")} ${b}D</span>`;
+  }
+  return h;
+}
+let allRuns = [];
+async function refreshRuns() {
+  try { allRuns = await (await fetch("/api/runs")).json(); } catch { return; }
+  renderRuns();
+}
+function renderRuns() {
+  const how = $("runs-group").value, q = $("runs-filter").value.trim().toLowerCase();
+  const runs = allRuns.filter(r => !q || [r.name, r.root, r.folder, (r.summary || {}).formula, ...((r.summary || {}).elements || [])]
+    .some(x => x && String(x).toLowerCase().includes(q)));
+  $("runs-count").textContent = q ? `${runs.length} / ${allRuns.length}` : String(allRuns.length);
+  if (!runs.length) { $("runs").innerHTML = `<p class="muted">${tr("Aucun.", "None.")}</p>`; return; }
+  const url = (r, f) => r.base + encodeURIComponent(f);
+  const link = (r, f) => `<a href="${url(r, f)}" target="_blank" rel="noopener">${esc(f)}</a>`;
+  const row = r => {
+    const s = r.summary || {};
+    const gap = s.gap === null || s.gap === undefined ? "—"
+      : s.gap <= 0.05 ? tr("pas de gap", "no gap") : s.gap.toFixed(2) + " eV";
+    return `<tr><td><b>${esc(r.name)}</b>${r.running ? ` <span class="muted">${tr("(en cours)", "(running)")}</span>` : ""}
+        <div class="muted" style="font-size:11.5px">${esc(r.root + (r.folder ? "/" + r.folder : ""))}</div></td>
+      <td>${esc(s.formula || "?")}${s.params === "fitted" ? ` <span class="muted" title="${tr("paramètres eHT ajustés", "fitted eHT parameters")}">*</span>` : ""}</td>
+      <td>${dimBadges(s)}</td><td style="white-space:nowrap">${gap}</td>
+      <td class="muted" style="white-space:nowrap">${esc(r.mtime)}</td>
+      <td>${r.page ? `<a href="${url(r, r.page)}" target="_blank" rel="noopener">${tr("ouvrir", "open")}</a>` : '<span class="muted">—</span>'}</td>
+      <td class="files"><details><summary>${r.files.length}</summary>
+        ${r.files.filter(f => f !== r.page).map(f => link(r, f)).join(" ")}</details></td></tr>`;
+  };
+  const head = `<tr><th>${tr("calcul", "run")}</th><th>${tr("formule", "formula")}</th><th>${tr("dimension", "dimension")}</th>
+    <th>gap</th><th>date</th><th>page</th><th>${tr("fichiers", "files")}</th></tr>`;
+  if (how === "none") { $("runs").innerHTML = `<table>${head}${runs.map(row).join("")}</table>`; return; }
+  const groups = new Map();
+  for (const r of runs) {
+    const [k, label] = groupOf(r, how);
+    if (!groups.has(k)) groups.set(k, { label, rows: [] });
+    groups.get(k).rows.push(r);
+  }
+  $("runs").innerHTML = [...groups.entries()].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
+    .map(([k, g]) => `<details class="grp" open><summary>${esc(g.label)} <span class="muted">(${g.rows.length})</span></summary>
+      <table>${head}${g.rows.map(row).join("")}</table></details>`).join("");
+}
+try { const g = localStorage.getItem("eht-runs-group"); if (g && [...$("runs-group").options].some(o => o.value === g)) $("runs-group").value = g; } catch (e) {}
+$("runs-group").addEventListener("change", () => { try { localStorage.setItem("eht-runs-group", $("runs-group").value); } catch (e) {} renderRuns(); });
+$("runs-filter").addEventListener("input", renderRuns);
 $("btn-refresh").addEventListener("click", refreshRuns);
 
 
@@ -1190,7 +1288,7 @@ const XV = (() => {
 
 function onLang() {
   document.title = tr("eht-gui : préparer et lancer un calcul de Hückel étendu", "eht-gui: set up and run an extended Hückel calculation");
-  parmsInfo(); XV.relabel(); refreshRuns();
+  parmsInfo(); XV.relabel(); renderRuns();
   if (bzView) bzView.draw();
   if (lastPreview) renderPreview(lastPreview);
   if (lastJob) showJob(lastJob);
@@ -1198,6 +1296,7 @@ function onLang() {
 initLang(onLang);
 onLang();
 syncEnabled();
+refreshRuns();
 </script>
 </body>
 </html>
