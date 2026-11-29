@@ -171,8 +171,8 @@ chk("PDOS s à E_F", curve(sm, "PDOS_C-s")["integral_to_EF"], 2.29, 0.005)
 chk("PDOS p à E_F", curve(sm, "PDOS_C-p")["integral_to_EF"], 5.71, 0.005)
 c = curve(sm, "COOP_C-C_1.545")
 chk("COOP C–C : distance (Å)", c["d_A"], 1.545, 0.001)
-chk("COOP C–C intégré à E_F", c["bind_average"], 0.393, 0.0005)
-chk("−HP C–C intégré à E_F (eV)", -curve(sm, "mHP_C-C_1.545")["bind_average"], 10.2, 0.05)
+chk("COOP C–C intégré à E_F", c["bind_average"], 0.785, 0.0005)
+chk("−HP C–C intégré à E_F (eV)", -curve(sm, "mHP_C-C_1.545")["bind_average"], 20.4, 0.05)
 a = np.genfromtxt(os.path.join(d, "diamant_coop.csv"), delimiter=",", names=True)
 vb = (a["E"] > E[:, 0].min() + 0.5) & (a["E"] < -0.5)
 cb = (a["E"] > gap + 0.5) & (a["E"] < E[:, 7].max() - 0.5)
@@ -235,7 +235,7 @@ for name, ef, gap_ref, vbm, cbm, pd in (("Si", -8.312, 1.84, "Γ", (0.317, 0, 0.
     if name == "Si":
         c = [c for c in sm["curves"] if c["name"].startswith("COOP")][0]
         chk(f"[{tag}] COOP Si–Si : distance (Å)", c["d_A"], 2.352, 0.001)
-        chk(f"[{tag}] COOP Si–Si intégré", c["bind_average"], 0.410, 0.0005)
+        chk(f"[{tag}] COOP Si–Si intégré", c["bind_average"], 0.818, 0.0005)
 
 # ------------------------------------------------------------------ TP 6
 print("TP 6 : graphite")
@@ -258,7 +258,7 @@ pxy = curve(sm, "PDOS_C-px")["integral_to_EF"] + curve(sm, "PDOS_C-py")["integra
 chk("rapport (px + py)/s", pxy / s_, 1.40, 0.005)
 c = [c for c in sm["curves"] if c["name"].startswith("COOP")][0]
 chk("COOP C–C : distance (Å)", c["d_A"], 1.423, 0.001)
-chk("COOP C–C intégré", c["bind_average"], 0.449, 0.0005)
+chk("COOP C–C intégré", c["bind_average"], 0.897, 0.0005)
 i = tick_idx(D, "Γ")[0]; j = tick_idx(D, "A")[0]
 Eb = np.array(D["bands"]["E"])
 print(f"     dispersion max Γ–A {np.abs(Eb[j]-Eb[i])[:8].max():.2f} eV ; "

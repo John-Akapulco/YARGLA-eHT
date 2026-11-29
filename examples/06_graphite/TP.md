@@ -11,7 +11,7 @@ comprendre ce qu'est un semi-métal et les artefacts du lissage.
 ## Lancer
 
 ```bash
-../../scripts/eht-run -v "-sigma 0.3 -fatorb" graphite.POSCAR --kmesh 25 25 25 --params C_graphite_PBE.parms --pdos orbital --cohp
+../../scripts/eht-run -v "-smear gauss -sigma 0.3 -fatorb" graphite.POSCAR --kmesh 25 25 25 --params C_graphite_PBE.parms --pdos orbital --cohp
 ```
 
 Dans l'interface `eht-gui` : charger `graphite.POSCAR`, puis `C_graphite_PBE.parms` dans « Paramètres eHT
@@ -45,4 +45,4 @@ Graphite hexagonal AB (P6₃/mmc), a = 2,464 Å, c = 6,711 Å, 4 atomes par mail
 - Paramètres standard : s 4,55 ; p_x + p_y 7,45 ; p_z 4,00.
 - Bandes σ très dispersées (liaisons covalentes dans le plan) ; bandes π moins dispersées ; très faible
   dispersion selon Γ–A (interactions faibles entre feuillets).
-- COOP C–C (1,423 Å) : +0,449 intégré.
+- COOP C–C (1,423 Å) : +0,897 intégré.

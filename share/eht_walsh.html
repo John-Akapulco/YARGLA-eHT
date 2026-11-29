@@ -1,0 +1,1306 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : diagramme de Walsh</title>
+<!--
+  Diagramme de Walsh, servi par scripts/eht-gui à /walsh. L'étudiant choisit une molécule, clique 2, 3 ou 4 atomes
+  (distance, angle de valence, angle dièdre) et donne la valeur d'arrivée. La page construit les géométries du
+  balayage (déplacement symétrique des deux parties de la molécule, qui garde les éléments de symétrie qui les
+  échangent), les oriente dans un repère de symétrie commun, et le serveur les calcule avec bind (eHT complet,
+  scripts/walsh_scan.py). Les OM sont classées dans le groupe du chemin (géométrie quelconque du balayage, plus grand
+  sous-groupe abélien de D2h) ; dans chaque représentation irréductible, la n-ième OM d'un point est reliée à la n-ième
+  du point suivant (règle de non-croisement). Aux extrémités et à chaque point : étiquettes dans le groupe propre de la
+  géométrie (D∞h et C∞v nommés pour les molécules linéaires). Licence BSD 2-clauses.
+-->
+<style>
+  :root { --surface: #fff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f; --grid: #e3e3e0;
+          --accent: #257de0; --pos: #257de0; --neg: #d62828; --sel: #e07b00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 14px 22px 12px; position: relative; padding-right: 110px; }
+  header h1 { font-size: 20px; margin: 2px 0 0; font-weight: 600; }
+  header p { margin: 3px 0 0; color: var(--text2); font-size: 13.5px; max-width: 1000px; }
+  header .nav { font-size: 13px; display: flex; gap: 14px; }
+  #lang { position: absolute; top: 14px; right: 16px; display: flex; gap: 4px; }
+  #lang button { font: 12px system-ui; border: 1px solid #ccc; background: #fff; border-radius: 4px; padding: 2px 7px; cursor: pointer; opacity: .6; }
+  #lang button.on { opacity: 1; border-color: #888; font-weight: 600; }
+  main { max-width: 1420px; margin: 0 auto; padding: 16px 22px 40px; }
+  .cols { display: grid; grid-template-columns: minmax(520px, 1fr) minmax(480px, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 1150px) { .cols { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; }
+  h2 .n { background: var(--accent); color: #fff; border-radius: 50%; width: 21px; height: 21px; display: inline-flex;
+          align-items: center; justify-content: center; font-size: 12px; flex: none; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 4px 0 8px; }
+  button.b, select, input[type=number] { font: 13px system-ui; border: 1px solid #c9c9c5; background: #fff; border-radius: 5px; padding: 3px 8px; }
+  button.b { cursor: pointer; } button.b:hover { background: #eef5fd; }
+  button.go { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button.go:hover { background: #1a5fae; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=number] { width: 74px; }
+  textarea { width: 100%; font: 12px ui-monospace, Menlo, monospace; border: 1px solid #c9c9c5; border-radius: 5px; padding: 6px; }
+  .muted, .help { color: var(--text2); font-size: 12.5px; }
+  .help { margin: 6px 0 0; }
+  svg { display: block; }
+  svg text { font-family: system-ui, -apple-system, sans-serif; }
+  #mol { border: 1px solid var(--grid); border-radius: 6px; background: #fff; width: 100%; touch-action: none; user-select: none; cursor: grab; }
+  .coord { background: #fff7ec; border: 1px solid #f0d2a8; border-radius: 6px; padding: 6px 10px; margin: 8px 0; font-size: 13px; }
+  .coord b { color: var(--sel); }
+  .warn { background: #fff6e5; border: 1px solid #f2d39b; border-radius: 5px; padding: 5px 9px; font-size: 12.5px; margin: 6px 0; }
+  .err { background: #fdecec; border-color: #f0b4b4; }
+  .groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 6px; }
+  .groups figure { margin: 0; border: 1px solid var(--grid); border-radius: 6px; padding: 4px 6px; text-align: center; font-size: 12.5px; }
+  .groups figcaption b { font-size: 14px; }
+  .tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid #ccc; border-radius: 5px; padding: 4px 8px;
+         font-size: 12px; box-shadow: 0 2px 8px #0002; display: none; z-index: 10; max-width: 320px; }
+  table { border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 2px 7px; border-bottom: 1px solid #eee; text-align: left; font-variant-numeric: tabular-nums; }
+  th { color: var(--text2); font-weight: 500; }
+  .sum { font-size: 13px; margin: 2px 0 6px; }
+  #busy { display: none; }
+  .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid #bcd; border-top-color: var(--accent); border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  details summary { cursor: pointer; color: var(--text2); }
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav"><a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
+    <a href="/espace"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a></div>
+  <h1><span data-l="fr">Diagramme de Walsh : énergie des OM le long d'une distorsion</span><span data-l="en">Walsh diagram: MO energies along a distortion</span> <span style="font-weight:400;color:var(--text2);font-size:15px">· YARGLA-eHT</span></h1>
+  <p><span data-l="fr">Choisissez une molécule, cliquez 2, 3 ou 4 atomes pour définir la distorsion (distance, angle de valence,
+    angle dièdre) et donnez la valeur d'arrivée. Chaque géométrie est calculée en Hückel étendu ; les OM sont classées par
+    symétrie et reliées d'un point au suivant.</span>
+    <span data-l="en">Choose a molecule, click 2, 3 or 4 atoms to define the distortion (distance, bond angle, dihedral
+    angle) and give the final value. Each geometry is computed with extended Hückel; the MOs are classified by symmetry
+    and connected from one point to the next.</span></p>
+  <div id="lang"></div><script>document.getElementById("lang").innerHTML = I18N.buttons();</script>
+</header>
+
+<main>
+<div class="cols">
+  <div>
+    <div class="card">
+      <h2><span class="n">1</span><span data-l="fr">Molécule et paramètre de distorsion</span><span data-l="en">Molecule and distortion parameter</span></h2>
+      <div class="bar">
+        <select id="ex"></select>
+        <label><span data-l="fr">charge</span><span data-l="en">charge</span> <input type="number" id="charge" value="0" min="-6" max="6" step="1"></label>
+        <button class="b" id="clearsel"><span data-l="fr">Effacer la sélection</span><span data-l="en">Clear selection</span></button>
+        <span class="muted" id="views"><span data-l="fr">vue :</span><span data-l="en">view:</span>
+          <button class="b" data-v="x">x</button><button class="b" data-v="y">y</button><button class="b" data-v="z">z</button></span>
+      </div>
+      <svg id="mol" height="340" viewBox="0 0 600 340"></svg>
+      <p class="help"><span data-l="fr">Cliquez les atomes dans l'ordre : 2 atomes = distance, 3 = angle de valence (sommet au
+        milieu), 4 = angle dièdre (autour de la liaison 2–3). Glisser : tourner la molécule ; double-clic : vue de départ.</span>
+        <span data-l="en">Click the atoms in order: 2 atoms = distance, 3 = bond angle (vertex in the middle), 4 = dihedral
+        angle (about the 2–3 bond). Drag: rotate the molecule; double-click: initial view.</span></p>
+      <div id="coord" class="coord"></div>
+      <div class="bar" id="range">
+        <label><span data-l="fr">de</span><span data-l="en">from</span> <input type="number" id="v0" step="any"></label>
+        <label><span data-l="fr">à</span><span data-l="en">to</span> <input type="number" id="v1" step="any"></label>
+        <span id="unit" class="muted"></span>
+        <label><span data-l="fr">points</span><span data-l="en">points</span> <input type="number" id="npts" value="19" min="3" max="61" step="1"></label>
+        <label title="Wolfsberg–Helmholz, K = 1,75" data-en-title="Wolfsberg–Helmholz, K = 1.75">H<sub>ij</sub>
+          <select id="hij"><option value="weighted" data-en="weighted (bind)">pondérée (bind)</option>
+            <option value="nonweighted" data-en="non-weighted (Hoffmann 1963)">non pondérée (Hoffmann 1963)</option></select></label>
+        <button class="b go" id="run"><span data-l="fr">Calculer le diagramme</span><span data-l="en">Compute the diagram</span></button>
+        <span id="busy"><span class="spin"></span> <span data-l="fr">calcul…</span><span data-l="en">computing…</span></span>
+      </div>
+      <div class="bar">
+        <span class="muted"><span data-l="fr">aperçu du chemin</span><span data-l="en">path preview</span></span>
+        <input type="range" id="prev" min="0" max="18" value="0" style="flex:1;min-width:160px">
+        <span id="prevval" class="muted"></span>
+      </div>
+      <div id="msg"></div>
+      <div id="fraglink" class="help"></div>
+      <details><summary><span data-l="fr">Coller ou charger une structure (XYZ)</span><span data-l="en">Paste or load a structure (XYZ)</span></summary>
+        <textarea id="xyz" rows="7" spellcheck="false"></textarea>
+        <div class="bar"><button class="b" id="loadxyz"><span data-l="fr">Utiliser ce XYZ</span><span data-l="en">Use this XYZ</span></button>
+          <input type="file" id="file" accept=".xyz,.txt"></div>
+        <p class="help"><span data-l="fr">Format XYZ : nombre d'atomes, ligne de titre, puis « élément x y z » en Å. Molécules de 40 atomes au plus.</span>
+          <span data-l="en">XYZ format: number of atoms, a title line, then “element x y z” in Å. Molecules of at most 40 atoms.</span></p>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span><span data-l="fr">Orbitale le long du chemin</span><span data-l="en">Orbital along the path</span></h2>
+      <div class="bar">
+        <button class="b" id="pm">◀</button><button class="b" id="pp">▶</button>
+        <button class="b" id="play"><span data-l="fr">▶ animer</span><span data-l="en">▶ animate</span></button>
+        <input type="range" id="ptr" min="0" max="18" value="0" style="flex:1;min-width:140px">
+      </div>
+      <div class="sum" id="moinfo"><span class="muted"><span data-l="fr">Cliquez un point d'une courbe du diagramme.</span><span data-l="en">Click a point on a curve of the diagram.</span></span></div>
+      <svg id="movw" height="300" viewBox="0 0 600 300" style="width:100%;border:1px solid var(--grid);border-radius:6px;cursor:grab;touch-action:none"></svg>
+      <p class="help"><span data-l="fr">Lobes pleins : coefficient positif ; lobes vides : négatif. La taille est proportionnelle au coefficient.
+        Glisser pour tourner (la vue est la même que celle de la molécule).</span>
+        <span data-l="en">Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient.
+        Drag to rotate (the view is the same as the molecule's).</span></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span><span data-l="fr">Diagramme de Walsh</span><span data-l="en">Walsh diagram</span></h2>
+    <div class="groups" id="groups"></div>
+    <div class="bar">
+      <label><span data-l="fr">électrons</span><span data-l="en">electrons</span> <input type="number" id="nel" min="0" step="1" style="width:60px"></label>
+      <label>E<sub>min</sub> <input type="number" id="emin" step="1" style="width:64px"></label>
+      <label>E<sub>max</sub> <input type="number" id="emax" step="1" style="width:64px"></label>
+      <button class="b" id="eauto"><span data-l="fr">fenêtre auto</span><span data-l="en">auto window</span></button>
+      <button class="b" id="svgdl">SVG</button>
+    </div>
+    <svg id="walsh" height="560" viewBox="0 0 640 560" style="width:100%"></svg>
+    <div id="legend" class="muted"></div>
+    <div class="bar" style="margin-top:8px"><span class="muted"><span data-l="fr">courbe du bas :</span><span data-l="en">bottom curve:</span></span>
+      <select id="etmode"><option value="sum" data-en="sum of the occupied MO energies">somme des énergies des OM occupées</option>
+        <option value="homo" data-en="energy of the HOMO (Walsh's rule)">énergie de la HO (règle de Walsh)</option></select></div>
+    <svg id="etot" height="170" viewBox="0 0 640 170" style="width:100%"></svg>
+    <p class="help" id="etotnote"></p>
+    <details><summary><span data-l="fr">Lire le diagramme</span><span data-l="en">Reading the diagram</span></summary>
+      <p class="help"><span data-l="fr">Les OM sont classées dans le groupe de symétrie que la molécule garde tout au long du chemin
+        (géométrie « quelconque », hors des points de départ et d'arrivée). Deux OM de même symétrie ne se croisent pas (règle de
+        non-croisement) ; des OM de symétries différentes peuvent se croiser. Traits pleins : OM occupées ; tirets : OM vacantes.
+        Aux extrémités, les étiquettes sont données dans le groupe propre de la géométrie, qui peut être plus grand (par exemple
+        D∞h pour une molécule AH₂ linéaire). Les étiquettes utilisent le plus grand sous-groupe de D2h ; pour un groupe non
+        abélien (C3v, D3h, Td…), le groupe complet est indiqué au-dessus du diagramme.<br>
+        H<sub>ij</sub> : formule pondérée de bind (par défaut) ou formule d'origine de Hoffmann (1963),
+        H<sub>ij</sub> = K S<sub>ij</sub> (H<sub>ii</sub> + H<sub>jj</sub>)/2 avec K = 1,75 ; les géométries préférées en dépendent
+        (H₂O : linéaire avec la première, coudée vers 150° avec la seconde).<br>
+        Courbe du bas : somme des énergies des OM occupées, l'argument de Walsh. En changeant le nombre d'électrons, on voit
+        pourquoi BeH₂ est linéaire et H₂O coudée.</span>
+        <span data-l="en">The MOs are classified in the symmetry group the molecule keeps all along the path (a “generic”
+        geometry, away from the start and end points). Two MOs of the same symmetry do not cross (non-crossing rule); MOs of
+        different symmetries may cross. Solid lines: occupied MOs; dashes: empty MOs. At the ends, labels are given in the
+        geometry's own group, which may be larger (for instance D∞h for a linear AH₂ molecule). Labels use the largest
+        subgroup of D2h; for a non-abelian group (C3v, D3h, Td…), the full group is shown above the diagram.<br>
+        H<sub>ij</sub>: bind's weighted formula (default) or Hoffmann's original formula (1963),
+        H<sub>ij</sub> = K S<sub>ij</sub> (H<sub>ii</sub> + H<sub>jj</sub>)/2 with K = 1.75; preferred geometries depend on it
+        (H₂O: linear with the former, bent near 150° with the latter).<br>
+        Bottom curve: sum of the occupied MO energies, Walsh's argument. Changing the number of electrons shows why BeH₂
+        is linear and H₂O bent.</span></p></details>
+  </div>
+</div>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+let LANG = I18N.lang;
+const tr = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : I18N.t(en);
+function el(tag, attrs = {}, parent = null) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ------------------------------------------------------------------ vecteurs
+const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+const sub = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+const add = (u, v) => [u[0] + v[0], u[1] + v[1], u[2] + v[2]];
+const mul = (u, s) => [u[0] * s, u[1] * s, u[2] * s];
+const norm = u => Math.hypot(u[0], u[1], u[2]);
+const unit = u => mul(u, 1 / (norm(u) || 1));
+const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+// rotation de v d'un angle a (radians) autour de l'axe unitaire k (Rodrigues)
+const rotv = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), kv = cross(k, v), d = dot(k, v);
+                            return [0, 1, 2].map(i => v[i] * c + kv[i] * s + k[i] * d * (1 - c)); };
+const DEG = 180 / Math.PI;
+
+// ------------------------------------------------------------------ exemples
+// coord : atomes cliqués (numérotés à partir de 1), valeurs de départ et d'arrivée
+const EXAMPLES = [
+  { key: "h2o", fr: "H₂O : pliage (90° → 180°)", en: "H₂O: bending (90° → 180°)", charge: 0,
+    xyz: "O 0 0 0\nH 0 0.7570 -0.5859\nH 0 -0.7570 -0.5859", coord: [2, 1, 3], v0: 90, v1: 180 },
+  { key: "bh2", fr: "AH₂ : comparer 4, 6, 8 électrons (BeH₂, CH₂, H₂O)", en: "AH₂: compare 4, 6, 8 electrons (BeH₂, CH₂, H₂O)", charge: 0,
+    xyz: "C 0 0 0\nH 0 0.8660 -0.5\nH 0 -0.8660 -0.5", coord: [2, 1, 3], v0: 90, v1: 180 },
+  { key: "h3", fr: "H₃⁺ : pliage, linéaire → triangle isocèle (180° → 40°)", en: "H₃⁺: bending, linear → isosceles triangle (180° → 40°)", charge: 1,
+    xyz: "H 0 0 0\nH 0 0.87 0\nH 0 -0.87 0", coord: [2, 1, 3], v0: 180, v1: 40, npts: 29, frag: ["nh3", "NH₃ = N + H₃", "bh3", "BH₃ = B + H₃"] },
+  { key: "nh3", fr: "NH₃ : pyramidalisation (plan → pyramide, 0° → 40°)", en: "NH₃: pyramidalization (planar → pyramid, 0° → 40°)", charge: 0,
+    xyz: "N 0 0 0\nH 1.012 0 0\nH -0.506 0.8764 0\nH -0.506 -0.8764 0", coord: [1, 2, 3, 4], mode4: "pyr", v0: 0, v1: 40, npts: 21, frag: ["nh3", "NH₃ = N + H₃"] },
+  { key: "bh3", fr: "BH₃ : pyramidalisation (0° → 40°), comparer avec NH₃", en: "BH₃: pyramidalization (0° → 40°), compare with NH₃", charge: 0,
+    xyz: "B 0 0 0\nH 1.19 0 0\nH -0.595 1.0306 0\nH -0.595 -1.0306 0", coord: [1, 2, 3, 4], mode4: "pyr", v0: 0, v1: 40, npts: 21, frag: ["bh3", "BH₃ = B + H₃"] },
+  { key: "dimer", fr: "2 C₂H₄ → cyclobutane : cycloaddition [2+2] face à face (3,0 → 1,4 Å)", en: "2 C₂H₄ → cyclobutane: face-to-face [2+2] cycloaddition (3.0 → 1.4 Å)", charge: 0,
+    custom: true, coord: [1, 3], v0: 3.0, v1: 1.4, npts: 17 },
+  { key: "co2", fr: "CO₂ : pliage (180° → 100°)", en: "CO₂: bending (180° → 100°)", charge: 0,
+    xyz: "C 0 0 0\nO 0 1.16 0\nO 0 -1.16 0", coord: [2, 1, 3], v0: 180, v1: 100 },
+  { key: "c2h4", fr: "Éthylène : torsion (0° → 90°)", en: "Ethylene: twisting (0° → 90°)", charge: 0,
+    xyz: "C 0 0 0.6675\nC 0 0 -0.6675\nH 0 0.9228 1.2377\nH 0 -0.9228 1.2377\nH 0 0.9228 -1.2377\nH 0 -0.9228 -1.2377",
+    coord: [3, 1, 2, 5], v0: 0, v1: 90 },
+  { key: "h2o2", fr: "H₂O₂ : torsion (0° → 180°)", en: "H₂O₂: twisting (0° → 180°)", charge: 0,
+    xyz: "O 0 0.7375 0\nO 0 -0.7375 0\nH 0.9500 0.9000 0\nH 0.9500 -0.9000 0", coord: [3, 1, 2, 4], v0: 0, v1: 180 },
+  { key: "h2", fr: "H₂ : élongation (0,5 → 2,5 Å)", en: "H₂: stretching (0.5 → 2.5 Å)", charge: 0,
+    xyz: "H 0 0 0.37\nH 0 0 -0.37", coord: [1, 2], v0: 0.5, v1: 2.5 },
+  { key: "n2", fr: "N₂ : élongation (0,9 → 2,0 Å)", en: "N₂: stretching (0.9 → 2.0 Å)", charge: 0,
+    xyz: "N 0 0 0.55\nN 0 0 -0.55", coord: [1, 2], v0: 0.9, v1: 2.0 },
+];
+
+// Dimérisation de deux éthylènes face à face (D2h) : distance d entre les plans moléculaires ; C=C 1,40 Å fixe ;
+// avec « repli », les quatre CH₂ tournent autour d'un axe passant par C, perpendiculaire au plan des quatre C, de
+// 0° (d = 3,0 Å) à 44° (d = 1,4 Å), comme dans l'exemple ETHYLDM.IN du manuel de CACAO (Mealli et Proserpio).
+function dimerGeom(d, tilt) {
+  const cc = 0.70, ch = 1.09, a = 60 / DEG, t = tilt ? Math.max(0, Math.min(44, (3.0 - d) / 1.6 * 44)) / DEG : 0;
+  const at = [];
+  for (const sz of [1, -1]) for (const sx of [1, -1]) at.push({ s: "C", r: [sx * cc, 0, sz * d / 2] });
+  for (const sz of [1, -1]) for (const sx of [1, -1]) for (const sy of [1, -1]) {
+    const dx = ch * Math.cos(a), dy = sy * ch * Math.sin(a);
+    at.push({ s: "H", r: [sx * (cc + dx * Math.cos(t)), dy, sz * (d / 2 + dx * Math.sin(t))] });
+  }
+  return at;
+}
+let CUSTOM = null;                             // chemin prédéfini d'un exemple : { sel, gen(v) }
+
+// ------------------------------------------------------------------ état
+const M = { atoms: [], charge: 0 };          // molécule de référence : atomes { s, r }
+let SEL = [];                                // atomes cliqués (indices 0..)
+let ROT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; // vue : lignes = axes écran x, y et profondeur
+let SCAN = null;                             // balayage calculé (géométries, résultats, symétrie, courbes)
+const S = { pt: 0, cur: null, play: null, nel: null, emin: null, emax: null };
+
+const RCOV = { H: 0.31, Li: 1.28, Be: 0.96, B: 0.84, C: 0.76, N: 0.71, O: 0.66, F: 0.57, Na: 1.66, Mg: 1.41, Al: 1.21, Si: 1.11,
+               P: 1.07, S: 1.05, Cl: 1.02, Br: 1.2, I: 1.39 };
+const CPK = { H: "#ffffff", Li: "#cc80ff", Be: "#c2ff00", B: "#ffb5b5", C: "#909090", N: "#3050f8", O: "#ff0d0d", F: "#90e050",
+              Si: "#f0c8a0", P: "#ff8000", S: "#ffff30", Cl: "#1ff01f", Br: "#a62929", I: "#940094" };
+const rc = s => RCOV[s] || 1.3;
+function bonded(atoms, a, b) {
+  const A = atoms[a], B = atoms[b], d = norm(sub(A.r, B.r));
+  return d < (A.s === "H" && B.s === "H" ? 1.1 : 1.2 * (rc(A.s) + rc(B.s)));
+}
+function bondList(atoms) {
+  const L = [];
+  for (let a = 0; a < atoms.length; a++) for (let b = a + 1; b < atoms.length; b++) if (bonded(atoms, a, b)) L.push([a, b]);
+  return L;
+}
+
+function parseXYZ(txt) {
+  const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(l => l);
+  let start = 0;
+  if (/^\d+$/.test(lines[0] || "")) start = 2;               // en-tête XYZ : nombre d'atomes, titre
+  const atoms = [];
+  for (const l of lines.slice(start)) {
+    const w = l.split(/\s+/);
+    if (w.length < 4) continue;
+    const s = w[0].replace(/[^A-Za-z]/g, ""), r = w.slice(1, 4).map(Number);
+    if (!s || r.some(x => !isFinite(x))) throw new Error(tr("ligne illisible : ", "unreadable line: ") + l);
+    atoms.push({ s: s[0].toUpperCase() + s.slice(1).toLowerCase(), r });
+  }
+  if (!atoms.length) throw new Error(tr("aucun atome lu", "no atom read"));
+  if (atoms.length > 40) throw new Error(tr("40 atomes au plus", "40 atoms at most"));
+  return atoms;
+}
+
+// ------------------------------------------------------------------ coordonnée de distorsion
+let MODE4 = "auto";                            // 4 atomes : « auto », « dihedral » ou « pyr »
+let REFN = null;                               // normale de référence du plan des trois atomes liés (pyramidalisation)
+// type de coordonnée : 2 distance, 3 angle de valence, 4 angle dièdre, 5 pyramidalisation
+function ck(sel, atoms = M.atoms) {
+  if (sel.length !== 4) return sel.length;
+  if (MODE4 === "pyr") return 5;
+  if (MODE4 === "dihedral") return 4;
+  return sel.slice(1).every(j => bonded(atoms, sel[0], j)) ? 5 : 4;
+}
+function pyrNormal(atoms, sel) {
+  const [, b1, b2, b3] = sel.map(i => atoms[i].r);
+  let n = unit(cross(sub(b2, b1), sub(b3, b1)));
+  if (REFN && dot(n, REFN) < 0) n = mul(n, -1);
+  return n;
+}
+// angle de pyramidalisation : moyenne des angles entre les liaisons centre–X et le plan des trois X (0 : plan)
+function pyrAngle(atoms, sel, n) {
+  const A = atoms[sel[0]].r;
+  return sel.slice(1).reduce((t, i) => { const b = sub(atoms[i].r, A); return t + Math.asin(Math.max(-1, Math.min(1, -dot(b, n) / norm(b)))) * DEG; }, 0) / 3;
+}
+function setRefN() {
+  REFN = null;
+  if (ck(SEL) !== 5) return;
+  const n = pyrNormal(M.atoms, SEL), A = M.atoms[SEL[0]].r, B = M.atoms[SEL[1]].r;
+  REFN = dot(sub(A, B), n) < -1e-6 ? mul(n, -1) : n;          // centre du côté +n : angle positif
+}
+function measure(atoms, sel) {
+  const r = sel.map(i => atoms[i].r);
+  if (ck(sel) === 5) return pyrAngle(atoms, sel, pyrNormal(atoms, sel));
+  if (sel.length === 2) return norm(sub(r[1], r[0]));
+  if (sel.length === 3) {
+    const a = unit(sub(r[0], r[1])), b = unit(sub(r[2], r[1]));
+    return Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) * DEG;
+  }
+  if (sel.length === 4) {
+    const b1 = sub(r[1], r[0]), b2 = sub(r[2], r[1]), b3 = sub(r[3], r[2]);
+    const n1 = cross(b1, b2), n2 = cross(b2, b3);
+    return Math.atan2(norm(b2) * dot(b1, n2), dot(n1, n2)) * DEG;
+  }
+  return null;
+}
+const kind = n => n === 2 ? "dist" : n === 3 ? "angle" : n === 4 ? "dihedral" : null;
+// atomes reliés à a sans passer par b
+function side(atoms, a, b) {
+  const seen = new Set([a]), st = [a];
+  while (st.length) {
+    const x = st.pop();
+    for (let y = 0; y < atoms.length; y++) if (y !== b && !seen.has(y) && bonded(atoms, x, y)) { seen.add(y); st.push(y); }
+  }
+  return seen;
+}
+const inter = (A, B) => [...A].some(x => B.has(x));
+// géométrie où la coordonnée vaut v : les deux parties de la molécule bougent chacune de la moitié
+function setCoord(ref, sel, v) {
+  if (CUSTOM && CUSTOM.sel.join() === sel.join()) return CUSTOM.gen(v);
+  const n = ck(sel), cur = measure(ref, sel);
+  const out = ref.map(a => ({ s: a.s, r: a.r.slice() }));
+  if (n === 5) {                                           // chaque liaison centre–X s'incline hors du plan, azimut gardé
+    const c = sel[0], A = ref[c].r, nn = pyrNormal(ref, sel), th = v / DEG;
+    const sides = sel.slice(1).map(i => side(ref, i, c));
+    const ring = sides.some((S1, a) => sides.some((S2, b) => a < b && inter(S1, S2))) || sides.some(S1 => S1.has(c));
+    sel.slice(1).forEach((i, k) => {
+      const b = sub(ref[i].r, A), e = unit(sub(b, mul(nn, dot(b, nn))));
+      const b2 = add(mul(e, norm(b) * Math.cos(th)), mul(nn, -norm(b) * Math.sin(th)));
+      const ax = cross(b, b2), na = norm(ax);
+      if (na < 1e-9) return;
+      const ang = Math.atan2(na, dot(b, b2)), u = mul(ax, 1 / na);
+      (ring ? new Set([i]) : sides[k]).forEach(q => { out[q].r = add(A, rotv(sub(ref[q].r, A), u, ang)); });
+    });
+    return out;
+  }
+  if (n === 2) {
+    const [i, j] = sel;
+    let A = side(ref, i, j), B = side(ref, j, i);
+    if (inter(A, B)) { A = new Set([i]); B = new Set([j]); }
+    const u = unit(sub(ref[j].r, ref[i].r)), d = (v - cur) / 2;
+    A.forEach(k => { out[k].r = add(ref[k].r, mul(u, -d)); });
+    B.forEach(k => { out[k].r = add(ref[k].r, mul(u, d)); });
+    return out;
+  }
+  let A, B, axis, O;
+  if (n === 3) {
+    const [i, j, k] = sel;
+    A = side(ref, i, j); B = side(ref, k, j);
+    if (inter(A, B)) { A = new Set([i]); B = new Set([k]); }
+    const a = sub(ref[i].r, ref[j].r);
+    axis = cross(a, sub(ref[k].r, ref[j].r));
+    if (norm(axis) < 1e-6) {                                  // angle plat : axe de pliage, axe du repère le plus perpendiculaire
+      const au = unit(a), e = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].sort((p, q) => Math.abs(dot(p, au)) - Math.abs(dot(q, au)))[0];
+      axis = sub(e, mul(au, dot(e, au)));
+    }
+    axis = unit(axis); O = ref[j].r;
+  } else {
+    const [, j, k] = sel;
+    A = side(ref, j, k); B = side(ref, k, j);
+    if (inter(A, B)) throw new Error(tr("la liaison centrale est dans un cycle : torsion impossible",
+                                       "the central bond is in a ring: no torsion possible"));
+    axis = unit(sub(ref[k].r, ref[j].r)); O = ref[j].r;
+  }
+  const delta = (v - cur) / DEG;
+  const wrap = x => n === 4 ? ((x % 360) + 540) % 360 - 180 : x;
+  for (const sg of [1, -1]) {                                  // sens de rotation : celui qui donne la bonne valeur
+    A.forEach(k => { out[k].r = add(O, rotv(sub(ref[k].r, O), axis, -sg * delta / 2)); });
+    B.forEach(k => { out[k].r = add(O, rotv(sub(ref[k].r, O), axis, sg * delta / 2)); });
+    if (Math.abs(wrap(measure(out, sel) - v)) < 1e-3) return out;
+  }
+  return out;
+}
+function minDist(atoms) {
+  let m = 1e9;
+  for (let a = 0; a < atoms.length; a++) for (let b = a + 1; b < atoms.length; b++) m = Math.min(m, norm(sub(atoms[a].r, atoms[b].r)));
+  return m;
+}
+
+// ------------------------------------------------------------------ symétrie (D2h et ses sous-groupes)
+const SYMOPS = { "E": [1, 1, 1], "C2(z)": [-1, -1, 1], "C2(y)": [-1, 1, -1], "C2(x)": [1, -1, -1], "i": [-1, -1, -1],
+                 "σ(xy)": [1, 1, -1], "σ(xz)": [1, -1, 1], "σ(yz)": [-1, 1, 1] };
+const CHAR = {
+  D2h: { ops: ["E", "C2(z)", "C2(y)", "C2(x)", "i", "σ(xy)", "σ(xz)", "σ(yz)"], irr: {
+    ag: [1, 1, 1, 1, 1, 1, 1, 1], b1g: [1, 1, -1, -1, 1, 1, -1, -1], b2g: [1, -1, 1, -1, 1, -1, 1, -1], b3g: [1, -1, -1, 1, 1, -1, -1, 1],
+    au: [1, 1, 1, 1, -1, -1, -1, -1], b1u: [1, 1, -1, -1, -1, -1, 1, 1], b2u: [1, -1, 1, -1, -1, 1, -1, 1], b3u: [1, -1, -1, 1, -1, 1, 1, -1] } },
+  D2: { ops: ["E", "C2(z)", "C2(y)", "C2(x)"], irr: { a: [1, 1, 1, 1], b1: [1, 1, -1, -1], b2: [1, -1, 1, -1], b3: [1, -1, -1, 1] } },
+  C2v: { ops: ["E", "C2(z)", "σ(xz)", "σ(yz)"], irr: { a1: [1, 1, 1, 1], a2: [1, 1, -1, -1], b1: [1, -1, 1, -1], b2: [1, -1, -1, 1] } },
+  C2h: { ops: ["E", "C2(z)", "i", "σ(xy)"], irr: { ag: [1, 1, 1, 1], bg: [1, -1, 1, -1], au: [1, 1, -1, -1], bu: [1, -1, -1, 1] } },
+  C2: { ops: ["E", "C2(z)"], irr: { a: [1, 1], b: [1, -1] } },
+  Cs: { ops: ["E", "σ(xy)"], irr: { "a′": [1, 1], "a″": [1, -1] } },
+  Ci: { ops: ["E", "i"], irr: { ag: [1, 1], au: [1, -1] } },
+  C1: { ops: ["E"], irr: { a: [1] } },
+};
+const centroid = atoms => [0, 1, 2].map(k => atoms.reduce((s, a) => s + a.r[k], 0) / atoms.length);
+// opérations de D2h (axes du repère) qui laissent la molécule invariante : { nom: { sg, perm } }
+function findOps(atoms) {
+  const c = centroid(atoms), rel = atoms.map(a => sub(a.r, c)), n = atoms.length, found = {};
+  for (const [name, sg] of Object.entries(SYMOPS)) {
+    const perm = [];
+    for (let i = 0; i < n; i++) {
+      const t = rel[i].map((x, k) => x * sg[k]);
+      const j = rel.findIndex((r, jj) => atoms[jj].s === atoms[i].s && norm(sub(r, t)) < 0.02);
+      if (j < 0) break;
+      perm.push(j);
+    }
+    if (perm.length === n) found[name] = { sg, perm };
+  }
+  return { found, rel };
+}
+// groupe ponctuel et axes de Mulliken (x′, y′, z′ pris parmi x, y, z) ; force : { G, map } imposés (groupe du chemin)
+function pointGroup(atoms, force) {
+  const { found, rel } = findOps(atoms), n = atoms.length, tol = 0.02, AX = { x: 0, y: 1, z: 2 };
+  let G, map;
+  if (force) ({ G, map } = force);
+  else {
+    const C2 = ["x", "y", "z"].filter(a => found[`C2(${a})`]), P = ["xy", "xz", "yz"].filter(p => found[`σ(${p})`]);
+    const inv = !!found.i;
+    const onAxis = a => rel.filter(r => Math.hypot(...r.map((x, k) => k === AX[a] ? 0 : x)) < tol).length;
+    const inPlane = a => rel.filter(r => Math.abs(r[AX[a]]) < tol).length;
+    let zf, xf;
+    if (C2.length === 3) {
+      G = inv ? "D2h" : "D2";
+      const pn = ["x", "y", "z"].find(a => inPlane(a) === n);
+      if (pn) { xf = pn; const r2 = ["x", "y", "z"].filter(a => a !== pn); zf = onAxis(r2[0]) > onAxis(r2[1]) ? r2[0] : r2[1]; }
+      else { zf = ["z", "y", "x"].reduce((b, a) => onAxis(a) > onAxis(b) ? a : b, "z"); xf = zf === "x" ? "y" : "x"; }
+    } else if (C2.length === 1) {
+      zf = C2[0];
+      G = inv ? "C2h" : P.length === 2 ? "C2v" : "C2";
+      const o = ["x", "y", "z"].filter(a => a !== zf);
+      xf = G === "C2v" ? (inPlane(o[0]) >= inPlane(o[1]) ? o[0] : o[1]) : o[0];
+    } else if (P.length === 1) { G = "Cs"; zf = { xy: "z", xz: "y", yz: "x" }[P[0]]; xf = zf === "x" ? "y" : "x"; }
+    else { G = inv ? "Ci" : "C1"; zf = "z"; xf = "x"; }
+    map = { x: xf, y: ["x", "y", "z"].find(a => a !== zf && a !== xf), z: zf };
+  }
+  const fileOp = name => {
+    const m = name.match(/^(C2|σ)\((\w+)\)$/);
+    return m ? `${m[1]}(${m[2].split("").map(a => map[a]).sort().join("")})` : name;
+  };
+  const ops = CHAR[G].ops.map(o => found[fileOp(o)]);
+  if (ops.some(o => !o)) return { G: "C1", map: { x: "x", y: "y", z: "z" }, ops: [found.E] };
+  return { G, map, ops };
+}
+const ORDER = { D2h: 8, D2: 4, C2v: 4, C2h: 4, C2: 2, Cs: 2, Ci: 2, C1: 1 };
+// repère de symétrie : axes C2 et normales de plans miroirs cherchés parmi des directions candidates, puis rotation
+// des coordonnées pour que ces éléments tombent sur x, y, z (le classement par sous-groupe de D2h en a besoin)
+function symmetryFrame(atoms) {
+  const c = centroid(atoms), rel = atoms.map(a => sub(a.r, c)), n = atoms.length;
+  const cand = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const addC = v => { if (norm(v) > 1e-3) { const u = unit(v); if (!cand.some(w => Math.abs(dot(w, u)) > 0.9995)) cand.push(u); } };
+  for (let i = 0; i < n; i++) {
+    addC(rel[i]);
+    for (let j = i + 1; j < n; j++) {
+      addC(cross(rel[i], rel[j]));
+      if (atoms[i].s === atoms[j].s) { addC(add(rel[i], rel[j])); addC(sub(rel[i], rel[j])); }
+    }
+  }
+  const maps = (f) => rel.every((r, i) => { const t = f(r); return rel.some((q, j) => atoms[j].s === atoms[i].s && norm(sub(q, t)) < 0.02); });
+  const C2 = cand.filter(u => maps(r => sub(mul(u, 2 * dot(u, r)), r)));
+  const SG = cand.filter(u => maps(r => sub(r, mul(u, 2 * dot(u, r)))));
+  const perp = (a, b) => Math.abs(dot(a, b)) < 0.02;
+  let x, z;
+  for (let a = 0; a < C2.length && !z; a++) for (let b = a + 1; b < C2.length && !z; b++) {
+    if (!perp(C2[a], C2[b])) continue;
+    const w = unit(cross(C2[a], C2[b]));
+    if (C2.some(u => Math.abs(dot(u, w)) > 0.9995)) { z = C2[a]; x = C2[b]; }
+  }
+  if (!z && C2.length) { z = C2[0]; x = SG.find(u => perp(u, z)) || cand.find(u => perp(u, z)); }
+  if (!z && SG.length) { z = SG[0]; x = cand.find(u => perp(u, z)); }
+  if (!z) return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  if (!x) { const e = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].sort((p, q) => Math.abs(dot(p, z)) - Math.abs(dot(q, z)))[0]; x = unit(sub(e, mul(z, dot(e, z)))); }
+  x = unit(sub(x, mul(z, dot(x, z))));
+  const y = cross(z, x);
+  // garder une orientation proche de celle du fichier : permutation des trois axes qui ressemble le plus à l'identité
+  const axes = [x, y, z], best = { s: -1, F: null };
+  for (const p of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    let F = p.map(k => axes[k].slice());
+    F = F.map((v, k) => v[k] < 0 ? mul(v, -1) : v);
+    if (dot(cross(F[0], F[1]), F[2]) < 0) F[2] = mul(F[2], -1);
+    const s = F[0][0] + F[1][1] + F[2][2];
+    if (s > best.s) { best.s = s; best.F = F; }
+  }
+  return best.F;
+}
+const orient = (atoms, F) => { const c = centroid(atoms); return atoms.map(a => { const r = sub(a.r, c); return { s: a.s, r: F.map(f => dot(f, r)) }; }); };
+
+const AOSIGN = { s: () => 1, px: g => g[0], py: g => g[1], pz: g => g[2], dxy: g => g[0] * g[1], dxz: g => g[0] * g[2],
+                 dyz: g => g[1] * g[2], dx2y2: () => 1, dz2: () => 1 };
+function opApply(aos, op) {
+  const where = new Map(aos.map((o, m) => [(o.atom - 1) + ":" + o.name, m]));
+  return c => {
+    const r = new Array(c.length).fill(0);
+    aos.forEach((o, m) => { r[where.get(op.perm[o.atom - 1] + ":" + o.name)] += AOSIGN[o.name](op.sg) * c[m]; });
+    return r;
+  };
+}
+const vdot = (a, b) => a.reduce((s, x, k) => s + x * b[k], 0);
+function invSmall(A) {
+  const n = A.length, Mx = A.map((r, i) => [...r, ...r.map((_, j) => +(i === j))]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(Mx[r][c]) > Math.abs(Mx[p][c])) p = r;
+    [Mx[c], Mx[p]] = [Mx[p], Mx[c]];
+    const d = Mx[c][c] || 1e-30;
+    for (let q = 0; q < 2 * n; q++) Mx[c][q] /= d;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = Mx[r][c]; for (let q = 0; q < 2 * n; q++) Mx[r][q] -= f * Mx[c][q]; }
+  }
+  return Mx.map(r => r.slice(n));
+}
+// niveaux d'énergie (groupes dégénérés) et, pour chacun, sa décomposition en représentations irréductibles
+function levelGroups(E, tol = 2e-3) {
+  const ord = E.map((e, i) => i).sort((a, b) => E[a] - E[b]), out = [];
+  for (let k = 0; k < ord.length;) {
+    let j = k; while (j + 1 < ord.length && Math.abs(E[ord[j + 1]] - E[ord[k]]) < tol) j++;
+    out.push(ord.slice(k, j + 1)); k = j + 1;
+  }
+  return out;
+}
+// états de symétrie d'un point : { irr, e, c } ; un niveau dégénéré est projeté sur chaque représentation
+function symStates(pg, E, C, aos) {
+  const T = CHAR[pg.G], h = T.ops.length, R = pg.ops.map(op => opApply(aos, op)), out = [];
+  for (const grp of levelGroups(E)) {
+    const V = grp.map(i => C[i]), g = V.length, e = grp.reduce((s, i) => s + E[i], 0) / g;
+    const Gi = invSmall(V.map(a => V.map(b => vdot(a, b))));
+    const chi = R.map(f => { const RV = V.map(f); let t = 0; for (let a = 0; a < g; a++) for (let b = 0; b < g; b++) t += Gi[a][b] * vdot(V[b], RV[a]); return t; });
+    let used = 0;
+    for (const [name, xs] of Object.entries(T.irr)) {
+      const nn = Math.round(xs.reduce((s, x, q) => s + x * chi[q], 0) / h);
+      if (nn <= 0) continue;
+      if (g === 1) { out.push({ irr: name, e, c: V[0], mo: grp[0] }); used++; continue; }
+      const P = V.map(v => { const r = new Array(v.length).fill(0); R.forEach((f, q) => { const rv = f(v); for (let m = 0; m < r.length; m++) r[m] += xs[q] * rv[m] / h; }); return r; });
+      const basis = [];
+      for (const p of P.sort((a, b) => vdot(b, b) - vdot(a, a))) {
+        let q = p.slice();
+        for (const b of basis) { const f = vdot(q, b); q = q.map((x, m) => x - f * b[m]); }
+        const nq = Math.sqrt(vdot(q, q));
+        if (nq > 1e-4 && basis.length < nn) basis.push(q.map(x => x / nq));
+      }
+      const scale = Math.sqrt(vdot(V[0], V[0]));
+      for (const b of basis) { out.push({ irr: name, e, c: b.map(x => x * scale), mo: grp[0] }); used++; }
+    }
+    for (; used < g; used++) out.push({ irr: "?", e, c: V[used] || V[0], mo: grp[0] });
+  }
+  return out;
+}
+// étiquettes numérotées de chaque niveau dans le groupe propre de la géométrie (linéaire : D∞h ou C∞v)
+function ownLabels(atoms, E, C, aos) {
+  const pg = pointGroup(atoms), st = symStates(pg, E, C, aos), lin = isLinear(atoms);
+  const cnt = {}, lab = new Map();                       // énergie du niveau -> étiquette
+  for (const grp of levelGroups(E)) {
+    const e = grp.reduce((s, i) => s + E[i], 0) / grp.length;
+    const irs = st.filter(s => Math.abs(s.e - e) < 1e-6).map(s => s.irr).sort();
+    const names = lin ? linearName(pg.G, irs) : irs;
+    lab.set(grp[0], names.map(nm => { cnt[nm] = (cnt[nm] || 0) + 1; return cnt[nm] + nm; }).join("/"));
+    grp.forEach(i => lab.set(i, lab.get(grp[0])));
+  }
+  return { pg, lin, label: i => lab.get(i) || "" };
+}
+function isLinear(atoms) {
+  if (atoms.length < 2) return false;
+  const c = centroid(atoms), far = atoms.reduce((b, a) => norm(sub(a.r, c)) > norm(sub(b.r, c)) ? a : b);
+  const u = unit(sub(far.r, c));
+  return atoms.every(a => norm(cross(sub(a.r, c), u)) < 0.02);
+}
+// D2h (z′ = axe moléculaire) -> D∞h ; C2v -> C∞v ; un niveau dégénéré devient π ou δ
+function linearName(G, irs) {
+  const k = irs.join("+");
+  const D = { "ag": ["σg⁺"], "b1u": ["σu⁺"], "b1g": ["σg⁻"], "au": ["σu⁻"], "b2u+b3u": ["πu"], "b2g+b3g": ["πg"],
+              "ag+b1g": ["δg"], "au+b1u": ["δu"] };
+  const C = { "a1": ["σ⁺"], "a2": ["σ⁻"], "b1+b2": ["π"], "a1+a2": ["δ"] };
+  const T = G === "D2h" ? D : G === "C2v" ? C : null;
+  if (T && T[k]) return T[k];
+  return irs;
+}
+// étiquette en SVG (indices abaissés) ou en HTML
+const symParts = lab => lab.split("/").map(l => { const m = l.match(/^(\d*)([abetσπδ])([0-9]*[gu]?)([′″⁺⁻]?)$/); return m ? [m[1] + m[2], m[3], m[4]] : [l, "", ""]; });
+const symHTML = lab => !lab ? "" : symParts(lab).map(([a, b, c]) => `${a}${b ? `<sub>${b}</sub>` : ""}${c}`).join("/");
+function symSVG(t, lab, size) {
+  symParts(lab).forEach(([a, b, c], k) => {
+    const t1 = el("tspan", {}, t); t1.textContent = (k ? "/" : "") + a;
+    if (b) {
+      const t2 = el("tspan", { dy: (size * 0.3).toFixed(1), "font-size": (size * 0.75).toFixed(1) }, t); t2.textContent = b;
+      const t3 = el("tspan", { dy: (-size * 0.3).toFixed(1) }, t); t3.textContent = c || "​";
+    } else if (c) { const t3 = el("tspan", {}, t); t3.textContent = c; }
+  });
+}
+const gHTML = g => !g ? "" : g.replace(/^([A-Z])(\S*?)([vhd]?)$/, (m, a, b, c) => `${a}<sub>${b}${c}</sub>`).replace("<sub></sub>", "");
+
+
+// ------------------------------------------------------------------ groupes non abéliens (D3h, D3, C3v, D3d, D2d, Td)
+// Étiquettes dans le groupe complet d'une géométrie plus symétrique que le sous-groupe de D2h (triangle équilatéral
+// de H₃⁺ : D3h ; éthylène tordu à 90° : D2d). Une opération représentative de chaque classe est cherchée parmi des
+// axes candidats (positions, sommes, différences et produits vectoriels des positions) ; les orbitales p tournent
+// comme des vecteurs, les d comme des formes quadratiques. Caractère d'un niveau : χ = Tr[(CᵀC)⁻¹CᵀRC].
+const FULL = {
+  D3h: { cls: ["E", "C3", "C2'", "σh", "S3", "σv"], size: [1, 2, 3, 1, 2, 3], n: 3, irr: {
+    "a1′": [1, 1, 1, 1, 1, 1], "a2′": [1, 1, -1, 1, 1, -1], "e′": [2, -1, 0, 2, -1, 0],
+    "a1″": [1, 1, 1, -1, -1, -1], "a2″": [1, 1, -1, -1, -1, 1], "e″": [2, -1, 0, -2, 1, 0] } },
+  D3: { cls: ["E", "C3", "C2'"], size: [1, 2, 3], n: 3, irr: { a1: [1, 1, 1], a2: [1, 1, -1], e: [2, -1, 0] } },
+  C3v: { cls: ["E", "C3", "σv"], size: [1, 2, 3], n: 3, irr: { a1: [1, 1, 1], a2: [1, 1, -1], e: [2, -1, 0] } },
+  D3d: { cls: ["E", "C3", "C2'", "i", "S6", "σv"], size: [1, 2, 3, 1, 2, 3], n: 3, irr: {
+    a1g: [1, 1, 1, 1, 1, 1], a2g: [1, 1, -1, 1, 1, -1], eg: [2, -1, 0, 2, -1, 0],
+    a1u: [1, 1, 1, -1, -1, -1], a2u: [1, 1, -1, -1, -1, 1], eu: [2, -1, 0, -2, 1, 0] } },
+  D2d: { cls: ["E", "S4", "C2", "C2'", "σv"], size: [1, 2, 1, 2, 2], n: 4, irr: {
+    a1: [1, 1, 1, 1, 1], a2: [1, 1, 1, -1, -1], b1: [1, -1, 1, 1, -1], b2: [1, -1, 1, -1, 1], e: [2, 0, -2, 0, 0] } },
+  Td: { cls: ["E", "C3", "C2", "S4", "σ"], size: [1, 8, 3, 6, 6], n: 0, irr: {
+    a1: [1, 1, 1, 1, 1], a2: [1, 1, 1, -1, -1], e: [2, -1, 2, 0, 0], t1: [3, 0, -1, 1, -1], t2: [3, 0, -1, -1, 1] } },
+};
+const matRot = (u, a) => { const c = Math.cos(a), s = Math.sin(a), t = 1 - c, [x, y, z] = u;
+  return [[c + x * x * t, x * y * t - z * s, x * z * t + y * s], [y * x * t + z * s, c + y * y * t, y * z * t - x * s], [z * x * t - y * s, z * y * t + x * s, c + z * z * t]]; };
+const matMir = u => [0, 1, 2].map(i => [0, 1, 2].map(j => (i === j ? 1 : 0) - 2 * u[i] * u[j]));
+const matMul = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+const matVec = (A, v) => A.map(r => dot(r, v));
+function candDirs(atoms) {
+  const c = centroid(atoms), rel = atoms.map(a => sub(a.r, c)), n = atoms.length, cand = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const addC = v => { if (norm(v) > 1e-3) { const u = unit(v); if (!cand.some(w => Math.abs(dot(w, u)) > 0.9995)) cand.push(u); } };
+  for (let i = 0; i < n; i++) {
+    addC(rel[i]);
+    for (let j = i + 1; j < n; j++) {
+      addC(cross(rel[i], rel[j]));
+      if (atoms[i].s === atoms[j].s) { addC(add(rel[i], rel[j])); addC(sub(rel[i], rel[j])); }
+    }
+  }
+  return { rel, cand };
+}
+function permOf(atoms, rel, R) {
+  const perm = [];
+  for (let i = 0; i < rel.length; i++) {
+    const t = matVec(R, rel[i]);
+    const j = rel.findIndex((q, jj) => atoms[jj].s === atoms[i].s && norm(sub(q, t)) < 0.03);
+    if (j < 0) return null;
+    perm.push(j);
+  }
+  return perm;
+}
+// une opération par classe : { R, perm } ou null si le groupe n'est pas reconnu dans la géométrie
+function fullOps(atoms, G) {
+  const T = FULL[G]; if (!T) return null;
+  const { rel, cand } = candDirs(atoms);
+  const ok = R => { const perm = permOf(atoms, rel, R); return perm ? { R, perm } : null; };
+  const findAny = mk => { for (const u of cand) { const o = ok(mk(u)); if (o) return o; } return null; };
+  let p = null;
+  // axe principal : C3 (D3h, D3, C3v, D3d) ou S4 (D2d)
+  if (T.n) { p = cand.find(u => T.n === 4 ? ok(matMul(matMir(u), matRot(u, Math.PI / 2))) : ok(matRot(u, 2 * Math.PI / 3))); if (!p) return null; }
+  const perpTo = mk => findAny(u => Math.abs(dot(u, p)) < 0.02 ? mk(u) : [[9, 9, 9], [9, 9, 9], [9, 9, 9]]);
+  const I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const make = {
+    "E": () => ok(I), "i": () => ok(I.map(r => r.map(x => -x))),
+    "C3": () => T.n ? ok(matRot(p, 2 * Math.PI / 3)) : findAny(u => matRot(u, 2 * Math.PI / 3)),
+    "C2": () => T.n ? ok(matRot(p, Math.PI)) : findAny(u => matRot(u, Math.PI)),
+    "S4": () => T.n ? ok(matMul(matMir(p), matRot(p, Math.PI / 2))) : findAny(u => matMul(matMir(u), matRot(u, Math.PI / 2))),
+    "S3": () => ok(matMul(matMir(p), matRot(p, 2 * Math.PI / 3))),
+    "S6": () => ok(matMul(matMir(p), matRot(p, Math.PI / 3))),
+    "σh": () => ok(matMir(p)),
+    "C2'": () => perpTo(u => matRot(u, Math.PI)),
+    "σv": () => perpTo(u => matMir(u)),
+    "σ": () => findAny(u => matMir(u)),
+  };
+  const ops = T.cls.map(k => make[k]());
+  return ops.some(o => !o) ? null : ops;
+}
+// matrice d'une opération sur les orbitales d (dxy, dxz, dyz, dx2y2, dz2), formes quadratiques de même norme
+const DQ = (() => { const s3 = 2 * Math.sqrt(3); return {
+  dxy: [[0, .5, 0], [.5, 0, 0], [0, 0, 0]], dxz: [[0, 0, .5], [0, 0, 0], [.5, 0, 0]], dyz: [[0, 0, 0], [0, 0, .5], [0, .5, 0]],
+  dx2y2: [[.5, 0, 0], [0, -.5, 0], [0, 0, 0]], dz2: [[-1 / s3, 0, 0], [0, -1 / s3, 0], [0, 0, 2 / s3]] }; })();
+function aoOpFull(aos, op) {
+  const where = new Map(aos.map((o, m) => [(o.atom - 1) + ":" + o.name, m]));
+  const Rt = [0, 1, 2].map(i => [0, 1, 2].map(j => op.R[j][i]));
+  const dimg = {};
+  for (const [k, Q] of Object.entries(DQ)) {
+    const RQ = matMul(matMul(op.R, Q), Rt);
+    dimg[k] = Object.fromEntries(Object.entries(DQ).map(([l, P]) => [l, 2 * [0, 1, 2].reduce((t, i) => t + [0, 1, 2].reduce((u, j) => u + RQ[i][j] * P[i][j], 0), 0)]));
+  }
+  const PN = ["px", "py", "pz"];
+  return c => {
+    const r = new Array(c.length).fill(0);
+    aos.forEach((o, m) => {
+      const a = op.perm[o.atom - 1], v = c[m];
+      if (!v) return;
+      if (o.name === "s") r[where.get(a + ":s")] += v;
+      else if (PN.includes(o.name)) { const k = PN.indexOf(o.name); PN.forEach((q, i) => { const w = where.get(a + ":" + q); if (w !== undefined) r[w] += op.R[i][k] * v; }); }
+      else if (dimg[o.name]) for (const [l, x] of Object.entries(dimg[o.name])) { const w = where.get(a + ":" + l); if (w !== undefined) r[w] += x * v; }
+    });
+    return r;
+  };
+}
+// états de symétrie dans le groupe complet : un par niveau dégénéré (deg = dimension de la représentation)
+function fullStates(atoms, G, E, C, aos) {
+  const ops = fullOps(atoms, G); if (!ops) return null;
+  const T = FULL[G], h = T.size.reduce((a, b) => a + b, 0), R = ops.map(op => aoOpFull(aos, op)), out = [];
+  for (const grp of levelGroups(E)) {
+    const V = grp.map(i => C[i]), g = V.length, e = grp.reduce((t, i) => t + E[i], 0) / g, Gi = invSmall(V.map(a => V.map(b => vdot(a, b))));
+    const chi = R.map(f => { const RV = V.map(f); let t = 0; for (let a = 0; a < g; a++) for (let b = 0; b < g; b++) t += Gi[a][b] * vdot(V[b], RV[a]); return t; });
+    let used = 0;
+    for (const [name, xs] of Object.entries(T.irr)) {
+      const nn = Math.round(xs.reduce((t, x, q) => t + T.size[q] * x * chi[q], 0) / h);
+      for (let k = 0; k < nn; k++) { out.push({ irr: name, e, c: V[Math.min(used, g - 1)], deg: xs[0], mo: grp[0] }); used += xs[0]; }
+    }
+    if (used !== g) return null;                       // décomposition incohérente : classement abélien
+  }
+  return out;
+}
+// étiquettes numérotées dans le groupe complet G (ou null) : fonction indice d'OM -> étiquette
+function fullLabels(atoms, G, E, C, aos) {
+  const ops = fullOps(atoms, G); if (!ops) return null;
+  const T = FULL[G], h = T.size.reduce((a, b) => a + b, 0), R = ops.map(op => aoOpFull(aos, op)), cnt = {}, lab = new Map();
+  for (const grp of levelGroups(E)) {
+    const V = grp.map(i => C[i]), g = V.length, Gi = invSmall(V.map(a => V.map(b => vdot(a, b))));
+    const chi = R.map(f => { const RV = V.map(f); let t = 0; for (let a = 0; a < g; a++) for (let b = 0; b < g; b++) t += Gi[a][b] * vdot(V[b], RV[a]); return t; });
+    const names = [];
+    for (const [name, xs] of Object.entries(T.irr)) {
+      const nn = Math.round(xs.reduce((t, x, q) => t + T.size[q] * x * chi[q], 0) / h);
+      for (let k = 0; k < nn; k++) names.push(name);
+    }
+    const dim = names.reduce((t, nm) => t + T.irr[nm][0], 0);
+    const txt = dim === g ? names.map(nm => { cnt[nm] = (cnt[nm] || 0) + 1; return cnt[nm] + nm; }).join("/") : "?";
+    grp.forEach(i => lab.set(i, txt));
+  }
+  return i => lab.get(i) || "";
+}
+
+// ------------------------------------------------------------------ dessin de la molécule (sélection au clic)
+function project(r) { return [dot(ROT[0], r), dot(ROT[1], r), dot(ROT[2], r)]; }
+function frameOf(atomsList, W, H, pad = 1.6) {
+  const pts = atomsList.flatMap(at => at.map(a => project(a.r)));
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1) + pad;
+  const sc = Math.min(70, Math.min(W, H) / span);
+  return p => [W / 2 + (p[0] - cx) * sc, H / 2 - (p[1] - cy) * sc, sc];
+}
+function drawStructure(svg, atoms, W, H, { sel = [], click = null, fit = null, small = false } = {}) {
+  svg.innerHTML = "";
+  el("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff" }, svg);
+  const P = atoms.map(a => project(a.r)), X = fit || frameOf([atoms], W, H);
+  const sc = X([0, 0, 0])[2];
+  const selSet = new Set(sel);
+  const items = [];
+  for (const [a, b] of bondList(atoms)) {
+    const inCoord = sel.length >= 2 && sel.some((x, k) => k + 1 < sel.length && ((x === a && sel[k + 1] === b) || (x === b && sel[k + 1] === a)));
+    items.push({ z: (P[a][2] + P[b][2]) / 2 - 0.01, draw: () => {
+      const p = X(P[a]), q = X(P[b]);
+      el("line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: inCoord ? "var(--sel)" : "#777", "stroke-width": small ? 2 : inCoord ? 4 : 3, "stroke-linecap": "round" }, svg);
+    } });
+  }
+  if (sel.length === 2 && !bonded(atoms, sel[0], sel[1])) items.push({ z: 1e3, draw: () => {
+    const p = X(P[sel[0]]), q = X(P[sel[1]]);
+    el("line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: "var(--sel)", "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+  } });
+  atoms.forEach((a, i) => items.push({ z: P[i][2], draw: () => {
+    const p = X(P[i]), r = Math.max(small ? 3 : 6, (small ? 0.22 : 0.3) * sc * (0.55 + 0.6 * rc(a.s)));
+    const g = el("g", click ? { style: "cursor:pointer" } : {}, svg);
+    el("circle", { cx: p[0], cy: p[1], r, fill: CPK[a.s] || "#c08060", stroke: selSet.has(i) ? "var(--sel)" : "#333",
+                   "stroke-width": selSet.has(i) ? 3.5 : 1.2 }, g);
+    if (!small) {
+      const t = el("text", { x: p[0], y: p[1] + 4, "text-anchor": "middle", "font-size": 11, fill: a.s === "H" || a.s === "C" ? "#222" : "#fff", "pointer-events": "none" }, g);
+      t.textContent = a.s + (i + 1);
+    }
+    const k = sel.indexOf(i);
+    if (k >= 0 && !small) {
+      el("circle", { cx: p[0] + r * 0.9, cy: p[1] - r * 0.9, r: 9, fill: "var(--sel)" }, g);
+      const t = el("text", { x: p[0] + r * 0.9, y: p[1] - r * 0.9 + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#fff" }, g);
+      t.textContent = k + 1;
+    }
+    if (click) g.addEventListener("click", ev => { ev.stopPropagation(); click(i); });
+  } }));
+  items.sort((a, b) => a.z - b.z).forEach(it => it.draw());
+}
+function makeRotatable(svg, redraw) {
+  let drag = null, moved = false;
+  svg.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; moved = false; });
+  svg.addEventListener("pointerup", () => { drag = null; });
+  svg.addEventListener("pointerleave", () => { drag = null; });
+  svg.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+    if (!moved && Math.hypot(dx, dy) < 3) return;
+    moved = true; drag = [e.clientX, e.clientY];
+    const ry = dx * 0.01, rx = dy * 0.01;
+    const Ry = [[Math.cos(ry), 0, Math.sin(ry)], [0, 1, 0], [-Math.sin(ry), 0, Math.cos(ry)]];
+    const Rx = [[1, 0, 0], [0, Math.cos(rx), -Math.sin(rx)], [0, Math.sin(rx), Math.cos(rx)]];
+    const mm = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+    ROT = mm(Rx, mm(Ry, ROT));
+    redraw();
+  });
+  svg.addEventListener("click", e => { if (moved) e.stopPropagation(); }, true);
+}
+const VIEW0 = { x: [[0, 1, 0], [0, 0, 1], [1, 0, 0]], y: [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], z: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+const TILT = (() => { const a = 0.35, b = -0.5, R = VIEW0.x; const Ry = [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]];
+  const Rx = [[1, 0, 0], [0, Math.cos(b), -Math.sin(b)], [0, Math.sin(b), Math.cos(b)]];
+  const mm = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j])); return mm(Rx, mm(Ry, R)); })();
+
+// géométrie affichée dans le panneau 1 : référence, ou point d'aperçu du chemin
+function previewAtoms() {
+  const k = +$("prev").value, path = pathValues();
+  if (!path || SEL.length < 2) return M.atoms;
+  try { return setCoord(M.atoms, SEL, path[Math.min(k, path.length - 1)]); } catch (e) { return M.atoms; }
+}
+function drawMol() {
+  const atoms = previewAtoms();
+  drawStructure($("mol"), atoms, 600, 340, { sel: SEL, click: i => {
+    const k = SEL.indexOf(i);
+    if (k >= 0) SEL.splice(k, 1); else if (SEL.length < 4) SEL.push(i); else SEL = [i];
+    MODE4 = "auto"; CUSTOM = null; setRefN(); $("prev").value = 0; suggestRange(); drawMol(); drawCoord();
+  }, fit: frameOf([M.atoms, atoms], 600, 340, 2.2) });
+}
+const unitOf = n => n === 2 ? "Å" : "°";
+function suggestRange() {
+  const n = ck(SEL);
+  if (n < 2) { $("v0").value = ""; $("v1").value = ""; return; }
+  const cur = measure(M.atoms, SEL);
+  $("v0").value = +cur.toFixed(n === 2 ? 3 : 1);
+  $("v1").value = n === 2 ? +(cur + 1).toFixed(2) : n === 3 ? (cur < 179 ? 180 : 90) : n === 5 ? (Math.abs(cur) < 1 ? 40 : 0)
+                 : +(((cur + 90 + 180) % 360) - 180).toFixed(1);
+}
+function pathValues() {
+  const n = SEL.length, v0 = parseFloat($("v0").value), v1 = parseFloat($("v1").value), N = Math.max(3, Math.min(61, Math.round(+$("npts").value || 19)));
+  if (n < 2 || !isFinite(v0) || !isFinite(v1) || v0 === v1) return null;
+  return Array.from({ length: N }, (_, s) => v0 + (v1 - v0) * s / (N - 1));
+}
+function drawCoord() {
+  const n = ck(SEL), at = M.atoms;
+  const name = i => at[i].s + (i + 1);
+  let h;
+  if (n < 2) h = tr("Cliquez 2, 3 ou 4 atomes pour définir la distorsion.", "Click 2, 3 or 4 atoms to define the distortion.");
+  else {
+    const v = measure(at, SEL);
+    const what = n === 2 ? tr("distance", "distance") : n === 3 ? tr("angle de valence", "bond angle") : n === 5 ? tr("angle de pyramidalisation", "pyramidalization angle") : tr("angle dièdre", "dihedral angle");
+    h = `<b>${what}</b> ${n === 5 ? `${name(SEL[0])} (${SEL.slice(1).map(name).join(", ")})` : SEL.map(name).join("–")} = ${v.toFixed(n === 2 ? 3 : 1)} ${unitOf(n)}` +
+        ` <span class="muted">· ${n === 2 ? tr("les deux parties s'écartent symétriquement le long de la liaison", "both parts move apart symmetrically along the bond")
+          : n === 3 ? tr("les deux bras tournent chacun de la moitié autour du sommet", "both arms rotate by half each about the vertex")
+          : n === 5 ? tr("les trois liaisons partant de l'atome central s'inclinent ensemble hors du plan des trois atomes liés (0° : plan)", "the three bonds from the central atom tilt together out of the plane of the three bonded atoms (0°: planar)")
+          : tr("les deux moitiés tournent en sens opposés autour de la liaison centrale", "both halves rotate in opposite directions about the central bond")}</span>`;
+  }
+  if (CUSTOM && CUSTOM.sel.join() === SEL.join()) h = `<b>${tr("distance entre les deux plans moléculaires", "distance between the two molecular planes")}</b> ` +
+    `C1···C3 = ${measure(at, SEL).toFixed(2)} Å <span class="muted">· ${tr("chemin du manuel de CACAO (ETHYLDM.IN) : C=C fixe à 1,40 Å, cycle C₄ carré à 1,40 Å",
+      "path from the CACAO manual (ETHYLDM.IN): C=C fixed at 1.40 Å, square C₄ ring at 1.40 Å")}</span>` +
+    `<div class="bar" style="margin:6px 0 0"><label><input type="checkbox" id="dimtilt"${CUSTOM.tilt === false ? "" : " checked"}> ` +
+    `${tr("repli des CH₂ couplé à l'approche (0° → 44°)", "CH₂ folding coupled to the approach (0° → 44°)")}</label></div>`;
+  if (SEL.length === 4) h += `<div class="bar" style="margin:6px 0 0"><span class="muted">${tr("4 atomes :", "4 atoms:")}</span>
+    <button class="b${n === 4 ? " go" : ""}" data-m4="dihedral">${tr("angle dièdre (autour de 2–3)", "dihedral angle (about 2–3)")}</button>
+    <button class="b${n === 5 ? " go" : ""}" data-m4="pyr">${tr("pyramidalisation (1 = atome central)", "pyramidalization (1 = central atom)")}</button></div>`;
+  $("coord").innerHTML = h;
+  if ($("dimtilt")) $("dimtilt").onchange = () => { CUSTOM.tilt = $("dimtilt").checked; drawMol(); };
+  $("coord").querySelectorAll("[data-m4]").forEach(b => b.onclick = () => { MODE4 = b.dataset.m4; setRefN(); $("prev").value = 0; suggestRange(); drawMol(); drawCoord(); });
+  $("unit").textContent = n >= 2 ? unitOf(n) : "";
+  const path = pathValues();
+  $("prev").max = path ? path.length - 1 : 0;
+  $("prevval").textContent = path ? `${path[Math.min(+$("prev").value, path.length - 1)].toFixed(n === 2 ? 2 : 1)} ${unitOf(n)}` : "";
+  $("run").disabled = !path;
+}
+
+// ------------------------------------------------------------------ calcul
+function setMsg(html, cls = "warn") { $("msg").innerHTML = html ? `<div class="${cls}">${html}</div>` : ""; }
+async function run() {
+  const path = pathValues();
+  if (!path) return;
+  const n = ck(SEL);
+  if (n === 5 && path.some(v => Math.abs(v) > 80)) return setMsg(tr("L'angle de pyramidalisation reste entre −80° et 80°.", "The pyramidalization angle stays between −80° and 80°."), "warn err");
+  if (n === 3 && path.some(v => v <= 0 || v > 180)) return setMsg(tr("Un angle de valence reste entre 0 et 180°.", "A bond angle stays between 0 and 180°."), "warn err");
+  if (n === 2 && path.some(v => v < 0.3)) return setMsg(tr("Distance trop courte (0,3 Å au moins).", "Distance too short (at least 0.3 Å)."), "warn err");
+  let geoms;
+  try { geoms = path.map(v => setCoord(M.atoms, SEL, v)); } catch (e) { return setMsg(esc(e.message), "warn err"); }
+  const dmin = Math.min(...geoms.map(minDist));
+  if (dmin < 0.45) return setMsg(tr(`Deux atomes se rapprochent à ${dmin.toFixed(2)} Å le long du chemin : réduisez l'amplitude.`,
+                                    `Two atoms come within ${dmin.toFixed(2)} Å along the path: reduce the range.`), "warn err");
+  // repère de symétrie commun : celui d'une géométrie quelconque du chemin (symétrie la plus basse)
+  const cands = [0.37, 0.5, 0.63].map(f => Math.round(f * (geoms.length - 1)));
+  let gi = cands[0], best = 99;
+  for (const k of cands) { const F = symmetryFrame(geoms[k]), o = ORDER[pointGroup(orient(geoms[k], F)).G]; if (o < best) { best = o; gi = k; } }
+  const F = symmetryFrame(geoms[gi]);
+  const og = geoms.map(g => orient(g, F));
+  setMsg(""); $("busy").style.display = "inline"; $("run").disabled = true;
+  try {
+    const r = await fetch("/api/walsh", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ geoms: og.map(g => g.map(a => [a.s, ...a.r.map(x => +x.toFixed(6))])), charge: +$("charge").value || 0, hij: $("hij").value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error((LANG !== "fr" && j.error_en ? I18N.t(j.error_en) : j.error) || r.statusText);
+    // la vue suit le repère de symétrie : on y fait tourner la vue courante
+    ROT = ROT.map(row => F.map(f => dot(row, f)));
+    analyse(og, path, gi, j);
+    S.nel = j.electrons; $("nel").value = j.electrons; S.emin = S.emax = null;
+    S.pt = 0; S.cur = null;
+    drawAll();
+  } catch (e) {
+    setMsg(esc(e.message), "warn err");
+  } finally { $("busy").style.display = "none"; $("run").disabled = !pathValues(); }
+}
+// symétrie le long du chemin et courbes de corrélation
+function analyse(geoms, values, gi, res) {
+  const aos = res.orbitals, N = geoms.length;
+  const pgPath = pointGroup(geoms[gi]);
+  let states = null, irreps, pathName = pgPath.G;
+  const Gf = res.points[gi].pg;
+  if (FULL[Gf]) {                                         // groupe non abélien tout le long : niveaux e, t comptés une fois
+    const st = geoms.map((g, s) => fullStates(g, Gf, res.points[s].E, res.points[s].C, aos));
+    if (st.every(x => x)) { states = st; irreps = Object.keys(FULL[Gf].irr); pathName = Gf; }
+  }
+  if (!states) {
+    states = geoms.map((g, s) => {
+      const pg = pointGroup(g, { G: pgPath.G, map: pgPath.map });
+      const p = res.points[s];
+      return symStates(pg.G === pgPath.G ? pg : pgPath, p.E, p.C, aos);
+    });
+    irreps = Object.keys(CHAR[pgPath.G].irr);
+  }
+  const curves = [];
+  for (const ir of [...irreps, "?"]) {
+    const per = states.map(st => st.filter(x => x.irr === ir).sort((a, b) => a.e - b.e));
+    const m = Math.min(...per.map(p => p.length));
+    for (let k = 0; k < m; k++) curves.push({ irr: ir, n: k + 1, deg: per[0][k].deg || 1, pts: per.map(p => p[k]) });
+  }
+  const own = geoms.map((g, s) => ownLabels(g, res.points[s].E, res.points[s].C, aos));
+  // étiquette d'un état dans le groupe propre de sa géométrie : celle du niveau d'énergie le plus proche
+  const ownLab = (s, st) => { const E = res.points[s].E; let best = 0; E.forEach((e, i) => { if (Math.abs(e - st.e) < Math.abs(E[best] - st.e)) best = i; }); return own[s].label(best); };
+  const pgs = res.points.map(p => p.pg);
+  const full = geoms.map((g, s) => FULL[pgs[s]] ? fullLabels(g, pgs[s], res.points[s].E, res.points[s].C, aos) : null);
+  const near = (s, st) => { const E = res.points[s].E; let best = 0; E.forEach((e, i) => { if (Math.abs(e - st.e) < Math.abs(E[best] - st.e)) best = i; }); return best; };
+  const fullLab = (s, st) => full[s] ? full[s](near(s, st)) : "";
+  // points particuliers : groupe non abélien plus grand que celui des voisins (triangle équilatéral, torsion à 90°…)
+  const special = geoms.map((g, s) => s > 0 && s < geoms.length - 1 && full[s] && pgs[s] !== pgs[s - 1] && pgs[s] !== pgs[s + 1]).map((x, s) => x ? s : -1).filter(s => s >= 0);
+  SCAN = { geoms, values, gi, res, aos, pgPath, curves, own, ownLab, fullLab, special, kind: ck(SEL), sel: SEL.slice(), pgs, irreps, pathName, deg: true };
+}
+// occupations au point s pour ne électrons (remplissage par énergie, partagé dans un niveau dégénéré)
+function occupations(s, ne) {
+  const pts = SCAN.curves.map((c, i) => ({ i, e: c.pts[s].e, cap: 2 * (c.deg || 1) })).sort((a, b) => a.e - b.e), occ = new Array(SCAN.curves.length).fill(0);
+  let left = ne;
+  for (let k = 0; k < pts.length && left > 1e-9;) {
+    let j = k; while (j + 1 < pts.length && Math.abs(pts[j + 1].e - pts[k].e) < 0.02) j++;
+    const cap = pts.slice(k, j + 1).reduce((t, p) => t + p.cap, 0), put = Math.min(cap, left);
+    for (let t = k; t <= j; t++) occ[pts[t].i] = put * pts[t].cap / cap;
+    left -= put; k = j + 1;
+  }
+  return occ;
+}
+
+// ------------------------------------------------------------------ diagramme
+const PAL = ["#257de0", "#e5533d", "#00a37a", "#9b59b6", "#f2a600", "#ee7fac", "#5a6b7d", "#8a5a00", "#888"];
+const irrColor = ir => SCAN ? PAL[Math.max(0, SCAN.irreps.indexOf(ir) < 0 ? 8 : SCAN.irreps.indexOf(ir))] : "#888";
+const fmtV = v => SCAN.kind === 2 ? v.toFixed(2) : v.toFixed(0);
+function drawGroups() {
+  const host = $("groups");
+  if (!SCAN) { host.innerHTML = ""; return; }
+  const N = SCAN.geoms.length, sp = SCAN.special.slice(0, 1), idx = [0, SCAN.gi, ...sp, N - 1];
+  const head = [tr("départ", "start"), tr("chemin (géométrie quelconque)", "path (generic geometry)"), ...sp.map(() => tr("point particulier", "special point")), tr("arrivée", "end")];
+  host.style.gridTemplateColumns = `repeat(${idx.length}, 1fr)`;
+  host.innerHTML = idx.map((s, k) => `<figure><svg id="gs${k}" viewBox="0 0 180 110" style="width:100%;height:110px"></svg>
+    <figcaption>${head[k]} · ${fmtV(SCAN.values[s])} ${unitOf(SCAN.kind)}<br><b>${gHTML(SCAN.pgs[s] || SCAN.own[s].pg.G)}</b>${
+      SCAN.pgs[s] && SCAN.pgs[s] !== SCAN.own[s].pg.G && !SCAN.own[s].lin && !FULL[SCAN.pgs[s]] ? ` <span class="muted">(${tr("étiquettes dans", "labels in")} ${gHTML(k === 1 ? SCAN.pathName : SCAN.own[s].pg.G)})</span>` : ""}</figcaption></figure>`).join("");
+  const fit = frameOf(idx.map(s => SCAN.geoms[s]), 180, 110, 1.4);
+  idx.forEach((s, k) => drawStructure($("gs" + k), SCAN.geoms[s], 180, 110, { small: true, fit }));
+}
+function autoWindow() {
+  const E = SCAN.curves.flatMap(c => c.pts.map(p => p.e));
+  const occ = occupations(0, S.nel);
+  const lo = Math.min(...E), hi = Math.max(...E);
+  // jusqu'à quelques eV au-dessus de la plus haute OM occupée
+  let homo = -Infinity;
+  SCAN.curves.forEach((c, i) => { if (occ[i] > 0) homo = Math.max(homo, ...c.pts.map(p => p.e)); });
+  // petite molécule : tous les niveaux ; sinon jusqu'à 12 eV au-dessus de la plus haute OM occupée
+  if (SCAN.curves.length <= 16) return [Math.floor(lo - 1), Math.ceil(hi + 1)];
+  return [Math.floor(lo - 1), Math.ceil(Math.min(hi + 1, (isFinite(homo) ? homo : lo) + 12))];
+}
+function drawWalsh() {
+  const svg = $("walsh"); svg.innerHTML = "";
+  if (!SCAN) {
+    const t = el("text", { x: 320, y: 270, "text-anchor": "middle", fill: "#999", "font-size": 14 }, svg);
+    t.textContent = tr("Choisissez la distorsion puis « Calculer le diagramme ».", "Choose the distortion, then “Compute the diagram”.");
+    $("legend").innerHTML = ""; $("etot").innerHTML = ""; $("etotnote").textContent = ""; return;
+  }
+  const W = 640, H = 560, L = 96, R = 96, T = 14, B = 40, N = SCAN.values.length;
+  if (S.emin === null) [S.emin, S.emax] = autoWindow();
+  $("emin").value = S.emin; $("emax").value = S.emax;
+  const X = s => L + (W - L - R) * s / (N - 1), Y = e => T + (H - T - B) * (S.emax - e) / (S.emax - S.emin);
+  const clip = el("clipPath", { id: "wclip" }, el("defs", {}, svg));
+  el("rect", { x: L - 6, y: T, width: W - L - R + 12, height: H - T - B }, clip);
+  // axes
+  el("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "none", stroke: "#ccc" }, svg);
+  const step = (S.emax - S.emin) > 30 ? 5 : (S.emax - S.emin) > 12 ? 2 : 1;
+  for (let e = Math.ceil(S.emin / step) * step; e <= S.emax; e += step) {
+    el("line", { x1: L, x2: W - R, y1: Y(e), y2: Y(e), stroke: "#f0f0ee" }, svg);
+    const t = el("text", { x: L - 40, y: Y(e) + 4, "text-anchor": "end", "font-size": 10.5, fill: "#666" }, svg); t.textContent = e;
+  }
+  const ty = el("text", { x: 14, y: T + (H - T - B) / 2, "font-size": 12, fill: "#444", transform: `rotate(-90 14 ${T + (H - T - B) / 2})`, "text-anchor": "middle" }, svg);
+  ty.textContent = tr("énergie (eV)", "energy (eV)");
+  const nt = Math.min(N, 7);
+  for (let k = 0; k < nt; k++) {
+    const s = Math.round(k * (N - 1) / (nt - 1));
+    el("line", { x1: X(s), x2: X(s), y1: H - B, y2: H - B + 4, stroke: "#999" }, svg);
+    const t = el("text", { x: X(s), y: H - B + 16, "text-anchor": "middle", "font-size": 10.5, fill: "#555" }, svg); t.textContent = fmtV(SCAN.values[s]);
+  }
+  const tx = el("text", { x: L + (W - L - R) / 2, y: H - 6, "text-anchor": "middle", "font-size": 12, fill: "#444" }, svg);
+  const nm = SCAN.sel.map(i => M.atoms[i].s + (i + 1)).join("–");
+  tx.textContent = `${SCAN.kind === 2 ? tr("distance", "distance") : SCAN.kind === 3 ? tr("angle", "angle") : SCAN.kind === 5 ? tr("pyramidalisation", "pyramidalization") : tr("dièdre", "dihedral")} ${SCAN.kind === 5 ? nm.split("–")[0] + "(" + nm.split("–").slice(1).join(", ") + ")" : nm} (${unitOf(SCAN.kind)})`;
+  // point sélectionné
+  el("line", { x1: X(S.pt), x2: X(S.pt), y1: T, y2: H - B, stroke: "var(--sel)", "stroke-dasharray": "4 3", opacity: 0.7 }, svg);
+  // courbes
+  const occ = SCAN.values.map((v, s) => occupations(s, S.nel));
+  const g = el("g", { "clip-path": "url(#wclip)" }, svg);
+  SCAN.curves.forEach((c, i) => {
+    const col = irrColor(c.irr), on = S.cur === i;
+    for (let s = 0; s + 1 < N; s++) {
+      const o = occ[s][i] > 0.01 && occ[s + 1][i] > 0.01;
+      el("line", { x1: X(s), y1: Y(c.pts[s].e), x2: X(s + 1), y2: Y(c.pts[s + 1].e), stroke: col,
+                   "stroke-width": (o ? 2.6 : 1.4) + (on ? 1.6 : 0), "stroke-dasharray": o ? "" : "5 3", "stroke-linecap": "round" }, g);
+    }
+    c.pts.forEach((p, s) => {
+      const dotc = el("circle", { cx: X(s), cy: Y(p.e), r: on && s === S.pt ? 5.5 : 2.6, fill: on && s === S.pt ? "var(--sel)" : col,
+                                  stroke: "#fff", "stroke-width": 0.8, style: "cursor:pointer" }, g);
+      dotc.addEventListener("mouseenter", ev => showTip(ev, tipHTML(i, s, occ[s][i])));
+      dotc.addEventListener("mouseleave", hideTip);
+      dotc.addEventListener("click", () => { S.cur = i; S.pt = s; drawAll(); });
+    });
+    // zone de clic élargie le long de la courbe
+    const pl = el("polyline", { points: c.pts.map((p, s) => `${X(s)},${Y(p.e)}`).join(" "), fill: "none", stroke: "transparent", "stroke-width": 9, style: "cursor:pointer" }, g);
+    pl.addEventListener("click", ev => {
+      const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / (r.width || W);
+      S.cur = i; S.pt = Math.max(0, Math.min(N - 1, Math.round((x - L) / (W - L - R) * (N - 1)))); drawAll();
+    });
+  });
+  // étiquettes des extrémités (groupe propre de la géométrie), une par niveau
+  for (const [s, x, anchor] of [[0, L - 6, "end"], [N - 1, W - R + 6, "start"]]) {
+    const items = [];
+    SCAN.curves.forEach((c, i) => {
+      const p = c.pts[s];
+      if (p.e < S.emin || p.e > S.emax) return;
+      const lab = SCAN.fullLab(s, p) || SCAN.ownLab(s, p);
+      const old = items.find(it => it.lab === lab && Math.abs(it.e - p.e) < 1e-3);
+      if (!old) items.push({ lab, e: p.e, y: Y(p.e), col: irrColor(c.irr) });
+    });
+    items.sort((a, b) => a.y - b.y);
+    for (let k = 1; k < items.length; k++) items[k].y = Math.max(items[k].y, items[k - 1].y + 12);
+    for (const it of items) {
+      const t = el("text", { x: anchor === "end" ? x - 2 : x, y: it.y + 4, "text-anchor": anchor, "font-size": 11, fill: "#333" }, svg);
+      symSVG(t, it.lab, 11);
+    }
+  }
+  for (const s of SCAN.special) {
+    el("line", { x1: X(s), x2: X(s), y1: T, y2: H - B, stroke: "#999", "stroke-dasharray": "2 3" }, svg);
+    const gt = el("text", { x: X(s), y: T + 13, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#333" }, svg);
+    gt.innerHTML = ""; const parts = SCAN.pgs[s].match(/^([A-Z])(.*)$/);
+    const t1 = el("tspan", {}, gt); t1.textContent = parts[1];
+    const t2 = el("tspan", { dy: 3, "font-size": 9 }, gt); t2.textContent = parts[2];
+    const items = [];
+    SCAN.curves.forEach(c => {
+      const p = c.pts[s]; if (p.e < S.emin || p.e > S.emax) return;
+      const fl = SCAN.fullLab(s, p);
+      if (fl && !items.some(it => it.lab === fl && Math.abs(it.e - p.e) < 1e-3)) items.push({ lab: fl, e: p.e, y: Y(p.e) });
+    });
+    items.sort((a, b) => a.y - b.y);
+    for (let k = 1; k < items.length; k++) items[k].y = Math.max(items[k].y, items[k - 1].y + 12);
+    for (const it of items) {
+      const bg = el("rect", { x: X(s) + 5, y: it.y - 6, width: 8 + 6.5 * it.lab.length, height: 13, fill: "#fff", opacity: 0.85 }, svg);
+      const t = el("text", { x: X(s) + 7, y: it.y + 4, "font-size": 10.5, fill: "#444" }, svg);
+      const o = el("tspan", {}, t); o.textContent = "(";
+      symSVG(t, it.lab, 10.5);
+      const c2 = el("tspan", {}, t); c2.textContent = ")";
+      bg.setAttribute("width", 10 + 6.2 * (it.lab.length + 2));
+    }
+  }
+  drawLegend(); drawEtot(occ);
+}
+function tipHTML(i, s, o) {
+  const c = SCAN.curves[i], p = c.pts[s];
+  const fl = SCAN.fullLab(s, p);
+  return `<b>${symHTML(c.n + c.irr)}</b> <span class="muted">(${gHTML(SCAN.pathName)})</span>` +
+         (fl ? ` (<b>${symHTML(fl)}</b> <span class="muted">${gHTML(SCAN.pgs[s])}</span>)` : "") + ` · ${p.e.toFixed(3)} eV<br>` +
+         `${fmtV(SCAN.values[s])} ${unitOf(SCAN.kind)} · ${tr("occupation", "occupation")} ${o.toFixed(o % 1 ? 2 : 0)}${c.deg > 1 ? ` (${tr("niveau", "level")} ×${c.deg})` : ""}<br>` +
+         `${tr("dans le groupe propre", "in the own group")} ${gHTML(SCAN.own[s].lin ? (SCAN.own[s].pg.G === "D2h" ? "D∞h" : "C∞v") : SCAN.own[s].pg.G)}${tr(" :", ":")} ${symHTML(SCAN.ownLab(s, p))}`;
+}
+function drawLegend() {
+  const used = [...new Set(SCAN.curves.map(c => c.irr))];
+  $("legend").innerHTML = `${tr("Couleurs : symétrie dans le groupe du chemin", "Colours: symmetry in the path group")} ${gHTML(SCAN.pathName)}` +
+    (SCAN.pgs[SCAN.gi] && SCAN.pgs[SCAN.gi] !== SCAN.pgPath.G ? ` (${tr("sous-groupe de", "subgroup of")} ${gHTML(SCAN.pgs[SCAN.gi])})` : "") + tr(" : ", ": ") +
+    used.map(ir => `<span style="color:${irrColor(ir)};font-weight:600">● ${symHTML(ir)}</span>`).join(" &nbsp;") +
+    ` &nbsp;·&nbsp; ${tr("trait plein : occupée ; tirets : vacante", "solid: occupied; dashed: empty")}`;
+}
+function drawEtot(occ) {
+  const svg = $("etot"); svg.innerHTML = "";
+  const N = SCAN.values.length, W = 640, H = 170, L = 96, R = 96, T = 12, B = 30;
+  const homoMode = $("etmode").value === "homo";
+  const Et = occ.map((o, s) => homoMode ? Math.max(...SCAN.curves.map((c, i) => o[i] > 0.01 ? c.pts[s].e : -1e9))
+                                        : SCAN.curves.reduce((a, c, i) => a + o[i] * c.pts[s].e, 0));
+  const lo = Math.min(...Et), hi = Math.max(...Et), sp = (hi - lo) || 1;
+  const X = s => L + (W - L - R) * s / (N - 1), Y = e => T + (H - T - B) * (1 - (e - lo) / sp);
+  el("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "none", stroke: "#ccc" }, svg);
+  el("polyline", { points: Et.map((e, s) => `${X(s)},${Y(e)}`).join(" "), fill: "none", stroke: "#191919", "stroke-width": 2 }, svg);
+  const smin = Et.indexOf(lo);
+  el("circle", { cx: X(smin), cy: Y(lo), r: 4.5, fill: "var(--sel)" }, svg);
+  el("line", { x1: X(S.pt), x2: X(S.pt), y1: T, y2: H - B, stroke: "var(--sel)", "stroke-dasharray": "4 3", opacity: 0.7 }, svg);
+  for (const [e, lab] of [[lo, "0"], [hi, "+" + sp.toFixed(2)]]) {
+    const t = el("text", { x: L - 6, y: Y(e) + 4, "text-anchor": "end", "font-size": 10.5, fill: "#666" }, svg); t.textContent = lab;
+  }
+  const t = el("text", { x: 14, y: T + (H - T - B) / 2, "font-size": 11, fill: "#444", transform: `rotate(-90 14 ${T + (H - T - B) / 2})`, "text-anchor": "middle" }, svg);
+  t.textContent = homoMode ? tr("E(HO) (eV)", "E(HOMO) (eV)") : "ΣE (eV)";
+  for (const s of [0, N - 1]) { const q = el("text", { x: X(s), y: H - B + 15, "text-anchor": "middle", "font-size": 10.5, fill: "#555" }, svg); q.textContent = fmtV(SCAN.values[s]); }
+  if (homoMode) {
+    $("etotnote").innerHTML = tr(`Énergie de la plus haute OM occupée (${S.nel} électrons), relative à son minimum : minimum à <b>${fmtV(SCAN.values[smin])} ${unitOf(SCAN.kind)}</b>. ` +
+      "Règle de Walsh : la molécule prend la géométrie qui stabilise le plus sa HO.",
+      `Energy of the highest occupied MO (${S.nel} electrons), relative to its minimum: minimum at <b>${fmtV(SCAN.values[smin])} ${unitOf(SCAN.kind)}</b>. ` +
+      "Walsh's rule: the molecule adopts the geometry that most stabilizes its HOMO.");
+    return;
+  }
+  $("etotnote").innerHTML = tr(`Somme des énergies des OM occupées (${S.nel} électrons), relative à son minimum : minimum à <b>${fmtV(SCAN.values[smin])} ${unitOf(SCAN.kind)}</b>` +
+      `${smin === 0 || smin === N - 1 ? " (au bord du chemin : la géométrie préférée est peut-être au-delà)" : ""}. Changez le nombre d'électrons pour comparer.`,
+    `Sum of the occupied MO energies (${S.nel} electrons), relative to its minimum: minimum at <b>${fmtV(SCAN.values[smin])} ${unitOf(SCAN.kind)}</b>` +
+      `${smin === 0 || smin === N - 1 ? " (at the edge of the path: the preferred geometry may lie beyond)" : ""}. Change the number of electrons to compare.`);
+}
+
+// ------------------------------------------------------------------ orbitale au point choisi
+const LOBES = (() => { const R2 = Math.SQRT1_2; return {
+  dxy: [[[R2, R2, 0], 1], [[-R2, -R2, 0], 1], [[R2, -R2, 0], -1], [[-R2, R2, 0], -1]],
+  dx2y2: [[[1, 0, 0], 1], [[-1, 0, 0], 1], [[0, 1, 0], -1], [[0, -1, 0], -1]],
+  dxz: [[[R2, 0, R2], 1], [[-R2, 0, -R2], 1], [[R2, 0, -R2], -1], [[-R2, 0, R2], -1]],
+  dyz: [[[0, R2, R2], 1], [[0, -R2, -R2], 1], [[0, R2, -R2], -1], [[0, -R2, R2], -1]],
+  dz2: [[[0, 0, 1], 1], [[0, 0, -1], 1], [[0.5, 0, 0], -1], [[-0.5, 0, 0], -1], [[0, 0.5, 0], -1], [[0, -0.5, 0], -1]] }; })();
+function drawOrbital() {
+  const svg = $("movw"), W = 600, H = 300;
+  $("ptr").max = SCAN ? SCAN.values.length - 1 : 0; $("ptr").value = S.pt;
+  if (!SCAN || S.cur === null) {
+    svg.innerHTML = "";
+    if (SCAN) drawStructure(svg, SCAN.geoms[S.pt], W, H, { fit: frameOf(SCAN.geoms, W, H, 2.4) });
+    return;
+  }
+  const c = SCAN.curves[S.cur], st = c.pts[S.pt], atoms = SCAN.geoms[S.pt], aos = SCAN.aos;
+  const occ = occupations(S.pt, S.nel)[S.cur];
+  const lin = SCAN.own[S.pt].lin, gown = lin ? (SCAN.own[S.pt].pg.G === "D2h" ? "D∞h" : "C∞v") : SCAN.own[S.pt].pg.G;
+  // composition approchée (|c|² par atome et par type d'orbitale)
+  const acc = new Map(); let tot = 0;
+  aos.forEach((o, m) => { const w = st.c[m] * st.c[m]; tot += w; const k = atoms[o.atom - 1].s + o.atom + " " + o.name[0]; acc.set(k, (acc.get(k) || 0) + w); });
+  const comp = [...acc].filter(([, w]) => w / tot > 0.04).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, w]) => `${k} ${(100 * w / tot).toFixed(0)} %`).join(" · ");
+  const fl = SCAN.fullLab(S.pt, st);
+  $("moinfo").innerHTML = `<b style="color:${irrColor(c.irr)}">${symHTML(c.n + c.irr)}</b> (${gHTML(SCAN.pathName)})` +
+    (fl ? ` (<b>${symHTML(fl)}</b> ${gHTML(SCAN.pgs[S.pt])})` : "") + " · " +
+    `${tr("groupe propre", "own group")} ${gHTML(gown)}${tr(" :", ":")} <b>${symHTML(SCAN.ownLab(S.pt, st))}</b> · ${st.e.toFixed(3)} eV · ` +
+    `${tr("occupation", "occupation")} ${occ.toFixed(occ % 1 ? 2 : 0)} · ${fmtV(SCAN.values[S.pt])} ${unitOf(SCAN.kind)}` +
+    `<br><span class="muted">${tr("poids |c|² approchés :", "approximate |c|² weights:")} ${comp}</span>`;
+  const fit = frameOf(SCAN.geoms, W, H, 2.6);
+  drawStructure(svg, atoms, W, H, { fit, small: true });
+  const per = atoms.map(() => ({ s: 0, p: [0, 0, 0], d: {} }));
+  aos.forEach((o, m) => {
+    const A = per[o.atom - 1], v = st.c[m];
+    if (o.name === "s") A.s = v; else if (o.name === "px") A.p[0] = v; else if (o.name === "py") A.p[1] = v; else if (o.name === "pz") A.p[2] = v;
+    else if (LOBES[o.name]) A.d[o.name] = v;
+  });
+  const cmax = Math.max(...st.c.map(Math.abs)) || 1, sc = fit([0, 0, 0])[2], L0 = 0.62 * sc;
+  const lobe = (g, C, dir, val) => {
+    const len = Math.abs(val) / cmax * L0; if (len < 1.2) return;
+    const dx = dot(ROT[0], dir), dy = -dot(ROT[1], dir), dz = dot(ROT[2], dir), pl = Math.hypot(dx, dy);
+    const st2 = val > 0 ? { fill: "var(--pos)", "fill-opacity": 0.82, stroke: "var(--pos)", "stroke-width": 1 }
+                        : { fill: "#fff", "fill-opacity": 0.88, stroke: "var(--neg)", "stroke-width": 1.8 };
+    if (pl < 0.25) { if (dz > 0) el("circle", { cx: C[0], cy: C[1], r: len * 0.45, ...st2 }, g); return; }
+    const Lp = len * pl, w = len * 0.38, ang = Math.atan2(dy, dx) * DEG;
+    el("path", { d: `M0,0 C${Lp * 0.25},${-w} ${Lp},${-w} ${Lp},0 C${Lp},${w} ${Lp * 0.25},${w} 0,0 Z`,
+                 transform: `translate(${C[0].toFixed(1)},${C[1].toFixed(1)}) rotate(${ang.toFixed(1)})`, ...st2 }, g);
+  };
+  const order = atoms.map((a, i) => i).sort((a, b) => project(atoms[a].r)[2] - project(atoms[b].r)[2]);
+  const g = el("g", {}, svg);
+  for (const i of order) {
+    const C = fit(project(atoms[i].r)), A = per[i], ga = el("g", {}, g);
+    const ls = Math.abs(A.s) / cmax * L0 * 0.75;
+    if (ls > 1.2) el("circle", { cx: C[0], cy: C[1], r: ls, ...(A.s > 0 ? { fill: "var(--pos)", "fill-opacity": 0.75, stroke: "var(--pos)" }
+                                                                  : { fill: "#fff", "fill-opacity": 0.85, stroke: "var(--neg)", "stroke-width": 1.8 }) }, ga);
+    const pn = norm(A.p);
+    if (pn > 1e-9) {
+      const u = unit(A.p);
+      [[u, pn], [mul(u, -1), -pn]].sort((a, b) => dot(ROT[2], a[0]) - dot(ROT[2], b[0])).forEach(([v, val]) => lobe(ga, C, v, val));
+    }
+    const dl = [];
+    for (const [name, val] of Object.entries(A.d)) for (const [dir, sg] of LOBES[name]) dl.push([unit(dir), sg * val * norm(dir) * 0.8]);
+    dl.sort((a, b) => dot(ROT[2], a[0]) - dot(ROT[2], b[0])).forEach(([v, val]) => lobe(ga, C, v, val));
+    el("circle", { cx: C[0], cy: C[1], r: 2.3, fill: "#191919" }, ga);
+    const t = el("text", { x: C[0] + 4, y: C[1] - 4, "font-size": 10, fill: "#555" }, ga); t.textContent = atoms[i].s + (i + 1);
+  }
+}
+
+// ------------------------------------------------------------------ interface
+const tip = $("tip");
+function showTip(ev, html) { tip.innerHTML = html; tip.style.display = "block"; tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 10) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+function drawAll() { drawGroups(); drawWalsh(); drawOrbital(); }
+function loadExample(key) {
+  const ex = EXAMPLES.find(e => e.key === key) || EXAMPLES[0];
+  CUSTOM = null;
+  if (ex.custom) {
+    const tilt = () => CUSTOM.tilt !== false;
+    M.atoms = dimerGeom(ex.v0, true);
+    CUSTOM = { sel: ex.coord.map(i => i - 1), gen: v => dimerGeom(v, tilt()) };
+    ex.xyz = M.atoms.map(a => `${a.s} ${a.r.map(x => x.toFixed(4)).join(" ")}`).join("\n");
+  }
+  M.atoms = parseXYZ(ex.xyz); $("charge").value = ex.charge;
+  SEL = ex.coord.map(i => i - 1); MODE4 = ex.mode4 || "auto"; setRefN();
+  $("v0").value = ex.v0; $("v1").value = ex.v1; $("npts").value = ex.npts || 19; $("prev").value = 0;
+  $("xyz").value = `${M.atoms.length}\n${ex.en}\n` + M.atoms.map(a => `${a.s} ${a.r.map(x => x.toFixed(4)).join(" ")}`).join("\n");
+  ROT = TILT.map(r => r.slice());
+  SCAN = null; S.cur = null; setMsg("");
+  const fl = ex.frag || [];
+  $("fraglink").innerHTML = fl.length ? tr("Méthode des fragments : ", "Fragment method: ") +
+    Array.from({ length: fl.length / 2 }, (_, k) => `<a href="/calcul?module=fragments&amp;ex=${fl[2 * k]}" target="_blank" rel="noopener">${fl[2 * k + 1]}</a>`).join(" · ") +
+    (ex.key === "h3" ? tr(" (le triangle H₃ équilatéral, D3h, comme fragment)", " (the equilateral H₃ triangle, D3h, as a fragment)") : "") : "";
+  drawMol(); drawCoord(); drawAll();
+}
+function buildUI() {
+  const cur = $("ex").value;
+  $("ex").innerHTML = `<option value="">${tr("Exemples…", "Examples…")}</option>` + EXAMPLES.map(e => `<option value="${e.key}">${esc(tr(e.fr, e.en))}</option>`).join("");
+  $("ex").value = cur;
+}
+$("ex").onchange = () => { if ($("ex").value) loadExample($("ex").value); };
+$("clearsel").onclick = () => { CUSTOM = null; SEL = []; MODE4 = "auto"; REFN = null; $("prev").value = 0; suggestRange(); drawMol(); drawCoord(); };
+for (const id of ["v0", "v1", "npts"]) $(id).addEventListener("input", () => { drawCoord(); drawMol(); });
+$("prev").addEventListener("input", () => { drawCoord(); drawMol(); });
+$("run").onclick = run;
+$("loadxyz").onclick = () => {
+  try { M.atoms = parseXYZ($("xyz").value); CUSTOM = null; SEL = []; MODE4 = "auto"; REFN = null; SCAN = null; S.cur = null; $("ex").value = ""; ROT = TILT.map(r => r.slice());
+        suggestRange(); setMsg(""); drawMol(); drawCoord(); drawAll(); }
+  catch (e) { setMsg(esc(e.message), "warn err"); }
+};
+$("file").onchange = async () => { const f = $("file").files[0]; if (!f) return; $("xyz").value = await f.text(); $("loadxyz").click(); };
+document.querySelectorAll("#views button").forEach(b => b.onclick = () => { ROT = VIEW0[b.dataset.v].map(r => r.slice()); drawMol(); drawAll(); });
+$("mol").addEventListener("dblclick", () => { ROT = TILT.map(r => r.slice()); drawMol(); drawAll(); });
+makeRotatable($("mol"), () => { drawMol(); drawGroups(); drawOrbital(); });
+makeRotatable($("movw"), () => { drawMol(); drawGroups(); drawOrbital(); });
+$("nel").addEventListener("change", () => { const v = Math.round(+$("nel").value); if (SCAN && v >= 0) { S.nel = v; drawAll(); } });
+$("emin").addEventListener("change", () => { S.emin = +$("emin").value; drawWalsh(); });
+$("emax").addEventListener("change", () => { S.emax = +$("emax").value; drawWalsh(); });
+$("etmode").onchange = () => { if (SCAN) drawWalsh(); };
+$("eauto").onclick = () => { if (SCAN) { S.emin = S.emax = null; drawWalsh(); } };
+const stepPt = d => { if (!SCAN) return; S.pt = Math.max(0, Math.min(SCAN.values.length - 1, S.pt + d)); drawWalsh(); drawOrbital(); };
+$("pm").onclick = () => stepPt(-1); $("pp").onclick = () => stepPt(1);
+$("ptr").addEventListener("input", () => { if (SCAN) { S.pt = +$("ptr").value; drawWalsh(); drawOrbital(); } });
+$("play").onclick = () => {
+  if (S.play) { clearInterval(S.play); S.play = null; return; }
+  if (!SCAN) return;
+  if (S.pt >= SCAN.values.length - 1) S.pt = 0;
+  S.play = setInterval(() => { if (S.pt >= SCAN.values.length - 1) { clearInterval(S.play); S.play = null; return; } stepPt(1); }, 260);
+};
+document.addEventListener("keydown", ev => {
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(ev.target.tagName)) return;
+  if (ev.key === "ArrowLeft") stepPt(-1); else if (ev.key === "ArrowRight") stepPt(1);
+});
+$("svgdl").onclick = () => {
+  const s = new XMLSerializer().serializeToString($("walsh")).replace(/var\(--sel\)/g, "#e07b00");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })); a.download = "walsh.svg"; a.click();
+};
+function applyLang() {
+  I18N.apply(LANG);
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.v === LANG));
+  document.title = tr("YARGLA-eHT : diagramme de Walsh", "YARGLA-eHT: Walsh diagram");
+  // <option> et title : texte français d'origine gardé dans data-fr, anglais (ou traduction) dans data-en
+  document.querySelectorAll("[data-en]").forEach(o => { if (o.dataset.fr === undefined) o.dataset.fr = o.textContent; o.textContent = tr(o.dataset.fr, o.dataset.en); });
+  document.querySelectorAll("[data-en-title]").forEach(o => { if (o.dataset.frTitle === undefined) o.dataset.frTitle = o.title; o.title = tr(o.dataset.frTitle, o.dataset.enTitle); });
+  buildUI(); drawCoord(); drawAll();
+}
+document.querySelectorAll("#lang button").forEach(b => b.onclick = () => { LANG = b.dataset.v; applyLang(); });
+
+const Q = new URLSearchParams(location.search);
+buildUI();
+loadExample(EXAMPLES.some(e => e.key === Q.get("ex")) ? Q.get("ex") : "h2o");
+$("ex").value = EXAMPLES.some(e => e.key === Q.get("ex")) ? Q.get("ex") : "h2o";
+applyLang();
+</script>
+</body>
+</html>

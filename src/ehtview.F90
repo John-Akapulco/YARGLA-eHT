@@ -8,7 +8,10 @@
 !> autonome foo_view.html (aucun serveur, aucune bibliothèque : double-cliquer).
 !>
 !> Options :
-!>   -sigma S        largeur des gaussiennes (eV)                     [0.15]
+!>   -smear M        DOS, PDOS, COOP : tetra (méthode des tétraèdres, bords de bande exacts ; défaut pour
+!>                   une chaîne, une couche ou un cristal) ou gauss (bâtons de bind élargis par des gaussiennes)
+!>   -sigma S        gauss : largeur des gaussiennes (eV) [0.15] ; tetra : lissage gaussien après intégration
+!>                   (eV) [chaîne 0.02, sinon 0.1], 0 = courbe brute
 !>   -de D           pas en énergie de la grille (eV)                  [0.02]
 !>   -k LAB k1 k2 k3 ajoute un point k (coordonnées réduites) pour les orbitales
 !>   -nospecial      n'utilise pas les points spéciaux du chemin pour les orbitales
@@ -16,6 +19,7 @@
 !>   -noorb          pas de calcul d'orbitales à k
 !>   -nofat          pas de fat bands
 !>   -fatorb         fat bands par orbitale (C-px, C-py, C-pz...) au lieu de par couche (C-s, C-p)
+!>   -nofrag         pas d'analyse par fragments (même si l'entrée a une section FMO/FCO)
 !>   -lobster F      ajoute un COHPCAR.lobster (−COHP) pour comparaison
 !>   -lobcoop F      ajoute un COOPCAR.lobster
 !>   -lobcobi F      ajoute un COBICAR.lobster (COBI, intégrale = ICOBI, indice de liaison)
@@ -26,6 +30,8 @@ program ehtview
   use m_util
   use m_bindout
   use m_kruns
+  use m_frag
+  use m_tetra
   use m_lobster
   use m_json
   implicit none
@@ -37,8 +43,13 @@ program ehtview
   character(len=LL) :: bindfile = '', base, outhtml = '', templ = '', bindexe = '', arg
   character(len=LL) :: lobfile = '', lobcoopfile = '', lobcobifile = '', fkorb, ffat
   real(dp) :: sigma = 0.15_dp, de = 0.02_dp
+  logical :: sigma_set = .false., de_set = .false.
   logical :: do_orb = .true., do_fat = .true., use_special = .true., use_mid = .true., changed
-  logical :: fat_by_orb = .false.
+  logical :: fat_by_orb = .false., do_frag = .true.
+  type(frag_set) :: fs
+  character(len=LL) :: ffrag, ffco, flev
+  character(len=8) :: smear = 'tetra'
+  logical :: lev_changed
   integer :: nuser = 0
   character(len=16) :: ulab(64)
   real(dp) :: uk(3, 64)
@@ -181,12 +192,68 @@ program ehtview
     end if
   end if
 
+  ! ------------------------------------------------------- fragments (FMO / FCO)
+  call read_fragment_input(bindfile, r, fs)
+  if (fs%nfrag > 0 .and. do_frag) then
+    ! orbitales des fragments isolés, avec leurs coefficients (un seul point k : Γ)
+    ffrag = trim(base)//'.frag.bind'
+    call write_k_input(bindfile, ffrag, reshape([0.0_dp, 0.0_dp, 0.0_dp], [3, 1]), 1, 'frag', changed)
+    if (changed) call run_bind(bindexe, ffrag)
+    call read_fmo_block(trim(ffrag)//'.out', r, fs)
+    ! occupations des orbitales de fragments dans le système (moyenne sur la zone de Brillouin)
+    call read_fragment_occupations(trim(bindfile)//'.out', fs)
+    if (r%dim == 0) then
+      call read_fmo_file(trim(ffrag)//'.FMO', r%norb, fs)
+      call read_mo_levels(trim(ffrag)//'.out', r%norb, fs)
+    else
+      ! orbitales cristallines de fragments aux points k de la galerie (Γ seul sinon)
+      if (nko == 0) then
+        nko = 1
+        klab(1) = 'G'
+        kko(:, 1) = 0
+      end if
+      ffco = trim(base)//'.fco.bind'
+      call write_k_input(bindfile, ffco, kko, nko, 'fco', changed)
+      if (changed) call run_bind(bindexe, ffco)
+      call read_fco_output(trim(ffco)//'.out', r%norb, fs, nko, klab, kko)
+    end if
+    ! nom des DOS projetées sur une orbitale de fragment : « F2.5 » (fragment 2, orbitale 5)
+    do i = 1, r%npdos
+      if (r%pdos(i)%label /= 'FMO' .or. .not. allocated(r%pdos(i)%orbs)) cycle
+      if (size(r%pdos(i)%orbs) /= 1) cycle
+      j = r%pdos(i)%orbs(1)
+      if (j < 1 .or. j > fs%nfmo) cycle
+      r%pdos(i)%label = 'F'//itoa(fs%fmo_frag(j))//'.'//itoa(fs%fmo_loc(j))
+    end do
+    write(*, '(a)') '  fragments : '//itoa(fs%nfrag)//' ('//itoa(fs%nfmo)//' orbitales de fragments)'
+    if (fs%nk > 0) write(*, '(a)') '  orbitales cristallines de fragments (FCO) à '//itoa(fs%nk)//' points k'
+  end if
+
   ! ------------------------------------------------------------- LOBSTER
   if (len_trim(lobfile) > 0) call read_lobster(lobfile, lob)
   if (len_trim(lobcoopfile) > 0) call read_lobster(lobcoopfile, lobc)
   if (len_trim(lobcobifile) > 0) call read_lobster(lobcobifile, lobb)
 
+  ! ------------------------------------------------- méthode des tétraèdres
+  if (smear == 'tetra' .and. r%dim > 0) then
+    call tetra_setup(trim(bindfile)//'.out', r)
+    if (.not. tetra_ok .and. index(tetra_info, 'Print levels') > 0) then
+      ! entrée sans « Print levels » : un calcul bind de plus, mêmes points k, qui imprime les niveaux
+      flev = trim(base)//'.lev.bind'
+      call write_levels_input(bindfile, flev, lev_changed)
+      if (lev_changed) call run_bind(bindexe, flev)
+      call tetra_setup(trim(flev)//'.out', r)
+    end if
+    write(*, '(a)') '  DOS, COOP : '//trim(tetra_info)
+  end if
+
   ! ------------------------------------------------- grille et élargissement
+  ! Chaîne, couche : σ par défaut petit, pour que les pics de bord de bande (van Hove) restent au bord de la bande
+  ! (la grille de k de poscar2bind.py est dense en 1D et 2D) ; pas de la grille en énergie ≤ σ/4.
+  ! σ : largeur des gaussiennes (méthode gauss, comme bind / YAeHMOP d'origine : 0.15 eV par défaut) ou du léger
+  ! lissage appliqué après l'intégration par tétraèdres (chaîne 0.02 eV, sinon 0.1 eV ; 0 = courbe brute)
+  if (.not. sigma_set .and. tetra_ok) sigma = merge(0.02_dp, 0.1_dp, r%dim == 1)
+  if (.not. de_set .and. sigma > 0) de = min(de, max(sigma/4, 0.005_dp))
   emin = minval(r%tdos%e(1:r%tdos%n)) - 4*sigma
   emax = maxval(r%tdos%e(1:r%tdos%n)) + 4*sigma
   ng = int((emax - emin)/de) + 1
@@ -217,8 +284,10 @@ contains
       select case (trim(arg))
       case ('-sigma')
         i = i + 1; call get_command_argument(i, a2); read(a2, *) sigma
+        sigma_set = .true.
       case ('-de')
         i = i + 1; call get_command_argument(i, a2); read(a2, *) de
+        de_set = .true.
       case ('-k')
         nuser = nuser + 1
         if (nuser > size(ulab)) call fatal('trop de points -k')
@@ -231,6 +300,10 @@ contains
       case ('-noorb'); do_orb = .false.
       case ('-nofat'); do_fat = .false.
       case ('-fatorb'); fat_by_orb = .true.
+      case ('-nofrag'); do_frag = .false.
+      case ('-smear')
+        i = i + 1; call get_command_argument(i, a2); smear = a2
+        if (smear /= 'tetra' .and. smear /= 'gauss') call fatal('-smear : tetra ou gauss')
       case ('-lobster'); i = i + 1; call get_command_argument(i, lobfile)
       case ('-lobcoop'); i = i + 1; call get_command_argument(i, lobcoopfile)
       case ('-lobcobi'); i = i + 1; call get_command_argument(i, lobcobifile)
@@ -338,6 +411,38 @@ contains
     end do
   end function broaden
 
+  !> Courbe sur la grille : méthode des tétraèdres si elle est prête, sinon gaussiennes.
+  function curve(c, factor) result(y)
+    type(stick_curve), intent(in) :: c
+    real(dp), intent(in) :: factor
+    real(dp) :: y(ng)
+    if (tetra_ok) then
+      y = tetra_curve(c, factor, grid, de)
+      if (sigma > 0) y = smooth(y)
+    else
+      y = broaden(c, factor)
+    end if
+  end function curve
+
+  !> Convolution par une gaussienne normalisée de largeur sigma (lissage d'une courbe par tétraèdres ;
+  !> l'aire est conservée, les pics se déplacent de moins de sigma).
+  function smooth(y0) result(y)
+    real(dp), intent(in) :: y0(:)
+    real(dp) :: y(size(y0)), w(-int(5*sigma/de) - 1:int(5*sigma/de) + 1)
+    integer :: i, j, h
+    h = ubound(w, 1)
+    do j = -h, h
+      w(j) = exp(-0.5_dp*(j*de/sigma)**2)
+    end do
+    w = w/sum(w)
+    y = 0
+    do i = 1, size(y0)
+      do j = max(-h, 1 - i), min(h, size(y0) - i)
+        y(i) = y(i) + w(j)*y0(i + j)
+      end do
+    end do
+  end function smooth
+
   !> Intégrale des bâtons jusqu'à E_F (contrôle des normalisations).
   real(dp) function integral_to_ef(c, factor)
     type(stick_curve), intent(in) :: c
@@ -356,6 +461,8 @@ contains
     call jkey(u, 'electrons'); call jnum(u, r%electrons)
     call jkey(u, 'dim'); write(u, '(a)', advance='no') itoa(r%dim)
     call jkey(u, 'sigma'); call jnum(u, sigma)
+    call jkey(u, 'smear'); call jstr(u, trim(merge('tetra', 'gauss', tetra_ok)))
+    call jkey(u, 'smear_info'); call jstr(u, tetra_info)
     call jkey(u, 'lattice'); call jmat(u, r%lat, 6)
     write(u, '(a)') ''
     call jkey(u, 'atoms'); write(u, '(a)', advance='no') '['
@@ -384,14 +491,14 @@ contains
     call jkey(u, 'dos'); write(u, '(a)', advance='no') '{'
     call jkey(u, 'E', .true.); call jarr(u, grid, 5)
     write(u, '(a)') ''
-    call jkey(u, 'total'); call jarr(u, broaden(r%tdos, 2.0_dp))
+    call jkey(u, 'total'); call jarr(u, curve(r%tdos, 2.0_dp))
     call jkey(u, 'total_int_EF'); call jnum(u, integral_to_ef(r%tdos, 2.0_dp))
     write(u, '(a)') ''
     call jkey(u, 'proj'); write(u, '(a)', advance='no') '['
     do i = 1, r%npdos
       if (i > 1) write(u, '(a)') ','
       write(u, '(a)', advance='no') '{"label":"'//trim(r%pdos(i)%label)//'","y":'
-      call jarr(u, broaden(r%pdos(i), 2.0_dp))
+      call jarr(u, curve(r%pdos(i), 2.0_dp))
       write(u, '(a)', advance='no') ',"int_EF":'//rtoa(integral_to_ef(r%pdos(i), 2.0_dp), 5)//'}'
     end do
     write(u, '(a)') ']}'
@@ -403,7 +510,7 @@ contains
       write(u, '(a)', advance='no') '{"label":"'//trim(r%coop(i)%label)//'","kind":"'//trim(r%coop(i)%kind)// &
         '","d":'//rtoa(r%coop(i)%dist, 5)//',"nbonds":'//itoa(r%coop(i)%nbonds)// &
         ',"avg":'//rtoa(r%coop(i)%avg, 6)//',"int_EF":'//rtoa(integral_to_ef(r%coop(i), 1.0_dp), 6)//',"y":'
-      call jarr(u, broaden(r%coop(i), 1.0_dp))
+      call jarr(u, curve(r%coop(i), 1.0_dp))
       write(u, '(a)', advance='no') '}'
     end do
     write(u, '(a)') ']'
@@ -470,12 +577,95 @@ contains
     end if
     write(u, '(a)') ']'
 
+    ! --- fragments
+    call jkey(u, 'frag')
+    if (fs%nfrag > 0 .and. do_frag) then
+      call write_frag(u)
+    else
+      write(u, '(a)', advance='no') 'null'
+    end if
+    write(u, '(a)') ''
+
     ! --- LOBSTER
     call jkey(u, 'lobster'); call write_lob(u, lob, len_trim(lobfile) > 0, 'COHP')
     call jkey(u, 'lobster_coop'); call write_lob(u, lobc, len_trim(lobcoopfile) > 0, 'COOP')
     call jkey(u, 'lobster_cobi'); call write_lob(u, lobb, len_trim(lobcobifile) > 0, 'COBI')
     write(u, '(a)') '};'
   end subroutine write_data_json
+
+  !> Données de l'analyse par fragments (indices à partir de 0 dans la page).
+  subroutine write_frag(u)
+    integer, intent(in) :: u
+    integer :: f, g, i, ik
+    write(u, '(a)', advance='no') '{"keyword":"'//trim(fs%keyword)//'","fragments":['
+    do f = 1, fs%nfrag
+      if (f > 1) write(u, '(a)', advance='no') ','
+      write(u, '(a)', advance='no') '{"formula":'
+      call jstr(u, fs%formula(f))
+      write(u, '(a)', advance='no') ',"finite":'//trim(merge('true ', 'false', fs%finite(f)))// &
+        ',"electrons":'//rtoa(fs%elec(f), 4)//',"charge":'//rtoa(fs%charge(f), 4)// &
+        ',"norb":'//itoa(fs%norb(f))//',"first":'//itoa(fs%first(f) - 1)//',"atoms":['
+      g = 0
+      do i = 1, r%nat
+        if (fs%atom_frag(i) /= f) cycle
+        if (g > 0) write(u, '(a)', advance='no') ','
+        write(u, '(a)', advance='no') itoa(i - 1)
+        g = g + 1
+      end do
+      write(u, '(a)', advance='no') ']}'
+    end do
+    write(u, '(a)') ']'
+    write(u, '(a)', advance='no') ',"has_occ":'//trim(merge('true ', 'false', fs%has_occ))//',"fmo":['
+    do g = 1, fs%nfmo
+      if (g > 1) write(u, '(a)', advance='no') ','
+      write(u, '(a)', advance='no') '{"f":'//itoa(fs%fmo_frag(g) - 1)//',"n":'//itoa(fs%fmo_loc(g))// &
+        ',"e":'//rtoa(fs%e_iso(g), 5)//',"occ0":'//rtoa(fs%occ_iso(g), 4)//',"occ":'//rtoa(fs%occ(g), 4)//',"comp":'
+      call jstr(u, fs%comp(g))
+      if (fs%has_coef) then          ! coefficients sur les orbitales atomiques du fragment (étiquettes de symétrie)
+        write(u, '(a)', advance='no') ',"c":'
+        call jarr(u, fs%cfo(g, 1:fs%norb(fs%fmo_frag(g))), 4)
+      end if
+      write(u, '(a)', advance='no') '}'
+    end do
+    write(u, '(a)') ']'
+    ! DOS projetées sur une orbitale de fragment : indice de la projection -> orbitale de fragment
+    write(u, '(a)', advance='no') ',"pdos":['
+    g = 0
+    do i = 1, r%npdos
+      if (r%pdos(i)%label(1:1) /= 'F' .or. index(r%pdos(i)%label, '.') == 0) cycle
+      if (g > 0) write(u, '(a)', advance='no') ','
+      write(u, '(a)', advance='no') '['//itoa(i - 1)//','//itoa(r%pdos(i)%orbs(1) - 1)//']'
+      g = g + 1
+    end do
+    write(u, '(a)', advance='no') ']'
+    write(u, '(a)', advance='no') ',"mol":'
+    if (fs%has_mol) then
+      write(u, '(a)', advance='no') '{"E":'
+      call jarr(u, fs%mo_e, 5)
+      write(u, '(a)', advance='no') ',"occ":'
+      call jarr(u, fs%mo_occ, 4)
+      write(u, '(a)', advance='no') ',"q":'
+      call jmat(u, transpose(fs%q), 4)
+      write(u, '(a)', advance='no') '}'
+    else
+      write(u, '(a)', advance='no') 'null'
+    end if
+    write(u, '(a)') ''
+    write(u, '(a)', advance='no') ',"fco":['
+    do ik = 1, fs%nk
+      if (ik > 1) write(u, '(a)') ','
+      write(u, '(a)', advance='no') '{"label":"'//trim(fs%fk(ik)%label)//'","k":'
+      call jarr(u, fs%fk(ik)%k, 6)
+      write(u, '(a)', advance='no') ',"fe":'
+      call jarr(u, fs%fk(ik)%fe, 5)
+      write(u, '(a)', advance='no') ',"E":'
+      call jarr(u, fs%fk(ik)%e, 5)
+      write(u, '(a)', advance='no') ',"q":'
+      call jmat(u, transpose(fs%fk(ik)%q), 4)
+      write(u, '(a)', advance='no') '}'
+    end do
+    write(u, '(a)', advance='no') ']}'
+  end subroutine write_frag
 
   subroutine write_lob(u, d, present_, kind)
     integer, intent(in) :: u

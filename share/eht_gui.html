@@ -3,10 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>/* langue avant le premier affichage */ try { var l = localStorage.getItem("eht-lang"); } catch (e) {}
-if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
-document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
-<title>eht-gui : préparer et lancer un calcul de Hückel étendu</title>
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : préparer et lancer un calcul de Hückel étendu</title>
 <!--
   Page servie par scripts/eht-gui (serveur local, 127.0.0.1 seulement).
   Le formulaire est traduit en options de poscar2bind.py et d'ehtview par le serveur,
@@ -24,9 +32,12 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
   header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 12px 22px; }
   h1 { font-size: 18px; margin: 0; font-weight: 600; }
   header p { margin: 2px 0 0; color: var(--text2); font-size: 13px; }
+  header a.home { font-size: 12.5px; color: var(--accent); text-decoration: none; }
+  header a.home:hover { text-decoration: underline; }
   main { display: grid; grid-template-columns: minmax(360px, 460px) 1fr; gap: 18px; padding: 18px 22px;
          align-items: start; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section.bottom { padding: 0 22px 22px; }
   .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px;
           margin-bottom: 14px; }
   h2 { font-size: 14px; font-weight: 600; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
@@ -96,7 +107,9 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
   tr.bondrow:hover td { background: #f0f5fc; }
   tr.bondrow.on td { background: #fff1d6; }
   /* liste des calculs */
-  .runs { max-height: 460px; overflow: auto; }
+  .runs { margin-top: 6px; }
+  .runs .rsum { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 12.5px; }
+  .runs .files a { margin-right: 8px; }
   .runs details.grp { margin: 4px 0 8px; }
   .runs details.grp > summary { font-weight: 600; color: var(--text); padding: 3px 0; }
   .runs details.grp > summary .muted { font-weight: 400; }
@@ -113,15 +126,22 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
   #lang button:hover { opacity: .8; background: none; }
   #lang button.on { opacity: 1; border-color: #b5b5b5; }
   #lang svg { display: block; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
+  /* module « orbitales de fragments » : molécules seules, notions périodiques masquées */
+  body.mod-mol .per { display: none !important; }
+  body:not(.mod-mol) .molonly { display: none !important; }
 </style>
 </head>
 <body>
 <header>
   <div class="lang" id="lang"></div>
-  <h1><span data-l="fr">eht-gui : préparer et lancer un calcul de Hückel étendu</span><span data-l="en">eht-gui: set up and run an extended Hückel calculation</span></h1>
+  <a href="/" class="home"><span data-l="fr">← Accueil</span><span data-l="en">← Home</span></a>
+  <a href="/espace" class="home" style="margin-left:10px"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
+  <a href="/editeur" class="home" style="margin-left:10px"><span data-l="fr">Éditer un fichier</span><span data-l="en">Edit a file</span></a>
+  <h1>YARGLA-eHT · <span data-l="fr">préparer et lancer un calcul de Hückel étendu</span><span data-l="en">set up and run an extended Hückel calculation</span></h1>
   <p><span data-l="fr">Structure (POSCAR ou CIF) → entrée <code>bind</code> → calcul YAeHMOP → page <code>ehtview</code>
      (bandes, DOS, COOP/COHP, orbitales cristallines).</span><span data-l="en">Structure (POSCAR or CIF) → <code>bind</code> input → YAeHMOP run → <code>ehtview</code> page
      (bands, DOS, COOP/COHP, crystal orbitals).</span></p>
+  <div id="module-banner" hidden style="margin-top:8px;padding:8px 12px;border:1px solid #cfe0f5;background:#f2f7fd;border-radius:6px;font-size:13px"></div>
 </header>
 
 <main>
@@ -130,18 +150,45 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
   <div class="card">
     <h2><span class="n">1</span> <span data-l="fr">Structure</span><span data-l="en">Structure</span></h2>
     <div class="row">
-      <input type="file" id="file" accept=".cif,.vasp,.poscar,*">
-      <button type="button" id="ex-diamant"><span data-l="fr">Exemple : diamant</span><span data-l="en">Example: diamond</span></button>
+      <input type="file" id="file" accept=".cif,.vasp,.poscar,.xyz,*">
+      <select id="ex-sel"><option value="" data-en="Examples (TP)…">Exemples (TP)…</option></select>
     </div>
     <div class="row">
       <label><span data-l="fr">Format</span><span data-l="en">Format</span> <select id="format">
         <option value="vasp">POSCAR / CONTCAR (VASP)</option>
-        <option value="cif">CIF</option></select></label>
+        <option value="cif">CIF</option>
+        <option value="xyz" data-en="XYZ (molecule, chain, layer)">XYZ (molécule, chaîne, couche)</option></select></label>
+      <label class="per"><span data-l="fr">Périodicité</span><span data-l="en">Periodicity</span> <select id="dim">
+        <option value="auto">auto</option>
+        <option value="3">3D</option><option value="2">2D</option><option value="1">1D</option><option value="0">0D</option></select></label>
+      <label class="per"><span data-l="fr">directions</span><span data-l="en">directions</span> <input type="text" id="periodic" size="4"
+        placeholder="ab, c…" data-en-placeholder="ab, c…"></label>
+      <label title="Électrons = somme des électrons de valence − charge (+1 retire un électron par maille)"
+        data-en-title="Electrons = sum of valence electrons − charge (+1 removes one electron per cell)"><span data-l="fr">Charge du système</span><span data-l="en">System charge</span>
+        <input type="number" id="charge" value="0" step="1" min="-50" max="50" style="width:60px"></label>
       <label><span data-l="fr">Nom du calcul</span><span data-l="en">Run name</span> <input type="text" id="name" placeholder="phase" size="14"></label>
+    </div>
+    <div class="row per" id="vec-row" hidden>
+      <span><span data-l="fr">Vecteurs de répétition (Å)</span><span data-l="en">Repetition vectors (Å)</span></span>
+      <label>a <input type="number" class="k3" id="va1" step="any"> <input type="number" class="k3" id="va2" step="any">
+        <input type="number" class="k3" id="va3" step="any"></label>
+      <label id="vb-l">b <input type="number" class="k3" id="vb1" step="any"> <input type="number" class="k3" id="vb2" step="any">
+        <input type="number" class="k3" id="vb3" step="any"></label>
     </div>
     <textarea id="structure" spellcheck="false"
       placeholder="Choisissez un fichier, ou collez ici le contenu d'un POSCAR ou d'un CIF."
       data-en-placeholder="Choose a file, or paste the contents of a POSCAR or CIF file here."></textarea>
+    <p class="help per"><span data-l="fr">Périodicité « auto » : une direction de la maille est non périodique si la structure
+      y laisse un vide d'au moins 6 Å (feuillet 2D, chaîne 1D ou molécule 0D dans une boîte VASP) ; un fichier XYZ est une
+      molécule. « directions » impose les directions périodiques (ex. <code>ab</code>, <code>c</code>, <code>none</code>).</span><span data-l="en">“auto” periodicity: a cell direction is non-periodic when the structure leaves a vacuum
+      of at least 6 Å along it (2D layer, 1D chain or 0D molecule in a VASP box); an XYZ file is a molecule.
+      “directions” sets the periodic directions (e.g. <code>ab</code>, <code>c</code>, <code>none</code>).</span></p>
+    <p class="help per"><span data-l="fr"><b>Chaîne ou couche sans vide</b> : format XYZ avec les atomes du motif, périodicité
+      1D (un vecteur de répétition a) ou 2D (deux vecteurs a, b). Les vecteurs peuvent aussi être écrits sur la ligne de
+      commentaire du fichier : <code>vectors="2.46 0 0; -1.23 2.1304 0"</code>.</span><span data-l="en"><b>Chain or layer
+      without vacuum</b>: XYZ format with the atoms of the repeat unit, 1D periodicity (one repetition vector a) or 2D (two
+      vectors a, b). The vectors can also be written on the comment line of the file:
+      <code>vectors="2.46 0 0; -1.23 2.1304 0"</code>.</span></p>
     <p class="help"><span data-l="fr">Un calcul du même nom est refait dans le même dossier : bind n'est relancé que si l'entrée a changé.</span><span data-l="en">A run with the same name reuses the same folder: bind is only rerun if the input has changed.</span></p>
     <div class="row">
       <label><span data-l="fr">Paramètres eHT ajustés</span><span data-l="en">Fitted eHT parameters</span> <input type="file" id="parms-file" accept=".parms,.dat,.txt,*"></label>
@@ -153,7 +200,7 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
       examples): it replaces the standard parameters of the elements it contains (<code>--params</code> option).</span></p>
   </div>
 
-  <div class="card">
+  <div class="card per">
     <h2><span class="n">2</span> <span data-l="fr">Points k</span><span data-l="en">k-points</span> <span class="hint"><span data-l="fr">pour la DOS et le COOP</span><span data-l="en">for the DOS and COOP</span></span></h2>
     <div class="row">
       <label><input type="radio" name="kmode" value="spacing" checked> <span data-l="fr">densité (KSPACING)</span><span data-l="en">density (KSPACING)</span></label>
@@ -161,9 +208,9 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
     </div>
     <div class="row">
       <label><input type="radio" name="kmode" value="mesh"> <span data-l="fr">grille</span><span data-l="en">mesh</span></label>
-      <input type="number" class="k3" id="kmesh1" value="8" min="1" max="60">×
-      <input type="number" class="k3" id="kmesh2" value="8" min="1" max="60">×
-      <input type="number" class="k3" id="kmesh3" value="8" min="1" max="60">
+      <input type="number" class="k3" id="kmesh1" value="8" min="1" max="2000">×
+      <input type="number" class="k3" id="kmesh2" value="8" min="1" max="2000">×
+      <input type="number" class="k3" id="kmesh3" value="8" min="1" max="2000">
     </div>
     <p class="help"><span data-l="fr">Plus KSPACING est petit, plus la grille est dense (2π inclus, comme dans VASP). L'aperçu
       donne le nombre de points k obtenu.</span><span data-l="en">The smaller KSPACING, the denser the mesh (2π included, as in VASP). The preview
@@ -171,11 +218,10 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
     <div class="row">
       <label><input type="checkbox" id="mp_shift"> <span data-l="fr">grille décalée (Monkhorst-Pack)</span><span data-l="en">shifted mesh (Monkhorst-Pack)</span></label>
       <label><input type="checkbox" id="primitive"> <span data-l="fr">maille primitive</span><span data-l="en">primitive cell</span></label>
-      <label><span data-l="fr">charge</span><span data-l="en">charge</span> <input type="number" id="charge" value="0" step="1" min="-50" max="50"></label>
     </div>
   </div>
 
-  <div class="card">
+  <div class="card per">
     <h2><span class="n">3</span> <span data-l="fr">Structure de bandes</span><span data-l="en">Band structure</span></h2>
     <div class="row">
       <label><input type="checkbox" id="band" checked> <span data-l="fr">calculer les bandes</span><span data-l="en">compute the bands</span></label>
@@ -190,7 +236,15 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
   </div>
 
   <div class="card">
-    <h2><span class="n">4</span> <span data-l="fr">DOS projetées et liaisons</span><span data-l="en">Projected DOS and bonds</span></h2>
+    <h2 class="per"><span class="n">4</span> <span data-l="fr">DOS projetées et liaisons</span><span data-l="en">Projected DOS and bonds</span></h2>
+    <h2 class="molonly"><span class="n">2</span> <span data-l="fr">Fragments, diagramme d'interaction et diagramme d'OM</span><span data-l="en">Fragments, interaction diagram and MO diagram</span></h2>
+    <p class="help molonly"><span data-l="fr">La molécule est découpée en fragments ; la page de résultats montre le diagramme
+      d'interaction (orbitales des fragments isolés, OM de la molécule, traits pleins pour les contributions majoritaires,
+      pointillés pour les minoritaires), le diagramme d'OM, les étiquettes de symétrie, les OM dessinées et l'occupation des
+      orbitales de fragments (donation, rétrodonation).</span><span data-l="en">The molecule is split into fragments; the results
+      page shows the interaction diagram (orbitals of the isolated fragments, MOs of the molecule, solid lines for major
+      contributions, dashed for minor ones), the MO diagram, symmetry labels, drawn MOs and the occupation of the fragment
+      orbitals (donation, back-donation).</span></p>
     <div class="row">
       <label><span data-l="fr">DOS projetées</span><span data-l="en">Projected DOS</span> <select id="pdos">
         <option value="element-l" data-en="by element and by s, p, d">par élément et par s, p, d</option>
@@ -199,7 +253,7 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
         <option value="atom" data-en="by atom">par atome</option>
         <option value="none" data-en="none">aucune</option></select></label>
     </div>
-    <div class="row">
+    <div class="row per">
       <label><input type="checkbox" id="fatorb"> <span data-l="fr">fat bands par orbitale (C-px, C-py, C-pz… au lieu de C-s, C-p)</span><span data-l="en">fat bands by orbital (C-px, C-py, C-pz… instead of C-s, C-p)</span></label>
     </div>
     <div class="row">
@@ -216,22 +270,57 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
       <label><span data-l="fr">courbes au plus</span><span data-l="en">at most</span> <input type="number" id="max_shells" value="12" min="1" max="50"><span data-l="en"> curves</span></label>
     </div>
     <p class="help"><span data-l="fr">Les liaisons sont regroupées par paire d'éléments et par distance : une courbe par groupe.</span><span data-l="en">Bonds are grouped by element pair and by distance: one curve per group.</span></p>
+    <div class="row">
+      <label><span data-l="fr">Fragments (orbitales de fragments)</span><span data-l="en">Fragments (fragment orbitals)</span>
+        <input type="text" id="fragments" size="18" placeholder="auto, 7-8, C,O;Ni…" data-en-placeholder="auto, 7-8, C,O;Ni…"></label>
+      <label><span data-l="fr">charges</span><span data-l="en">charges</span> <input type="text" id="fragment_charges" size="8" placeholder="0,0"></label>
+    </div>
+    <div id="frag-table"></div>
+    <p class="help molonly"><span data-l="fr"><code>auto</code> : groupes d'atomes liés (liaisons métal–ligand coupées) ; sinon
+      numéros d'atomes ou éléments, fragments séparés par « ; » (ex. <code>1,3,4;2,5,6</code> pour l'éthylène = CH₂ + CH₂), les atomes
+      restants formant le dernier fragment. Charges : une par fragment (ex. <code>0,0</code>).</span><span data-l="en"><code>auto</code>:
+      groups of bonded atoms (metal–ligand bonds cut); otherwise atom numbers or elements, fragments separated by “;” (e.g.
+      <code>1,3,4;2,5,6</code> for ethylene = CH₂ + CH₂), the remaining atoms forming the last fragment. Charges: one per fragment
+      (e.g. <code>0,0</code>).</span></p>
+    <p class="help per"><span data-l="fr">Facultatif. <code>auto</code> : groupes d'atomes liés, liaisons métal–non-métal coupées (molécule | surface,
+      ligands | métal) ; sinon numéros d'atomes ou éléments, fragments séparés par « ; » (les atomes restants forment le dernier).
+      La page ajoute alors le diagramme d'interaction (molécule) ou la DOS projetée sur les orbitales de fragments et le
+      diagramme par point k (solide).</span><span data-l="en">Optional. <code>auto</code>: groups of bonded atoms, metal–nonmetal bonds cut (molecule | surface,
+      ligands | metal); otherwise atom numbers or elements, fragments separated by “;” (the remaining atoms form the last one).
+      The page then adds the interaction diagram (molecule) or the DOS projected on fragment orbitals and the diagram per
+      k-point (solid).</span></p>
   </div>
 
   <div class="card">
     <details>
       <summary><span data-l="fr">Réglages avancés</span><span data-l="en">Advanced settings</span></summary>
-      <div class="row">
+      <div class="row per">
         <label><span data-l="fr">portée des recouvrements</span><span data-l="en">overlap range</span> <input type="number" id="rcut_overlap" value="12" step="1" min="4" max="30"> Å</label>
       </div>
-      <p class="help"><span data-l="fr">Garder au moins 12 Å avec des éléments aux orbitales diffuses (K, Cs…).</span><span data-l="en">Keep at least 12 Å for elements with diffuse orbitals (K, Cs…).</span></p>
+      <p class="help per"><span data-l="fr">Garder au moins 12 Å avec des éléments aux orbitales diffuses (K, Cs…).</span><span data-l="en">Keep at least 12 Å for elements with diffuse orbitals (K, Cs…).</span></p>
       <div class="row">
-        <label><span data-l="fr">lissage σ</span><span data-l="en">smearing σ</span> <input type="number" id="sigma" value="0.15" step="0.05" min="0.01" max="2"> eV</label>
+        <label class="per"><span data-l="fr">DOS et COOP</span><span data-l="en">DOS and COOP</span> <select id="smear">
+          <option value="tetra" data-en="tetrahedra (exact band edges)">tétraèdres (bords de bande exacts)</option>
+          <option value="gauss" data-en="Gaussians (original YAeHMOP DOS and COOP)">gaussiennes (DOS et COOP d'origine de YAeHMOP)</option></select></label>
+        <label><span data-l="fr">lissage σ</span><span data-l="en">smearing σ</span> <input type="number" id="sigma" value="0.1" step="0.01" min="0" max="2"> eV</label>
       </div>
-      <div class="row">
+      <p class="help per"><span data-l="fr"><b>Tétraèdres</b> : les bandes et les poids (orbitales, liaisons) sont interpolés
+        linéairement entre les points k (segments en 1D, triangles en 2D, tétraèdres en 3D) puis intégrés exactement :
+        DOS et COOP nulles hors des bandes, pics de van Hove à l'énergie des bords de bande ; un léger lissage gaussien
+        σ (chaîne 0,02 eV, sinon 0,1 eV ; 0 = courbe brute) efface le hachage dû à l'interpolation, en déplaçant les pics
+        de moins de σ. <b>Gaussiennes</b> : les « bâtons » de bind (YAeHMOP) élargis comme à l'origine (σ = 0,15 eV) ;
+        les pics sont tirés vers l'intérieur des bandes et les courbes débordent. Une molécule utilise toujours les
+        gaussiennes.</span><span data-l="en"><b>Tetrahedra</b>: bands and
+        weights (orbitals, bonds) are interpolated linearly between k-points (segments in 1D, triangles in 2D, tetrahedra
+        in 3D) and integrated exactly: DOS and COOP vanish outside the bands, van Hove peaks sit at the band-edge
+        energies; a light Gaussian smoothing σ (chain 0.02 eV, otherwise 0.1 eV; 0 = raw curve) removes the jaggedness
+        of the interpolation, moving the peaks by less than σ. <b>Gaussians</b>: bind's (YAeHMOP) “sticks” broadened as
+        originally (σ = 0.15 eV); peaks are pulled inside the bands and the curves spill over. A molecule always uses
+        Gaussians.</span></p>
+      <div class="row per">
         <label><input type="checkbox" id="nomid"> <span data-l="fr">pas de points k intermédiaires (π/2a…)</span><span data-l="en">no intermediate k-points (π/2a…)</span></label>
       </div>
-      <div class="row">
+      <div class="row per">
         <label><input type="checkbox" id="nofat"> <span data-l="fr">sans fat bands</span><span data-l="en">no fat bands</span></label>
         <label><input type="checkbox" id="noorb"> <span data-l="fr">sans orbitales cristallines</span><span data-l="en">no crystal orbitals</span></label>
       </div>
@@ -249,32 +338,8 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
 
 <!-- ======================= colonne de droite : aperçu et résultats ======================= -->
 <div>
-  <div class="card" id="card-runs">
-    <h2><span data-l="fr">Calculs</span><span data-l="en">Runs</span> <span class="hint"><span id="runs-count"></span> <button type="button" id="btn-refresh"><span data-l="fr">Actualiser</span><span data-l="en">Refresh</span></button></span></h2>
-    <div class="row">
-      <label><span data-l="fr">Classer par</span><span data-l="en">Group by</span> <select id="runs-group">
-        <option value="periodicity" data-en="periodicity of the calculation (0D, 1D, 2D, 3D)">périodicité du calcul (0D, 1D, 2D, 3D)</option>
-        <option value="bond_dim" data-en="dimensionality of the bond network">dimensionnalité du réseau de liaisons</option>
-        <option value="electronic" data-en="electronic character (gap)">caractère électronique (gap)</option>
-        <option value="system" data-en="chemical system">système chimique</option>
-        <option value="params" data-en="eHT parameters">paramètres eHT</option>
-        <option value="folder" data-en="scanned folder (source)">dossier parcouru (origine)</option>
-        <option value="day" data-en="date">date</option>
-        <option value="none" data-en="no grouping">aucun classement</option></select></label>
-      <input type="text" id="runs-filter" size="18" placeholder="filtrer : nom, formule, élément" data-en-placeholder="filter: name, formula, element">
-    </div>
-    <div id="runs" class="runs"><p class="muted"><span data-l="fr">Aucun.</span><span data-l="en">None.</span></p></div>
-    <p class="help"><span data-l="fr"><b>Périodicité</b> : celle du calcul bind (molécule, chaîne, couche, cristal). <b>Réseau de liaisons</b> :
-      les liaisons (d &lt; 1,2 × (r<sub>cov</sub>A + r<sub>cov</sub>B), ou plus proches voisins d'un atome isolé) suivies de maille
-      en maille ; le graphite est 2D (feuillets), un cristal moléculaire 0D. <b>Gap</b> : le long du chemin des bandes,
-      ordre de grandeur seulement en eHT.</span><span data-l="en"><b>Periodicity</b>: that of the bind calculation (molecule, chain, layer, crystal).
-      <b>Bond network</b>: bonds (d &lt; 1.2 × (r<sub>cov</sub>A + r<sub>cov</sub>B), or nearest neighbors of an isolated atom)
-      followed from cell to cell; graphite is 2D (sheets), a molecular crystal 0D. <b>Gap</b>: along the band path, an order of
-      magnitude only in eHT.</span></p>
-  </div>
-
   <div class="card" id="card-xv">
-    <h2><span data-l="fr">Structure cristalline</span><span data-l="en">Crystal structure</span> <span class="hint"><span data-l="fr">glisser : tourner · molette : zoom · double-clic : vue initiale</span><span data-l="en">drag: rotate · wheel: zoom · double-click: reset view</span></span></h2>
+    <h2><span class="per"><span data-l="fr">Structure cristalline</span><span data-l="en">Crystal structure</span></span><span class="molonly"><span data-l="fr">Molécule</span><span data-l="en">Molecule</span></span> <span class="hint"><span data-l="fr">glisser : tourner · molette : zoom · double-clic : vue initiale</span><span data-l="en">drag: rotate · wheel: zoom · double-click: reset view</span></span></h2>
     <div id="xv-empty"><p class="muted"><span data-l="fr">La maille envoyée à bind s'affiche ici après l'aperçu.</span><span data-l="en">The cell sent to bind appears here after the preview.</span></p></div>
     <div id="xv-box" class="hidden">
       <div class="xv-bar">
@@ -334,6 +399,36 @@ document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
 </div>
 </main>
 
+<!-- ======================= en bas : liste des calculs (toute la largeur) ======================= -->
+<section class="bottom">
+  <div class="card" id="card-runs">
+    <h2><span data-l="fr">Calculs</span><span data-l="en">Runs</span> <span class="hint"><span id="runs-count"></span> <button type="button" id="btn-refresh"><span data-l="fr">Actualiser</span><span data-l="en">Refresh</span></button></span></h2>
+    <div class="row">
+      <label><span data-l="fr">Classer par</span><span data-l="en">Group by</span> <select id="runs-group">
+        <option value="periodicity" data-en="periodicity of the calculation (0D, 1D, 2D, 3D)">périodicité du calcul (0D, 1D, 2D, 3D)</option>
+        <option value="bond_dim" data-en="dimensionality of the bond network">dimensionnalité du réseau de liaisons</option>
+        <option value="electronic" data-en="electronic character (gap)">caractère électronique (gap)</option>
+        <option value="system" data-en="chemical system">système chimique</option>
+        <option value="params" data-en="eHT parameters">paramètres eHT</option>
+        <option value="folder" data-en="scanned folder (source)">dossier parcouru (origine)</option>
+        <option value="day" data-en="date">date</option>
+        <option value="none" data-en="no grouping">aucun classement</option></select></label>
+      <input type="text" id="runs-filter" size="18" placeholder="filtrer : nom, formule, élément" data-en-placeholder="filter: name, formula, element">
+    </div>
+    <div class="row">
+      <select id="runs-sel" style="flex:1;min-width:0;max-width:100%"></select>
+    </div>
+    <div id="runs" class="runs"><p class="muted"><span data-l="fr">Aucun.</span><span data-l="en">None.</span></p></div>
+    <details class="help"><summary><span data-l="fr">Classements</span><span data-l="en">Groupings</span></summary><span data-l="fr"><b>Périodicité</b> : celle du calcul bind (molécule, chaîne, couche, cristal). <b>Réseau de liaisons</b> :
+      les liaisons (d &lt; 1,2 × (r<sub>cov</sub>A + r<sub>cov</sub>B), ou plus proches voisins d'un atome isolé) suivies de maille
+      en maille ; le graphite est 2D (feuillets), un cristal moléculaire 0D. <b>Gap</b> : le long du chemin des bandes,
+      ordre de grandeur seulement en eHT.</span><span data-l="en"><b>Periodicity</b>: that of the bind calculation (molecule, chain, layer, crystal).
+      <b>Bond network</b>: bonds (d &lt; 1.2 × (r<sub>cov</sub>A + r<sub>cov</sub>B), or nearest neighbors of an isolated atom)
+      followed from cell to cell; graphite is 2D (sheets), a molecular crystal 0D. <b>Gap</b>: along the band path, an order of
+      magnitude only in eHT.</span></details>
+  </div>
+</section>
+
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -343,8 +438,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", 
 // Textes fixes : paires <span data-l="fr">…</span><span data-l="en">…</span>, la langue cachée l'est par CSS
 // (html[lang]) ; <option>, placeholder et title : attributs data-en, data-en-placeholder, data-en-title.
 // Textes produits par le script : tr("français", "English"). Choix mémorisé dans localStorage (« eht-lang »).
-let LANG = document.documentElement.lang === "en-US" ? "en" : "fr";
-const tr = (fr, en) => LANG === "en" ? en : fr;
+let LANG = I18N.lang;
+const tr = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : I18N.t(en);
 const FLAGS = {
   fr: '<svg width="22" height="15" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002654"/>' +
       '<rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg>',
@@ -355,7 +450,7 @@ const FLAGS = {
       '</g></svg>',
 };
 function applyLang() {
-  document.documentElement.lang = LANG === "en" ? "en-US" : "fr";
+  I18N.apply(LANG);
   for (const [attr, prop] of [["en", "textContent"], ["enPlaceholder", "placeholder"], ["enTitle", "title"]]) {
     const sel = "[data-" + attr.replace(/[A-Z]/g, c => "-" + c.toLowerCase()) + "]";
     document.querySelectorAll(sel).forEach(e => {
@@ -367,10 +462,7 @@ function applyLang() {
   document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
 }
 function initLang(onChange) {
-  $("lang").innerHTML = ["fr", "en"].map(l => {
-    const name = l === "fr" ? "Français" : "English (US)";
-    return `<button type="button" data-lang="${l}" title="${name}" aria-label="${name}">${FLAGS[l]}</button>`;
-  }).join("");
+  $("lang").innerHTML = I18N.buttons();
   $("lang").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     if (b.dataset.lang === LANG) return;
     LANG = b.dataset.lang;
@@ -385,7 +477,9 @@ function radio(name) { return document.querySelector(`input[name=${name}]:checke
 function options() {
   const num = id => $(id).value, chk = id => $(id).checked;
   return {
-    format: $("format").value,
+    format: $("format").value, dim: $("dim").value, periodic: $("format").value === "xyz" ? "" : $("periodic").value.trim(),
+    vectors: vectorsText(),
+    fragments: $("fragments").value.trim(), fragment_charges: $("fragment_charges").value.trim(),
     kmode: radio("kmode"), kspacing: num("kspacing"),
     kmesh1: num("kmesh1"), kmesh2: num("kmesh2"), kmesh3: num("kmesh3"),
     mp_shift: chk("mp_shift"), primitive: chk("primitive"), charge: num("charge") || 0,
@@ -393,7 +487,7 @@ function options() {
     pdos: $("pdos").value,
     coop: chk("coop"), cohp: chk("cohp"), bond_mode: radio("bond_mode"),
     bond_scale: num("bond_scale"), rcut: num("rcut"), max_shells: num("max_shells"),
-    rcut_overlap: num("rcut_overlap"), sigma: num("sigma"),
+    rcut_overlap: num("rcut_overlap"), sigma: num("sigma"), smear: $("smear").value,
     nomid: chk("nomid"), nofat: chk("nofat"), fatorb: chk("fatorb"), noorb: chk("noorb"), csv: chk("csv"),
   };
 }
@@ -404,11 +498,49 @@ function payload() {
   return p;
 }
 
+// vecteurs de répétition (format XYZ, 1D ou 2D) : « ax ay az; bx by bz »
+function nRepeat() { const d = $("dim").value; return $("format").value === "xyz" && (d === "1" || d === "2") ? +d : 0; }
+function vectorsText() {
+  const n = nRepeat(); if (!n) return "";
+  const v = ["a", "b"].slice(0, n).map(x => [1, 2, 3].map(i => $("v" + x + i).value.trim() || "0").join(" "));
+  return v.join("; ");
+}
+// vectors="..." sur la ligne de commentaire d'un XYZ : recopiés dans les champs (une fois par texte)
+let vecSeen = null;
+function absorbVectors() {
+  const t = $("structure").value;
+  if (t === vecSeen) return; vecSeen = t;
+  if ($("format").value !== "xyz") return;
+  const m = (t.split("\n")[1] || "").match(/\b(?:vectors|vecteurs)\s*=\s*"([^"]*)"/i);
+  if (!m) return;
+  const vs = m[1].split(/[;|]/).map(x => x.trim().replace(/,/g, " ").split(/\s+/).filter(Boolean).map(Number))
+    .filter(v => v.length === 3 && v.every(Number.isFinite));
+  if (vs.length < 1 || vs.length > 2) return;
+  vs.forEach((v, j) => v.forEach((x, i) => { $("v" + "ab"[j] + (i + 1)).value = x; }));
+  $("dim").value = String(vs.length);
+}
+
+// σ par défaut, tant que l'utilisateur ne l'a pas fixé : gaussiennes 0.15 eV (comme YAeHMOP) ; tétraèdres : lissage
+// 0.02 eV pour une chaîne, 0.1 eV sinon ; molécule : gaussiennes 0.15 eV
+function sigmaDefault() {
+  if ($("sigma").dataset.touched) return;
+  const dim = lastPreview && lastPreview.ok ? lastPreview.meta.dim : 3;
+  $("sigma").value = dim === 0 || $("smear").value === "gauss" ? 0.15 : dim === 1 ? 0.02 : 0.1;
+}
+$("smear").addEventListener("change", sigmaDefault);
+
 // champs grisés selon les choix
 function syncEnabled() {
   const mesh = radio("kmode") === "mesh";
   $("kspacing").disabled = mesh;
-  for (const i of [1, 2, 3]) $("kmesh" + i).disabled = !mesh;
+  // grille : une valeur par direction périodique (connue après l'aperçu)
+  const per = lastPreview && lastPreview.ok ? lastPreview.meta.periodic_axes : null;
+  for (const i of [1, 2, 3]) $("kmesh" + i).disabled = !mesh || (per !== null && per !== undefined && !per.includes("abc"[i - 1]));
+  const xyz = $("format").value === "xyz", n = nRepeat();
+  $("vec-row").hidden = !n; $("vb-l").hidden = n < 2;
+  $("periodic").disabled = xyz;
+  $("dim").querySelector('option[value="3"]').disabled = xyz;
+  if (xyz && $("dim").value === "3") $("dim").value = "auto";
   $("path").disabled = $("band_npts").disabled = !$("band").checked;
   const coop = $("coop").checked, rc = radio("bond_mode") === "rcut";
   $("cohp").disabled = $("max_shells").disabled = !coop;
@@ -416,6 +548,8 @@ function syncEnabled() {
   $("rcut").disabled = !coop || !rc;
   document.querySelectorAll("input[name=bond_mode]").forEach(r => r.disabled = !coop);
   $("fatorb").disabled = $("nofat").checked || !$("band").checked;
+  const mol = lastPreview && lastPreview.ok && lastPreview.meta.dim === 0;
+  $("smear").disabled = !!mol;
 }
 
 // ---------------------------------------------------------------- appels au serveur
@@ -423,7 +557,7 @@ async function post(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
                                body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({ error: "réponse illisible du serveur", error_en: "unreadable server response" }));
-  if (!r.ok) throw new Error((LANG === "en" && j.error_en) || j.error || r.statusText);
+  if (!r.ok) throw new Error((LANG !== "fr" && j.error_en && I18N.t(j.error_en)) || j.error || r.statusText);
   return j;
 }
 function showError(where, msg) { $(where).innerHTML = `<div class="msg err">${esc(msg)}</div>`; }
@@ -436,13 +570,14 @@ function setName(fromFile) {
   $("name").value = n.replace(/[^A-Za-z0-9_.+-]/g, "_").slice(0, 64) || "phase";
 }
 $("name").addEventListener("input", () => { $("name").dataset.touched = "1"; });
+$("sigma").addEventListener("input", () => { $("sigma").dataset.touched = "1"; });
 
 $("file").addEventListener("change", async e => {
   const f = e.target.files[0];
   if (!f) return;
   if (f.size > 5e6) { showError("preview", tr("Fichier trop gros (5 Mo au plus).", "File too large (5 MB max).")); return; }
   $("structure").value = await f.text();
-  $("format").value = /\.cif$/i.test(f.name) ? "cif" : "vasp";
+  $("format").value = /\.cif$/i.test(f.name) ? "cif" : (/\.xyz$/i.test(f.name) ? "xyz" : "vasp");
   setName(f.name);
   schedulePreview(0);
 });
@@ -659,8 +794,121 @@ function makeBZ(svg, opt) {
   return { draw, marker(k) { marker = k; draw(); }, nfaces: faces.length, nverts: verts.length };
 }
 
+// Zone de Brillouin d'une chaîne (1D : segment [−π/a, π/a]) ou d'une couche (2D : cellule de Wigner-Seitz du réseau
+// réciproque plan, polygone). Pas de troisième vecteur ni de vide : seuls les vecteurs de répétition comptent.
+// makeBZflat(svg, { vecs, path, specials, info }) : vecs = 1 ou 2 vecteurs de répétition (Å, cartésiens) ; path,
+// specials et info comme pour makeBZ (k réduits, seules les 1 ou 2 premières composantes servent).
+function makeBZflat(svg, opt) {
+  const NSVG = "http://www.w3.org/2000/svg";
+  const mk = (tag, at, parent) => {
+    const e = document.createElementNS(NSVG, tag);
+    for (const k in at) e.setAttribute(k, at[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const d3 = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const n3 = u => { const l = Math.hypot(...u) || 1; return u.map(x => x / l); };
+  const V = opt.vecs, dim = V.length;
+  // repère de la droite (1D) ou du plan (2D) : e1 le long de a, e2 dans le plan (a, b)
+  const e1 = n3(V[0]);
+  const e2 = dim === 2 ? n3(V[1].map((x, i) => x - e1[i] * d3(V[1], e1))) : null;
+  const A = V.map(v => [d3(v, e1), dim === 2 ? d3(v, e2) : 0]);
+  let Bv;                                                        // réciproque, 2π inclus : aᵢ·bⱼ = 2π δᵢⱼ
+  if (dim === 1) Bv = [[2 * Math.PI / A[0][0], 0]];
+  else {
+    const det = A[0][0] * A[1][1] - A[0][1] * A[1][0], f = 2 * Math.PI / det;
+    Bv = [[A[1][1] * f, -A[1][0] * f], [-A[0][1] * f, A[0][0] * f]];
+  }
+  const cart = k => [k[0] * Bv[0][0] + (dim === 2 ? k[1] * Bv[1][0] : 0), k[0] * Bv[0][1] + (dim === 2 ? k[1] * Bv[1][1] : 0)];
+  // zone : segment ou polygone (carré coupé par les médiatrices des G = i b₁ + j b₂)
+  let poly;
+  if (dim === 1) { const h = Math.abs(Bv[0][0]) / 2; poly = [[-h, 0], [h, 0]]; }
+  else {
+    const L = 2 * (Math.hypot(...Bv[0]) + Math.hypot(...Bv[1]));
+    poly = [[L, L], [-L, L], [-L, -L], [L, -L]];
+    const Gs = [];
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (i || j) Gs.push(cart([i, j]));
+    Gs.sort((g, h) => g[0] * g[0] + g[1] * g[1] - h[0] * h[0] - h[1] * h[1]);
+    for (const G of Gs) {
+      const c = (G[0] * G[0] + G[1] * G[1]) / 2, side = p => p[0] * G[0] + p[1] * G[1] - c;
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], q = poly[(i + 1) % poly.length], sp = side(p), sq = side(q);
+        if (sp <= 1e-9) out.push(p);
+        if ((sp < -1e-9 && sq > 1e-9) || (sp > 1e-9 && sq < -1e-9)) {
+          const t = sp / (sp - sq); out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+        }
+      }
+      poly = out;
+    }
+  }
+  const greekL = s => s === "G" || /^gamma$/i.test(s) ? "Γ" : s;
+  let marker = null;
+  function draw() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const W = +svg.getAttribute("width") || 360, H = +svg.getAttribute("height") || 330;
+    mk("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff" }, svg);
+    const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+    const rx = Math.max(...xs.map(Math.abs)), ry = Math.max(...ys.map(Math.abs), dim === 1 ? rx * 0.25 : 0);
+    const s = Math.min((W - 80) / (2 * rx), (H - 80) / (2 * ry));
+    const P = q => [W / 2 + s * q[0], H / 2 - s * q[1]];
+    if (dim === 1) {
+      const [a, b] = poly.map(P);
+      mk("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#4a4a4a", "stroke-width": 1.6 }, svg);
+      for (const p of [a, b]) mk("line", { x1: p[0], y1: p[1] - 8, x2: p[0], y2: p[1] + 8, stroke: "#4a4a4a", "stroke-width": 1.6 }, svg);
+      for (const [p, t] of [[a, "−π/a"], [b, "π/a"]])
+        mk("text", { x: p[0], y: p[1] + 24, "text-anchor": "middle", "font-size": 11, fill: "#666" }, svg).textContent = t;
+    } else {
+      mk("polygon", { points: poly.map(q => P(q).map(x => x.toFixed(1)).join(",")).join(" "), fill: "#f6f6f6",
+                      stroke: "#4a4a4a", "stroke-width": 1.4 }, svg);
+    }
+    // b₁ (b₂) depuis Γ
+    const AX = ["#d62828", "#2a9d3c"], o = P([0, 0]);
+    Bv.forEach((b, i) => {
+      const t = P(b.map(x => x * 0.62));
+      const y = dim === 1 ? -26 : 0;
+      mk("line", { x1: o[0], y1: o[1] + y, x2: t[0], y2: t[1] + y, stroke: AX[i], "stroke-width": 1.2, opacity: 0.8 }, svg);
+      mk("text", { x: t[0] + 3, y: t[1] + y - 3, "font-size": 11, fill: AX[i] }, svg).textContent = "b" + "₁₂"[i];
+    });
+    // chemin des bandes
+    const gp = mk("g", { stroke: "#e07b00", "stroke-width": dim === 1 ? 4 : 2.4, fill: "none", "stroke-linejoin": "round",
+                         "stroke-opacity": 0.8 }, svg);
+    for (const line of opt.path) if (line.length > 1)
+      mk("polyline", { points: line.map(k => P(cart(k)).map(x => x.toFixed(1)).join(",")).join(" ") }, gp);
+    // points spéciaux
+    const seen = [];
+    for (const sp of opt.specials) {
+      const c = cart(sp.k), p = P(c), lab = greekL(sp.label);
+      const same = seen.find(q => Math.hypot(q.x - p[0], q.y - p[1]) < 1);
+      if (same) { if (!same.labs.includes(lab)) { same.labs.push(lab); same.t.textContent = same.labs.join(" "); } continue; }
+      const g = mk("g", { style: "cursor:default" }, svg);
+      mk("circle", { cx: p[0], cy: p[1], r: 3.6, fill: "#191919", stroke: "#fff", "stroke-width": 1 }, g);
+      let dx = p[0] - o[0], dy = p[1] - o[1], dl = Math.hypot(dx, dy);
+      if (dl < 4) { dx = dim === 1 ? 0 : -1; dy = dim === 1 ? -1 : -1; dl = Math.hypot(dx, dy); }
+      if (dim === 1) { dx = 0; dy = -1; dl = 1; }                 // 1D : étiquettes au-dessus du segment
+      const lx = p[0] + 12 * dx / dl, ly = p[1] + 12 * dy / dl + 4.5;
+      const t = mk("text", { x: lx, y: ly, "font-size": 13, "font-weight": 600, fill: "#191919", stroke: "#fff", "stroke-width": 3,
+                             "paint-order": "stroke", "text-anchor": dx < -0.3 * dl ? "end" : dx > 0.3 * dl ? "start" : "middle" }, g);
+      t.textContent = lab;
+      const kc = sp.k.slice(0, dim).map(x => +x.toFixed(4)).join(", ");
+      const msg = `${lab} : k = (${kc})  ·  |k| = ${Math.hypot(...c).toFixed(3)} Å⁻¹`;
+      g.addEventListener("mouseenter", () => { if (opt.info) opt.info.textContent = msg; });
+      g.addEventListener("mouseleave", () => { if (opt.info) opt.info.textContent = ""; });
+      seen.push({ x: p[0], y: p[1], labs: [lab], t });
+    }
+    if (marker) {
+      const p = P(cart(marker));
+      mk("circle", { cx: p[0], cy: p[1], r: 5.5, fill: "none", stroke: "#1f5fd1", "stroke-width": 2.2 }, svg);
+    }
+  }
+  svg.style.cursor = "default";
+  draw();
+  return { draw, marker(k) { marker = k; draw(); }, nverts: poly.length };
+}
+
 let bzView = null, bzKey = "";
 function showBZ(m) {
+  if (m.dim === 0) { $("card-bz").classList.add("hidden"); bzView = null; bzKey = ""; return; }   // molécule
   const key = JSON.stringify([m.cell, m.band && m.band.path, m.band && m.band.points]);
   $("card-bz").classList.remove("hidden");
   if (key === bzKey && bzView) return;                          // même maille et même chemin : on garde la vue
@@ -675,9 +923,12 @@ function showBZ(m) {
     }
     path.push(line);
   }
-  const svg = $("bz-svg"), wmax = svg.parentNode.clientWidth - 32;
+  let svg = $("bz-svg");
+  const fresh = svg.cloneNode(false); svg.replaceWith(fresh); svg = fresh;      // sans les écouteurs de la vue précédente
+  const wmax = svg.parentNode.clientWidth - 32;
   if (wmax > 200) svg.setAttribute("width", Math.min(460, wmax));
-  bzView = makeBZ(svg, { cell: m.cell, path, specials, info: $("bz-info") });
+  bzView = m.dim < 3 ? makeBZflat(svg, { vecs: m.lattice_vectors, path, specials, info: $("bz-info") })
+                     : makeBZ(svg, { cell: m.cell, path, specials, info: $("bz-info") });
 }
 
 function parmsInfo() { $("parms-info").textContent = parms ? parms.name : tr("aucun : paramètres standard", "none: standard parameters"); }
@@ -687,19 +938,105 @@ $("parms-clear").addEventListener("click", () => {
   $("parms-clear").hidden = true;
   schedulePreview(0);
 });
-$("ex-diamant").addEventListener("click", async () => {
-  const r = await fetch("/api/example/diamant");
+// ---------------------------------------------------------------- exemples (fiches TP)
+// État initial du formulaire : rétabli avant d'appliquer les réglages d'un exemple.
+const FORM0 = [...$("form").querySelectorAll("input, select")].filter(e => e.type !== "file" && e.id !== "ex-sel")
+  .map(e => [e, e.type === "checkbox" || e.type === "radio" ? e.checked : e.value]);
+function applyOptions(o) {
+  for (const [e, v] of FORM0) { if (e.type === "checkbox" || e.type === "radio") e.checked = v; else e.value = v; }
+  if (o && o.sigma !== undefined) $("sigma").dataset.touched = "1"; else delete $("sigma").dataset.touched;
+  for (const [k, v] of Object.entries(o || {})) {
+    const radios = document.querySelectorAll(`input[name="${k}"]`);
+    if (radios.length) { radios.forEach(r => { r.checked = r.value === String(v); }); continue; }
+    const e = $(k);
+    if (!e) continue;
+    if (e.type === "checkbox") e.checked = !!v; else e.value = v;
+  }
+  syncEnabled();
+}
+async function loadExample(key) {
+  const r = await fetch("/api/example/" + encodeURIComponent(key));
+  if (!r.ok) return;
   const j = await r.json();
+  applyOptions(j.options);
   $("structure").value = j.content; $("format").value = j.format;
   $("name").value = j.name; delete $("name").dataset.touched;
+  parms = j.params || null; $("parms-file").value = "";
+  parmsInfo(); $("parms-clear").hidden = !parms;
   schedulePreview(0);
-});
+}
+(async () => {
+  try {
+    const list = await (await fetch("/api/examples")).json();
+    const sel = $("ex-sel");
+    for (const e of list.filter(x => x.form)) {
+      const o = document.createElement("option");
+      o.value = e.key; o.textContent = e.title[0]; o.dataset.en = e.title[1];
+      sel.appendChild(o);
+    }
+    applyLang();
+    sel.addEventListener("change", () => { if (sel.value) loadExample(sel.value); });
+    const ex = new URLSearchParams(location.search).get("ex");
+    if (ex && list.some(x => x.key === ex && x.form)) { sel.value = ex; loadExample(ex); }
+    // fichier de l'espace personnel (éditeur) : structure -> carte 1, paramètres -> « Paramètres eHT ajustés »
+    const mine = new URLSearchParams(location.search).get("mine");
+    if (mine) {
+      const r = await fetch("/api/userfile?src=moi&path=" + encodeURIComponent(mine));
+      if (r.ok) {
+        const j = await r.json();
+        if (j.kind === "params") { parms = { name: j.name, text: j.text }; parmsInfo(); $("parms-clear").hidden = false; }
+        else {
+          $("structure").value = j.text; $("format").value = j.format;
+          $("name").value = j.name.replace(/\.[A-Za-z]+$/, "").replace(/[^A-Za-z0-9_.+-]/g, "_"); delete $("name").dataset.touched;
+        }
+        schedulePreview(0);
+      }
+    }
+    // module choisi dans « Mon espace » : bandeau, exemples conseillés, réglages de départ
+    const mod = new URLSearchParams(location.search).get("module");
+    if (MODULES[mod]) showModule(mod, list, !!ex || !!mine);
+  } catch (e) { /* serveur ancien : pas de liste d'exemples */ }
+})();
+const MODULES = {
+  fragments: { title: ["Module : orbitales de fragments (interactions orbitalaires des molécules)", "Module: fragment orbitals (orbital interactions in molecules)"],
+               text: ["Molécules seules (0D) : chargez un fichier XYZ ; le champ « Fragments » découpe la molécule. La page de résultats montre le diagramme d'interaction, le diagramme d'OM, les étiquettes de symétrie, la donation et la rétrodonation.",
+                      "Molecules only (0D): load an XYZ file; the “Fragments” field splits the molecule. The results page shows the interaction diagram, the MO diagram, symmetry labels, donation and back-donation."],
+               ex: ["h2", "hcl", "h3m", "ethylene"], mol: true },
+  surfaces: { title: ["Module : molécules en surface (interactions orbitalaires)", "Module: molecules at surfaces (orbital interactions)"],
+              text: ["Une molécule adsorbée sur une couche (2D) : fragments « auto » (molécule | surface). La page de résultats montre la DOS projetée sur les orbitales de la molécule isolée, la donation et la rétrodonation (occupations), et le diagramme des orbitales cristallines de fragments à un point k.",
+                     "A molecule adsorbed on a layer (2D): “auto” fragments (molecule | surface). The results page shows the DOS projected on the orbitals of the isolated molecule, donation and back-donation (occupations), and the fragment crystal orbital diagram at one k-point."],
+              ex: ["co-ni"] },
+  solides: { title: ["Module : orbitales cristallines (interactions orbitalaires des solides, 1D, 2D, 3D)", "Module: crystal orbitals (orbital interactions in solids, 1D, 2D, 3D)"],
+             text: ["Chaîne ou couche : fichier XYZ du motif et un ou deux vecteurs de répétition (sans vide) ; cristal : POSCAR ou CIF. La page de résultats montre les bandes, la DOS (tétraèdres), les COOP, les orbitales cristallines, la zone de Brillouin, le gap et les masses effectives.",
+                    "Chain or layer: XYZ file of the repeat unit and one or two repetition vectors (no vacuum); crystal: POSCAR or CIF. The results page shows bands, DOS (tetrahedra), COOP, crystal orbitals, Brillouin zone, gap and effective masses."],
+             ex: ["chaine-h", "graphene", "diamant", "silicium", "graphite"] },
+};
+function showModule(mod, list, loaded) {
+  const M = MODULES[mod], b = $("module-banner");
+  const exs = M.ex.map(k => list.find(x => x.key === k && x.form)).filter(Boolean);
+  b.innerHTML = `<b><span data-l="fr">${M.title[0]}</span><span data-l="en">${M.title[1]}</span></b><br>
+    <span data-l="fr">${M.text[0]}</span><span data-l="en">${M.text[1]}</span><br>
+    <span data-l="fr">Pour commencer :</span><span data-l="en">To start:</span> ` +
+    exs.map(e => `<button type="button" data-ex="${e.key}" style="margin:3px 4px 0 0">${esctr(e.title[0], e.title[1])}</button>`).join("");
+  b.hidden = false;
+  b.querySelectorAll("button[data-ex]").forEach(btn => btn.addEventListener("click", () => { $("ex-sel").value = btn.dataset.ex; loadExample(btn.dataset.ex); }));
+  if (M.mol) {                                            // molécules seules : notions périodiques masquées
+    document.body.classList.add("mod-mol");
+    for (const o of [...$("ex-sel").options]) if (o.value && !M.ex.includes(o.value)) o.remove();
+    $("format").value = "xyz"; $("dim").value = "0"; $("periodic").value = "";
+  }
+  if (!loaded && (mod === "fragments" || mod === "surfaces")) {
+    if (!$("fragments").value.trim()) $("fragments").value = "auto";
+    syncEnabled();
+  }
+}
 
 // ---------------------------------------------------------------- aperçu
 let previewTimer = null, previewSeq = 0, lastPreview = null;
 function schedulePreview(delay = 600) {
   clearTimeout(previewTimer);
   if (!$("structure").value.trim()) return;
+  absorbVectors(); syncEnabled();
   previewTimer = setTimeout(doPreview, delay);
 }
 async function doPreview() {
@@ -714,6 +1051,27 @@ async function doPreview() {
   }
 }
 const len = v => Math.hypot(v[0], v[1], v[2]);
+// fragments trouvés à l'aperçu : une case de charge par fragment (remplit le champ « charges », relance l'aperçu)
+function fragTable(m) {
+  const box = $("frag-table"), F = m.fragments || [];
+  if (!F.length) { box.innerHTML = ""; return; }
+  const q = F.map(f => f.charge);
+  const totq = q.reduce((s, x) => s + x, 0), sysq = +$("charge").value || 0;
+  box.innerHTML = `<table style="margin:6px 0 2px"><tr><th>${tr("fragment", "fragment")}</th><th>${tr("atomes", "atoms")}</th>
+      <th>${tr("électrons", "electrons")}</th><th>${tr("charge", "charge")}</th></tr>` +
+    F.map((f, k) => `<tr><td><b>F${k + 1}</b> ${esc(f.formula)}${f.finite ? "" : ` <span class="help">(${tr("étendu", "extended")})</span>`}</td>
+      <td>${f.atoms.join(", ")}</td><td>${f.electrons}</td>
+      <td><input type="number" step="1" min="-8" max="8" value="${f.charge}" data-k="${k}" style="width:56px"></td></tr>`).join("") + "</table>" +
+    (Math.abs(totq - sysq) > 1e-6 ? `<p class="msg err">${tr(`Somme des charges des fragments (${totq}) ≠ charge du système (${sysq}) : ajustez l'une ou l'autre.`,
+      `Sum of fragment charges (${totq}) ≠ system charge (${sysq}): adjust one or the other.`)}</p>`
+      : `<p class="help">${tr("Charge de chaque fragment isolé (électrons du fragment = électrons de valence − charge) ; leur somme doit égaler la charge du système.",
+                             "Charge of each isolated fragment (fragment electrons = valence electrons − charge); their sum must equal the system charge.")}</p>`);
+  box.querySelectorAll("input[data-k]").forEach(inp => inp.addEventListener("change", () => {
+    const v = [...box.querySelectorAll("input[data-k]")].map(i => +i.value || 0);
+    $("fragment_charges").value = v.join(",");
+    schedulePreview(0);
+  }));
+}
 function renderPreview(r) {
   if (!r.ok) {
     const lines = (r.stderr || r.stdout || "").trim().split("\n");
@@ -727,9 +1085,19 @@ function renderPreview(r) {
   const m = r.meta, rows = [];
   const add = (k, v) => rows.push(`<tr><td>${k}</td><td>${v}</td></tr>`);
   add(tr("formule", "formula"), `<b>${esc(m.formula)}</b> — ${m.symbols.length} ${tr("atomes", "atoms")}`);
-  add(tr("maille a, b, c", "cell a, b, c"), m.cell.map(v => len(v).toFixed(3)).join(", ") + " Å");
+  const mol = m.dim === 0;
+  if (mol) add(tr("maille", "cell"), tr("aucune : molécule isolée (calcul moléculaire de bind)", "none: isolated molecule (bind molecular calculation)"));
+  else if (m.dim < 3) {
+    const lv = m.lattice_vectors, names = m.periodic_axes.split("");
+    let t = lv.map((v, i) => `${names[i]} = ${len(v).toFixed(3)} Å`).join(", ");
+    if (lv.length === 2) t += `, γ = ${(Math.acos((lv[0][0] * lv[1][0] + lv[0][1] * lv[1][1] + lv[0][2] * lv[1][2]) / len(lv[0]) / len(lv[1])) * 180 / Math.PI).toFixed(1)}°`;
+    add(m.dim === 1 ? tr("chaîne (1D), vecteur de répétition", "chain (1D), repetition vector") : tr("couche (2D), vecteurs de répétition", "layer (2D), repetition vectors"),
+        t + ` <span class="help">${tr("seuls ces vecteurs sont envoyés à bind (pas de vide)", "only these vectors are sent to bind (no vacuum)")}</span>`);
+  }
+  else add(tr("maille a, b, c", "cell a, b, c"), m.cell.map(v => len(v).toFixed(3)).join(", ") + " Å");
   add(tr("électrons de valence", "valence electrons"), m.electrons);
-  add(tr("orbitales atomiques", "atomic orbitals"), m.orbitals.length + tr(" (taille de la matrice H(k))", " (size of the H(k) matrix)"));
+  add(tr("orbitales atomiques", "atomic orbitals"), m.orbitals.length + (mol ? tr(" (taille de la matrice H)", " (size of the H matrix)")
+      : tr(" (taille de la matrice H(k))", " (size of the H(k) matrix)")));
   const cp = m.custom_params || {};
   if (Object.keys(cp).length)
     add(tr("paramètres eHT", "eHT parameters"), `<b>${tr("ajustés", "fitted")}</b> ${tr("pour", "for")} ${Object.values(cp).map(l => esc(l.split(" ")[0])).join(", ")}` +
@@ -738,8 +1106,10 @@ function renderPreview(r) {
     add(tr("paramètres eHT", "eHT parameters"), tr(`standard : <b>aucun élément de ${esc(parms.name)} n'est dans la structure</b>`,
         `standard: <b>no element of ${esc(parms.name)} is in the structure</b>`));
   else add(tr("paramètres eHT", "eHT parameters"), "standard (eht_parms.dat)");
-  add(tr("grille de k", "k-point mesh"), `${m.kmesh.join(" × ")} → <b>${m.nkpts_irreducible}</b> ${tr("points (renversement du temps)", "points (time reversal)")}`);
-  add(tr("mailles voisines (recouvrements)", "neighbor cells (overlaps)"), m.overlap_cells.join(" × "));
+  if (!mol) {
+    add(tr("grille de k", "k-point mesh"), `${m.kmesh.join(" × ")} → <b>${m.nkpts_irreducible}</b> ${tr("points (renversement du temps)", "points (time reversal)")}`);
+    add(tr("mailles voisines (recouvrements)", "neighbor cells (overlaps)"), m.overlap_cells.join(" × "));
+  }
   if (m.band) add(tr("chemin de bandes", "band path"), `<code>${esc(m.band.path)}</code> (${m.band.npts_per_segment} ${tr("points par segment", "points per segment")})`);
   else add(tr("chemin de bandes", "band path"), tr("aucun", "none"));
   add(tr("DOS projetées", "projected DOS"), m.pdos.length ? m.pdos.map(p => esc(p.label)).join(", ") : tr("aucune", "none"));
@@ -760,8 +1130,13 @@ function renderPreview(r) {
   $("preview").innerHTML = `<table class="kv">${rows.join("")}</table>
     <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(r.cmd)}</pre></details>
     <details><summary>${tr("Entrée bind", "bind input")} (${r.bind.split("\n").length} ${tr("lignes", "lines")})</summary><pre>${esc(r.bind)}</pre></details>`;
+  fragTable(m);
   XV.set(m, bondCriterion());
   showBZ(m);
+  syncEnabled();
+  // σ selon la périodicité, tant que l'utilisateur ne l'a pas fixé : chaîne 0.02 eV, couche 0.1 eV (grille de k dense),
+  // sinon 0.15 eV ; les pics de bord de bande (van Hove) restent ainsi au bord de la bande
+  sigmaDefault();
   $("preview").querySelectorAll("tr.bondrow").forEach(tr => tr.addEventListener("click", () => {
     const on = !tr.classList.contains("on");
     $("preview").querySelectorAll("tr.bondrow").forEach(t => t.classList.remove("on"));
@@ -824,7 +1199,7 @@ function showJob(job) {
   }
   if (job.state === "done") {
     setStatus("ok", tr(`« ${job.name} » terminé en ${job.seconds} s`, `“${job.name}” finished in ${job.seconds} s`));
-    const page = `/runs/${encodeURIComponent(job.name)}/${encodeURIComponent(job.name)}_view.html`;
+    const page = job.base + encodeURIComponent(job.name) + "_view.html";       // dossier de calculs de l'utilisateur
     $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${tr("Ouvrir la page ehtview", "Open the ehtview page")} ↗</a>
       <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(job.cmd)}</pre></details>`;
   } else {
@@ -880,40 +1255,58 @@ async function refreshRuns() {
   try { allRuns = await (await fetch("/api/runs")).json(); } catch { return; }
   renderRuns();
 }
+let runSel = null;                       // calcul choisi dans le menu (racine/dossier)
+try { runSel = localStorage.getItem("eht-run-sel"); } catch (e) {}
+const runKey = r => r.root + "/" + (r.folder || "") + "/" + r.name;
 function renderRuns() {
   const how = $("runs-group").value, q = $("runs-filter").value.trim().toLowerCase();
   const runs = allRuns.filter(r => !q || [r.name, r.root, r.folder, (r.summary || {}).formula, ...((r.summary || {}).elements || [])]
     .some(x => x && String(x).toLowerCase().includes(q)));
   $("runs-count").textContent = q ? `${runs.length} / ${allRuns.length}` : String(allRuns.length);
-  if (!runs.length) { $("runs").innerHTML = `<p class="muted">${tr("Aucun.", "None.")}</p>`; return; }
-  const url = (r, f) => r.base + encodeURIComponent(f);
-  const link = (r, f) => `<a href="${url(r, f)}" target="_blank" rel="noopener">${esc(f)}</a>`;
-  const row = r => {
+  const sel = $("runs-sel");
+  if (!runs.length) { sel.innerHTML = ""; sel.disabled = true; $("runs").innerHTML = `<p class="muted">${tr("Aucun.", "None.")}</p>`; return; }
+  sel.disabled = false;
+  // une option par calcul : « nom — formule · 3D · gap »
+  const gapTxt = s => s.gap === null || s.gap === undefined ? "" : s.gap <= 0.05 ? tr("pas de gap", "no gap") : s.gap.toFixed(2) + " eV";
+  const opt = r => {
     const s = r.summary || {};
-    const gap = s.gap === null || s.gap === undefined ? "—"
-      : s.gap <= 0.05 ? tr("pas de gap", "no gap") : s.gap.toFixed(2) + " eV";
-    return `<tr><td><b>${esc(r.name)}</b>${r.running ? ` <span class="muted">${tr("(en cours)", "(running)")}</span>` : ""}
-        <div class="muted" style="font-size:11.5px">${esc(r.root + (r.folder ? "/" + r.folder : ""))}</div></td>
-      <td>${esc(s.formula || "?")}${s.params === "fitted" ? ` <span class="muted" title="${tr("paramètres eHT ajustés", "fitted eHT parameters")}">*</span>` : ""}</td>
-      <td>${dimBadges(s)}</td><td style="white-space:nowrap">${gap}</td>
-      <td class="muted" style="white-space:nowrap">${esc(r.mtime)}</td>
-      <td>${r.page ? `<a href="${url(r, r.page)}" target="_blank" rel="noopener">${tr("ouvrir", "open")}</a>` : '<span class="muted">—</span>'}</td>
-      <td class="files"><details><summary>${r.files.length}</summary>
-        ${r.files.filter(f => f !== r.page).map(f => link(r, f)).join(" ")}</details></td></tr>`;
+    const bits = [s.formula || "?", s.periodicity !== null && s.periodicity !== undefined ? s.periodicity + "D" : "", gapTxt(s)].filter(Boolean);
+    return `<option value="${esc(runKey(r))}">${esc(r.name)} — ${esc(bits.join(" · "))}${r.running ? " " + tr("(en cours)", "(running)") : ""}</option>`;
   };
-  const head = `<tr><th>${tr("calcul", "run")}</th><th>${tr("formule", "formula")}</th><th>${tr("dimension", "dimension")}</th>
-    <th>gap</th><th>date</th><th>page</th><th>${tr("fichiers", "files")}</th></tr>`;
-  if (how === "none") { $("runs").innerHTML = `<table>${head}${runs.map(row).join("")}</table>`; return; }
-  const groups = new Map();
-  for (const r of runs) {
-    const [k, label] = groupOf(r, how);
-    if (!groups.has(k)) groups.set(k, { label, rows: [] });
-    groups.get(k).rows.push(r);
+  if (how === "none") sel.innerHTML = runs.map(opt).join("");
+  else {
+    const groups = new Map();
+    for (const r of runs) {
+      const [k, label] = groupOf(r, how);
+      if (!groups.has(k)) groups.set(k, { label, rows: [] });
+      groups.get(k).rows.push(r);
+    }
+    sel.innerHTML = [...groups.entries()].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
+      .map(([k, g]) => `<optgroup label="${esc(g.label)} (${g.rows.length})">${g.rows.map(opt).join("")}</optgroup>`).join("");
   }
-  $("runs").innerHTML = [...groups.entries()].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
-    .map(([k, g]) => `<details class="grp" open><summary>${esc(g.label)} <span class="muted">(${g.rows.length})</span></summary>
-      <table>${head}${g.rows.map(row).join("")}</table></details>`).join("");
+  if (runSel && runs.some(r => runKey(r) === runSel)) sel.value = runSel;
+  renderRunDetail();
 }
+// détails du calcul choisi : page, dimension, gap, date, dossier, fichiers
+function renderRunDetail() {
+  const key = $("runs-sel").value;
+  const r = allRuns.find(x => runKey(x) === key);
+  if (!r) { $("runs").innerHTML = ""; return; }
+  runSel = key;
+  try { localStorage.setItem("eht-run-sel", key); } catch (e) {}
+  const s = r.summary || {};
+  const url = f => r.base + encodeURIComponent(f);
+  const gap = s.gap === null || s.gap === undefined ? "—" : s.gap <= 0.05 ? tr("pas de gap", "no gap") : s.gap.toFixed(2) + " eV";
+  $("runs").innerHTML = `<div class="rsum">
+      ${r.page ? `<a href="${url(r.page)}" target="_blank" rel="noopener"><b>${tr("ouvrir la page", "open the page")}</b></a>` : `<span class="muted">${tr("pas de page", "no page")}</span>`}
+      <span>${esc(s.formula || "?")}${s.params === "fitted" ? ` <span class="muted" title="${tr("paramètres eHT ajustés", "fitted eHT parameters")}">*</span>` : ""}</span>
+      <span>${dimBadges(s)}</span><span>gap ${gap}</span><span class="muted">${esc(r.mtime)}</span>
+      <span class="muted">${esc(r.root + (r.folder ? "/" + r.folder : ""))}</span>
+      <details class="files"><summary>${r.files.length} ${tr("fichiers", "files")}</summary>
+        ${r.files.filter(f => f !== r.page).map(f => `<a href="${url(f)}" target="_blank" rel="noopener">${esc(f)}</a>`).join(" ")}</details>
+    </div>`;
+}
+$("runs-sel").addEventListener("change", renderRunDetail);
 try { const g = localStorage.getItem("eht-runs-group"); if (g && [...$("runs-group").options].some(o => o.value === g)) $("runs-group").value = g; } catch (e) {}
 $("runs-group").addEventListener("change", () => { try { localStorage.setItem("eht-runs-group", $("runs-group").value); } catch (e) {} renderRuns(); });
 $("runs-filter").addEventListener("input", renderRuns);
@@ -946,9 +1339,34 @@ const XV = (() => {
     return [[r[0][0], r[1][0], r[2][0]], [r[0][1], r[1][1], r[2][1]], [r[0][2], r[1][2], r[2][2]]];
   }
 
+  // Molécule (0D, fichier sans maille) : la maille envoyée à bind est nulle. Pour l'affichage, chaque direction
+  // sans vecteur reçoit une boîte orthogonale qui entoure les atomes (2 Å de marge), sans répétition.
+  function withBox(meta) {
+    const pax = meta.periodic_axes;                            // 1D, 2D : le vide n'est pas montré
+    const rows = meta.cell.map((v, k) => Math.hypot(...v) > 1e-6 && (pax === undefined || meta.dim === 3 || pax.includes("abc"[k])));
+    const free = [0, 1, 2].filter(k => !rows[k]);
+    if (!free.length) return { ...meta, free: [] };
+    const per = [0, 1, 2].filter(k => rows[k]).map(k => nrm(meta.cell[k]));
+    const dirs = [];                                            // directions orthonormées complémentaires
+    for (const e of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
+      if (dirs.length === free.length) break;
+      let v = e.slice();
+      for (const u of [...per, ...dirs]) { const p = dot(v, u); v = sub(v, u.map(x => x * p)); }
+      if (Math.hypot(...v) > 1e-3) dirs.push(nrm(v));
+    }
+    const cell = meta.cell.map(v => v.slice()); let pos = meta.positions.map(r => r.slice());
+    free.forEach((k, n) => {
+      const u = dirs[n], pr = pos.map(r => dot(r, u)), lo = Math.min(...pr), hi = Math.max(...pr);
+      cell[k] = u.map(x => x * (hi - lo + 4));
+      pos = pos.map(r => r.map((x, j) => x + u[j] * (2 - lo)));
+    });
+    return { ...meta, cell, positions: pos, free };
+  }
+
   // ---- construction des atomes affichés et des liaisons ----
   function build() {
     const sc = $("xv-sc").value.split(",").map(Number), tol = 1e-3;
+    for (const k of M.free) sc[k] = 1;                         // pas de répétition hors des directions périodiques
     const Ginv = inv3(M.cell);                                 // r_cart · Ginv = coordonnées réduites
     const frac = M.positions.map(r => [0, 1, 2].map(j => {
       let f = r[0] * Ginv[0][j] + r[1] * Ginv[1][j] + r[2] * Ginv[2][j];
@@ -971,7 +1389,8 @@ const XV = (() => {
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
       for (let a = -nr; a <= nr; a++) for (let b = -nr; b <= nr; b++) for (let c = -nr; c <= nr; c++) {
         const d = Math.hypot(...sub([0, 1, 2].map(x => rc[j][x] + a * M.cell[0][x] + b * M.cell[1][x] + c * M.cell[2][x]), rc[i]));
-        const cut = crit.rcut || crit.scale * (el(M.symbols[i])[0] + el(M.symbols[j])[0]);
+        let cut = crit.rcut || crit.scale * (el(M.symbols[i])[0] + el(M.symbols[j])[0]);
+        if (!crit.rcut && M.symbols[i] === "H" && M.symbols[j] === "H") cut = Math.max(cut, 1.1);   // H–H jusqu'à 1,1 Å (H₃⁻)
         if (d > 0.1 && d < cut) cellbonds.push([i, j, [a, b, c], d]);
       }
     bonds = [];
@@ -1061,17 +1480,25 @@ const XV = (() => {
 
     // maille de référence (arêtes), derrière tout le reste
     if ($("xv-cell").checked) {
-      const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1]].map(f => P(toCart(f)));
-      const E = [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [2, 4], [2, 6], [3, 5], [3, 6], [4, 7], [5, 7], [6, 7]];
+      // arêtes le long des vecteurs de répétition seulement (1D : un segment, 2D : un parallélogramme) ;
+      // les directions sans vecteur sont prises au milieu de la boîte des atomes
+      const per = [0, 1, 2].filter(k => !M.free.includes(k));
+      const corner = bits => [0, 1, 2].map(k => M.free.includes(k) ? 0.5 : bits[k]);
+      const Cs = [];
+      for (let m = 0; m < 8; m++) { const b = [m & 1, (m >> 1) & 1, (m >> 2) & 1]; if (M.free.every(k => !b[k])) Cs.push(b); }
       ctx.lineWidth = 1; ctx.strokeStyle = "#8a8a8a";
-      for (const [u, v] of E) {
-        if (u === 0) continue;
-        ctx.beginPath(); ctx.moveTo(C[u][0], C[u][1]); ctx.lineTo(C[v][0], C[v][1]); ctx.stroke();
+      for (const b of Cs) for (const k of per) if (!b[k]) {
+        if (b.every(x => !x)) continue;                          // arêtes issues de l'origine : en couleur
+        const e = b.slice(); e[k] = 1;
+        const p = P(toCart(corner(b))), q = P(toCart(corner(e)));
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
       }
-      ctx.lineWidth = 2;                                        // a, b, c en couleur depuis l'origine
-      for (let k = 0; k < 3; k++) {
+      ctx.lineWidth = 2;                                        // vecteurs a, b, c en couleur depuis l'origine
+      const o = P(toCart(corner([0, 0, 0])));
+      for (const k of per) {
+        const e = [0, 0, 0]; e[k] = 1; const q = P(toCart(corner(e)));
         ctx.strokeStyle = AXCOL[k];
-        ctx.beginPath(); ctx.moveTo(C[0][0], C[0][1]); ctx.lineTo(C[k + 1][0], C[k + 1][1]); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
       }
     }
 
@@ -1269,11 +1696,13 @@ const XV = (() => {
   return {
     set(meta, criterion) {
       const first = !M || meta.symbols.length !== M.symbols.length || meta.formula !== M.formula;
-      M = meta; crit = criterion; hl = null; hover = -1;
+      M = withBox(meta); crit = criterion; hl = null; hover = -1;
       $("xv-empty").classList.add("hidden"); $("xv-box").classList.remove("hidden");
       if (first) {                                             // nouvelle structure : supermaille selon la taille
         const n = meta.symbols.length;
-        $("xv-sc").value = n <= 4 ? "2,2,2" : n <= 20 ? "2,2,1" : "1,1,1";
+        $("xv-sc").value = M.free.length === 3 ? "1,1,1" : M.free.length === 2 ? (n <= 8 ? "3,3,3" : "2,2,2")
+          : n <= 4 ? "2,2,2" : n <= 20 ? "2,2,1" : "1,1,1";
+        $("xv-cell").checked = M.free.length < 3;              // molécule : pas de maille à tracer
       }
       if (first) hist = [];
       build(); showMeas();
@@ -1287,7 +1716,7 @@ const XV = (() => {
 })();
 
 function onLang() {
-  document.title = tr("eht-gui : préparer et lancer un calcul de Hückel étendu", "eht-gui: set up and run an extended Hückel calculation");
+  document.title = tr("YARGLA-eHT : préparer et lancer un calcul de Hückel étendu", "YARGLA-eHT: set up and run an extended Hückel calculation");
   parmsInfo(); XV.relabel(); renderRuns();
   if (bzView) bzView.draw();
   if (lastPreview) renderPreview(lastPreview);

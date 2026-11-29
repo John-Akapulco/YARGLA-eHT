@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : administration</title>
+<meta name="title-en" content="YARGLA-eHT: administration">
+<!--
+  Administration, servie par scripts/eht-gui aux seuls logins listés dans eht_utilisateurs/admins.txt :
+  comptes, fichiers et calculs de chaque utilisateur ; nouveau mot de passe ; fichier, calcul ou compte mis à la
+  corbeille (eht_utilisateurs/.corbeille/, rien n'est détruit). Aucune bibliothèque. Licence BSD 2-clauses.
+-->
+<style>
+  :root { --surface: #ffffff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f; --grid: #e3e3e0;
+          --accent: #257de0; --accent-d: #1a5fae; --err: #c62f30; --ok: #0f7a2a; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 12px 22px; position: relative; padding-right: 100px; }
+  header a.home { font-size: 12.5px; color: var(--accent); text-decoration: none; margin-right: 12px; }
+  h1 { font-size: 20px; margin: 2px 0 0; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--text2); font-size: 13px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 40px; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  h2 .hint { font-weight: 400; color: var(--text2); font-size: 12.5px; margin-left: auto; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .muted { color: var(--text2); }
+  input, button, select { font: inherit; }
+  input[type=text], input[type=password] { border: 1px solid #c9c9c5; border-radius: 4px; padding: 3px 6px; }
+  button { border: 1px solid #c9c9c5; background: #fff; border-radius: 5px; padding: 2px 9px; cursor: pointer; }
+  button:hover { background: #f1f1ee; }
+  button.danger { color: var(--err); border-color: #e7b4b4; }
+  button.danger:hover { background: #fdecec; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  th, td { padding: 4px 8px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+  th { color: var(--text2); font-weight: 500; position: sticky; top: 0; background: #fff; }
+  tr.user { cursor: pointer; }
+  tr.user:hover td { background: #f7fafe; }
+  tr.user.sel td { background: #eef5fd; }
+  .badge { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 5px; background: #eef5fd; color: var(--accent-d); }
+  .badge.adm { background: #fff4e0; color: #9a5b00; }
+  .scroll { max-height: 380px; overflow: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 8px 0; }
+  .msg { font-size: 12.5px; padding: 5px 8px; border-radius: 4px; margin: 6px 0; }
+  .msg.err { background: #fdecec; color: var(--err); }
+  .msg.ok { background: #e9f6ec; color: var(--ok); }
+  pre.view { background: #f6f6f3; border-radius: 6px; padding: 8px 10px; font: 12px/1.45 var(--mono); max-height: 360px; overflow: auto; white-space: pre; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1000px) { .grid2 { grid-template-columns: 1fr; } }
+  /* langue */
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  #lang { position: absolute; top: 12px; right: 16px; display: flex; gap: 4px; }
+  #lang button { border: 1px solid transparent; background: none; padding: 3px; border-radius: 4px; line-height: 0; opacity: .45; cursor: pointer; }
+  #lang button.on { opacity: 1; border-color: #b5b5b5; }
+  #lang svg { display: block; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
+</style>
+</head>
+<body>
+<header>
+  <div id="lang"></div>
+  <a href="/" class="home"><span data-l="fr">← Accueil</span><span data-l="en">← Home</span></a>
+  <a href="/espace" class="home"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
+  <h1><span data-l="fr">Administration</span><span data-l="en">Administration</span></h1>
+  <p><span data-l="fr">Comptes, fichiers et calculs des utilisateurs. Les administrateurs sont les logins listés dans
+    <code>eht_utilisateurs/admins.txt</code>. Une suppression met l'élément à la corbeille
+    (<code>eht_utilisateurs/.corbeille/</code>) : rien n'est détruit.</span><span data-l="en">Users' accounts, files and runs. The
+    administrators are the logins listed in <code>eht_utilisateurs/admins.txt</code>. Deleting moves the item to the trash
+    (<code>eht_utilisateurs/.corbeille/</code>): nothing is destroyed.</span></p>
+</header>
+
+<main>
+  <div class="card" id="req-card" hidden>
+    <h2><span data-l="fr">Demandes de statut d'enseignant</span><span data-l="en">Instructor status requests</span> <span class="muted" id="n-req"></span></h2>
+    <div id="reqs"></div>
+    <p class="muted" style="font-size:12.5px"><span data-l="fr">Valider ou refuser ouvre un courriel déjà rédigé dans votre messagerie, adressé au demandeur :
+      vérifiez-le et envoyez-le (le serveur local n'envoie pas de courriel).</span><span data-l="en">Validating or refusing opens a pre-written
+      email to the requester in your mail application: check it and send it (the local server does not send email).</span></p>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">Comptes</span><span data-l="en">Accounts</span> <span class="muted" id="n-users"></span>
+      <span class="hint"><input type="text" id="filter" placeholder="filtrer : nom, login, promotion" data-en-placeholder="filter: name, login, class" size="28"></span></h2>
+    <div class="scroll" id="users"><p class="muted">…</p></div>
+  </div>
+
+  <div class="card" id="detail" hidden>
+    <h2 id="d-title"></h2>
+    <div class="row">
+      <label><span data-l="fr">Nouveau mot de passe</span><span data-l="en">New password</span>
+        <input type="password" id="d-pw" autocomplete="new-password" size="16"></label>
+      <button type="button" id="d-pw-go"><span data-l="fr">Changer le mot de passe</span><span data-l="en">Change the password</span></button>
+      <button type="button" id="d-role"></button>
+      <span style="margin-left:auto"></span>
+      <button type="button" class="danger" id="d-del"><span data-l="fr">Supprimer le compte…</span><span data-l="en">Delete the account…</span></button>
+    </div>
+    <div id="d-msg"></div>
+    <div class="grid2">
+      <div>
+        <h2 style="font-size:14px"><span data-l="fr">Fichiers</span><span data-l="en">Files</span></h2>
+        <div class="scroll" id="d-files"></div>
+        <div id="d-view"></div>
+      </div>
+      <div>
+        <h2 style="font-size:14px"><span data-l="fr">Calculs</span><span data-l="en">Runs</span></h2>
+        <div class="scroll" id="d-runs"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">Calculs du dossier commun</span><span data-l="en">Runs of the shared folder</span>
+      <span class="hint"><span data-l="fr">calculs lancés avant les espaces personnels, et dossiers --scan</span><span data-l="en">runs made before personal spaces, and --scan folders</span></span></h2>
+    <div class="scroll" id="common"><p class="muted">…</p></div>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let LANG = I18N.lang;
+const tr = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : I18N.t(en);
+const L2 = a => Array.isArray(a) ? tr(a[0], a[1]) : a;
+const FLAGS = {
+  fr: '<svg width="22" height="15" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002654"/>' +
+      '<rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg>',
+  en: '<svg width="22" height="15" viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#b22234"/>' +
+      '<path d="M0 1.5h19M0 3.5h19M0 5.5h19M0 7.5h19M0 9.5h19M0 11.5h19" stroke="#fff"/>' +
+      '<rect width="7.6" height="7" fill="#3c3b6e"/><g fill="#fff">' +
+      [1, 3, 5].map(y => [1.3, 3.8, 6.3].map(x => `<circle cx="${x}" cy="${y + 0.2}" r="0.45"/>`).join("")).join("") +
+      '</g></svg>',
+};
+function applyLang() {
+  I18N.apply(LANG);
+  document.querySelectorAll("[data-en-placeholder]").forEach(e => {
+    if (e.dataset.frPlaceholder === undefined) e.dataset.frPlaceholder = e.placeholder;
+    e.placeholder = tr(e.dataset.frPlaceholder, e.dataset.enPlaceholder);
+  });
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+}
+function initLang(onChange) {
+  $("lang").innerHTML = I18N.buttons();
+  $("lang").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.lang === LANG) return;
+    LANG = b.dataset.lang; try { localStorage.setItem("eht-lang", LANG); } catch (e) {}
+    applyLang(); onChange();
+  }));
+  applyLang();
+}
+async function api(url, body) {
+  const r = await fetch(url, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((LANG !== "fr" && j.error_en && I18N.t(j.error_en)) || j.error || r.statusText);
+  return j;
+}
+const msg = (text, ok) => { $("d-msg").innerHTML = text ? `<div class="msg ${ok ? "ok" : "err"}">${text}</div>` : ""; };
+const kindLabel = k => k === "params" ? tr("paramètres eHT", "eHT parameters") : tr("structure", "structure");
+const gapTxt = s => s.gap === null || s.gap === undefined ? "—" : s.gap <= 0.05 ? tr("pas de gap", "no gap") : s.gap.toFixed(2) + " eV";
+
+let ME = null, USERS = [], SEL = null, DETAIL = null, COMMON = [];
+
+// demandes de statut d'enseignant : validation, refus, retrait ; un courriel rédigé s'ouvre dans la messagerie
+function renderReqs() {
+  const R = USERS.filter(u => u.request);
+  $("req-card").hidden = !R.length;
+  $("n-req").textContent = R.length ? `(${R.length})` : "";
+  $("reqs").innerHTML = `<table><tr><th>${tr("nom", "name")}</th><th>login</th><th>${tr("adresse", "address")}</th><th>message</th><th>date</th><th></th></tr>` +
+    R.map(u => `<tr><td>${esc(u.prenom)} ${esc(u.nom)} <span class="muted">${esc(u.promotion)}</span></td><td><code>${esc(u.login)}</code></td>
+      <td><a href="mailto:${esc(u.request.email)}">${esc(u.request.email)}</a></td><td>${esc(u.request.message || "")}</td>
+      <td class="muted">${esc(u.request.date)}</td>
+      <td style="white-space:nowrap"><button type="button" data-ok="${esc(u.login)}">${tr("Valider", "Validate")}</button>
+        <button type="button" class="danger" data-no="${esc(u.login)}">${tr("Refuser", "Refuse")}</button></td></tr>`).join("") + "</table>";
+  $("reqs").querySelectorAll("[data-ok]").forEach(b => b.onclick = () => teach("instructor-accept", b.dataset.ok));
+  $("reqs").querySelectorAll("[data-no]").forEach(b => b.onclick = () => teach("instructor-refuse", b.dataset.no));
+}
+async function teach(action, login) {
+  try {
+    const j = await api("/api/admin/action", { action, login });
+    if (j.email && action !== "instructor-revoke") {
+      const ok = action === "instructor-accept", who = `${j.prenom} ${j.nom}`.trim();
+      const subject = ok ? "YARGLA-eHT : statut d'enseignant validé" : "YARGLA-eHT : demande de statut d'enseignant";
+      const body = ok
+        ? `Bonjour ${who},\n\nVotre statut d'enseignant sur YARGLA-eHT est validé (login : ${j.login}). Après connexion, le lien « Administration pédagogique » de votre espace permet de choisir les exemples visibles des étudiants et de masquer les corrigés des fiches.\n\nCordialement,\n${ME.prenom} ${ME.nom}`
+        : `Bonjour ${who},\n\nVotre demande de statut d'enseignant sur YARGLA-eHT (login : ${j.login}) n'a pas pu être acceptée.\n\nCordialement,\n${ME.prenom} ${ME.nom}`;
+      location.href = `mailto:${encodeURIComponent(j.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+    await reload(); if (SEL) select(SEL);
+  } catch (e) { alert(e.message); }
+}
+function renderUsers() {
+  const q = $("filter").value.trim().toLowerCase();
+  const list = USERS.filter(u => !q || [u.nom, u.prenom, u.login, u.promotion].some(x => String(x).toLowerCase().includes(q)));
+  $("n-users").textContent = `(${q ? list.length + " / " : ""}${USERS.length})`;
+  $("users").innerHTML = !USERS.length ? `<p class="muted">${tr("Aucun compte.", "No account.")}</p>` :
+    `<table><tr><th>${tr("promotion", "class")}</th><th>${tr("nom", "last name")}</th><th>${tr("prénom", "first name")}</th><th>login</th>
+      <th>${tr("créé le", "created")}</th><th>${tr("fichiers", "files")}</th><th>${tr("calculs", "runs")}</th><th>${tr("dernière activité", "last activity")}</th></tr>` +
+    list.map(u => `<tr class="user${u.login === SEL ? " sel" : ""}" data-login="${esc(u.login)}"><td>${esc(u.promotion)}</td><td>${esc(u.nom)}</td>
+      <td>${esc(u.prenom)}</td><td><code>${esc(u.login)}</code>${u.admin ? ` <span class="badge adm">admin</span>` : ""}${u.role === "enseignant" ? ` <span class="badge">${tr("enseignant", "instructor")}</span>` : ""}${u.request ? ` <span class="badge adm">${tr("demande", "request")}</span>` : ""}</td>
+      <td class="muted">${esc(u.cree)}</td><td>${u.nfiles}</td><td>${u.nruns}</td><td class="muted">${esc(u.last)}</td></tr>`).join("") + "</table>";
+  $("users").querySelectorAll("tr.user").forEach(tr_ => tr_.onclick = () => select(tr_.dataset.login));
+}
+async function select(login) {
+  SEL = login; renderUsers(); msg("");
+  try { DETAIL = await api("/api/admin/user?login=" + encodeURIComponent(login)); } catch (e) { return msg(esc(e.message)); }
+  renderDetail();
+}
+function renderDetail() {
+  const u = USERS.find(x => x.login === SEL);
+  if (!u || !DETAIL) { $("detail").hidden = true; return; }
+  $("detail").hidden = false;
+  $("d-title").innerHTML = `${esc(u.prenom)} ${esc(u.nom)} · ${esc(u.promotion)} · <code>${esc(u.login)}</code>`;
+  $("d-del").disabled = u.login === ME.login;
+  $("d-role").hidden = u.admin;
+  $("d-role").textContent = u.role === "enseignant" ? tr("Retirer le statut d'enseignant", "Remove instructor status") : tr("Donner le statut d'enseignant", "Grant instructor status");
+  $("d-role").onclick = () => teach(u.role === "enseignant" ? "instructor-revoke" : "instructor-accept", u.login);
+  $("d-files").innerHTML = !DETAIL.files.length ? `<p class="muted">${tr("Aucun fichier.", "No file.")}</p>` :
+    `<table><tr><th>${tr("fichier", "file")}</th><th>${tr("type", "type")}</th><th>date</th><th></th></tr>` +
+    DETAIL.files.map(f => `<tr><td><code>${esc(f.name)}</code></td><td>${kindLabel(f.kind)}</td><td class="muted">${esc(f.mtime)}</td>
+      <td style="white-space:nowrap"><button type="button" data-view="${esc(f.name)}">${tr("voir", "view")}</button>
+      <button type="button" class="danger" data-delf="${esc(f.name)}">${tr("supprimer", "delete")}</button></td></tr>`).join("") + "</table>";
+  $("d-runs").innerHTML = !DETAIL.runs.length ? `<p class="muted">${tr("Aucun calcul.", "No run.")}</p>` :
+    `<table><tr><th>${tr("calcul", "run")}</th><th>${tr("formule", "formula")}</th><th>gap</th><th>date</th><th></th></tr>` +
+    DETAIL.runs.map(r => { const s = r.summary || {};
+      return `<tr><td><b>${esc(r.name)}</b></td><td>${esc(s.formula || "?")}${s.periodicity !== null && s.periodicity !== undefined ? ` <span class="badge">${s.periodicity}D</span>` : ""}</td>
+        <td>${gapTxt(s)}</td><td class="muted">${esc(r.mtime)}</td>
+        <td style="white-space:nowrap">${r.page ? `<a href="${r.base + encodeURIComponent(r.page)}" target="_blank" rel="noopener">${tr("page", "page")}</a> ` : ""}
+        <button type="button" class="danger" data-delr="${esc(r.folder ? r.folder.split("/")[0] : r.name)}">${tr("supprimer", "delete")}</button></td></tr>`; }).join("") + "</table>";
+  $("d-files").querySelectorAll("[data-view]").forEach(b => b.onclick = () => view(b.dataset.view));
+  $("d-files").querySelectorAll("[data-delf]").forEach(b => b.onclick = () => act("delete-file", b.dataset.delf,
+    tr(`Mettre le fichier « ${b.dataset.delf} » de ${SEL} à la corbeille ?`, `Move file “${b.dataset.delf}” of ${SEL} to the trash?`)));
+  $("d-runs").querySelectorAll("[data-delr]").forEach(b => b.onclick = () => act("delete-run", b.dataset.delr,
+    tr(`Mettre le calcul « ${b.dataset.delr} » de ${SEL} à la corbeille ?`, `Move run “${b.dataset.delr}” of ${SEL} to the trash?`)));
+}
+async function view(name) {
+  try {
+    const j = await api(`/api/admin/file?login=${encodeURIComponent(SEL)}&name=${encodeURIComponent(name)}`);
+    $("d-view").innerHTML = `<div class="row"><b><code>${esc(j.name)}</code></b> <span class="muted">${tr("(lecture seule)", "(read only)")}</span>
+      <button type="button" id="v-close" style="margin-left:auto">${tr("fermer", "close")}</button></div><pre class="view">${esc(j.text)}</pre>`;
+    $("v-close").onclick = () => { $("d-view").innerHTML = ""; };
+  } catch (e) { msg(esc(e.message)); }
+}
+async function act(action, name, question) {
+  if (!confirm(question)) return;
+  try {
+    const j = await api("/api/admin/action", { action, login: SEL, name });
+    msg(esc(L2(j.message)), true);
+    await reload(); await select(SEL);
+  } catch (e) { msg(esc(e.message)); }
+}
+$("d-pw-go").onclick = async () => {
+  const pw = $("d-pw").value;
+  if (pw.length < 8) return msg(tr("mot de passe : 8 caractères au moins", "password: at least 8 characters"));
+  if (!confirm(tr(`Remplacer le mot de passe de ${SEL} ? Communiquez-lui le nouveau.`, `Replace the password of ${SEL}? Give them the new one.`))) return;
+  try { const j = await api("/api/admin/action", { action: "password", login: SEL, password: pw }); $("d-pw").value = ""; msg(esc(L2(j.message)), true); }
+  catch (e) { msg(esc(e.message)); }
+};
+$("d-del").onclick = async () => {
+  const typed = prompt(tr(`Supprimer le compte ${SEL} ? Ses fichiers et calculs iront à la corbeille. Tapez le login pour confirmer :`,
+                          `Delete the account ${SEL}? Their files and runs go to the trash. Type the login to confirm:`));
+  if (typed === null) return;
+  if (typed.trim().toLowerCase() !== SEL) return msg(tr("login mal recopié : rien n'est fait", "login mistyped: nothing done"));
+  try {
+    const j = await api("/api/admin/action", { action: "delete-account", login: SEL });
+    SEL = null; DETAIL = null; $("detail").hidden = true;
+    await reload();
+    $("users").insertAdjacentHTML("beforebegin", `<div class="msg ok">${esc(L2(j.message))}</div>`);
+  } catch (e) { msg(esc(e.message)); }
+};
+function renderCommon() {
+  $("common").innerHTML = !COMMON.length ? `<p class="muted">${tr("Aucun.", "None.")}</p>` :
+    `<table><tr><th>${tr("calcul", "run")}</th><th>${tr("dossier", "folder")}</th><th>${tr("formule", "formula")}</th><th>date</th><th></th></tr>` +
+    COMMON.map(r => `<tr><td><b>${esc(r.name)}</b></td><td class="muted">${esc(r.root + (r.folder ? "/" + r.folder : ""))}</td>
+      <td>${esc((r.summary || {}).formula || "?")}</td><td class="muted">${esc(r.mtime)}</td>
+      <td>${r.page ? `<a href="${r.base + encodeURIComponent(r.page)}" target="_blank" rel="noopener">${tr("page", "page")}</a>` : ""}</td></tr>`).join("") + "</table>";
+}
+async function reload() {
+  USERS = await api("/api/admin/users");
+  renderReqs();
+  renderUsers();
+}
+$("filter").addEventListener("input", renderUsers);
+
+(async () => {
+  initLang(() => { renderUsers(); renderDetail(); renderCommon(); });
+  try { const a = await api("/api/account"); ME = a.login ? a : null; } catch (e) { ME = null; }
+  if (!ME || !ME.admin) { location.href = ME ? "/espace" : "/?connexion"; return; }
+  await reload();
+  const runs = await api("/api/runs").catch(() => []);
+  COMMON = runs.filter(r => !r.root.startsWith("u-") && r.root !== "exemples");
+  renderCommon();
+})();
+</script>
+</body>
+</html>

@@ -39,21 +39,21 @@ run() {   # run ÉTIQUETTE commande... : journal dans ÉTIQUETTE.log
 
 echo "Calculs des fiches :"
 cd "$work/examples/01_chaine_H"
-run TP1_1A  bash -c "'$BIND' H_chaine.bind && ../../bin/ehtview H_chaine.bind -sigma 0.1"
-run TP1_2A  bash -c "'$BIND' H_chaine_2A.bind && ../../bin/ehtview H_chaine_2A.bind -sigma 0.3"
+run TP1_1A  bash -c "'$BIND' H_chaine.bind && ../../bin/ehtview H_chaine.bind -smear gauss -sigma 0.1"
+run TP1_2A  bash -c "'$BIND' H_chaine_2A.bind && ../../bin/ehtview H_chaine_2A.bind -smear gauss -sigma 0.3"
 cd "$work/examples/02_fluor_cubique"
-run TP2     "${R[@]}" -v "-sigma 0.3 -fatorb" F_cubique.POSCAR --kmesh 25 25 25 --pdos orbital --rcut 2.1 --cohp
+run TP2     "${R[@]}" -v "-smear gauss -sigma 0.3 -fatorb" F_cubique.POSCAR --kmesh 25 25 25 --pdos orbital --rcut 2.1 --cohp
 cd "$work/examples/03_diamant"
-run TP3     "${R[@]}" -v "-sigma 0.3" diamant.POSCAR --kmesh 20 20 20 --cohp
+run TP3     "${R[@]}" -v "-smear gauss -sigma 0.3" diamant.POSCAR --kmesh 20 20 20 --cohp
 cd "$work/examples/04_sodium"
-run TP4     "${R[@]}" -v "-sigma 0.3" Na_cc.POSCAR --kmesh 20 20 20 --params Na_PBE.parms --cohp
-run TP4_std "${R[@]}" -n Na_std -v "-sigma 0.3" Na_cc.POSCAR --kmesh 20 20 20 --cohp
+run TP4     "${R[@]}" -v "-smear gauss -sigma 0.3" Na_cc.POSCAR --kmesh 20 20 20 --params Na_PBE.parms --cohp
+run TP4_std "${R[@]}" -n Na_std -v "-smear gauss -sigma 0.3" Na_cc.POSCAR --kmesh 20 20 20 --cohp
 cd "$work/examples/05_silicium"
-run TP5     "${R[@]}" -n Si -v "-sigma 0.3" Si.POSCAR --kmesh 20 20 20 --params Si_HSE06.parms --cohp
-run TP5_std "${R[@]}" -n Si_std -v "-sigma 0.3" Si.POSCAR --kmesh 20 20 20 --cohp
+run TP5     "${R[@]}" -n Si -v "-smear gauss -sigma 0.3" Si.POSCAR --kmesh 20 20 20 --params Si_HSE06.parms --cohp
+run TP5_std "${R[@]}" -n Si_std -v "-smear gauss -sigma 0.3" Si.POSCAR --kmesh 20 20 20 --cohp
 cd "$work/examples/06_graphite"
-run TP6     "${R[@]}" -v "-sigma 0.3 -fatorb" graphite.POSCAR --kmesh 25 25 25 --params C_graphite_PBE.parms --pdos orbital --cohp
-run TP6_std "${R[@]}" -n graphite_std -v "-sigma 0.3 -fatorb" graphite.POSCAR --kmesh 25 25 25 --pdos orbital --cohp
+run TP6     "${R[@]}" -v "-smear gauss -sigma 0.3 -fatorb" graphite.POSCAR --kmesh 25 25 25 --params C_graphite_PBE.parms --pdos orbital --cohp
+run TP6_std "${R[@]}" -n graphite_std -v "-smear gauss -sigma 0.3 -fatorb" graphite.POSCAR --kmesh 25 25 25 --pdos orbital --cohp
 
 echo
 echo "Comparaison aux corrigés :"

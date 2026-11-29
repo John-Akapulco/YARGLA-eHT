@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : mon espace</title>
+<meta name="title-en" content="YARGLA-eHT: my space">
+<!--
+  Page de l'utilisateur connecté, servie par scripts/eht-gui (réservée : sans session, retour à l'accueil) :
+  nouveau calcul, éditeur de fichiers, ses calculs et ses fichiers. Aucune bibliothèque. Licence BSD 2-clauses.
+-->
+<style>
+  :root {
+    --surface: #ffffff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f;
+    --grid: #e3e3e0; --accent: #257de0; --accent-d: #1a5fae;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 12px 22px 12px; position: relative; padding-right: 100px; }
+  header a.home { font-size: 12.5px; color: var(--accent); text-decoration: none; margin-right: 12px; }
+  h1 { font-size: 20px; margin: 2px 0 0; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--text2); font-size: 13.5px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px 22px 40px; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; }
+  h2 .hint { font-weight: 400; color: var(--text2); font-size: 12.5px; margin-left: auto; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .muted { color: var(--text2); }
+  .two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+  .two .card { margin-bottom: 0; }
+  .mods { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 1000px) { .mods { grid-template-columns: 1fr; } }
+  .mod { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 12px 16px; display: flex;
+         flex-direction: column; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .mod:hover { border-color: var(--accent); box-shadow: 0 0 0 2px #257de033; }
+  .mod h2 a { color: var(--text); }
+  .mod:hover h2 a { color: var(--accent); }
+  .mod h2 .go { margin-left: auto; color: var(--accent); font-size: 18px; }
+  .mod svg.ill { display: block; margin: 0 auto 4px; max-width: 100%; height: auto; }
+  .mod p { margin: 2px 0; font-size: 12.5px; color: var(--text2); }
+  .btn { display: inline-block; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px;
+         padding: 7px 16px; font-weight: 600; cursor: pointer; font: inherit; }
+  .btn:hover { background: var(--accent-d); text-decoration: none; }
+  .btn.alt { background: #fff; color: var(--accent); }
+  .btn.alt:hover { background: #eef5fd; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 8px 0; }
+  select, input, button { font: inherit; }
+  select { border: 1px solid #c9c9c5; border-radius: 4px; padding: 3px 6px; max-width: 100%; }
+  button { border: 1px solid #c9c9c5; background: #fff; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  th, td { padding: 4px 8px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+  th { color: var(--text2); font-weight: 500; }
+  .badge { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 5px; background: #eef5fd; color: var(--accent-d); }
+  .scroll { max-height: 420px; overflow: auto; }
+  /* langue */
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  #lang { position: absolute; top: 12px; right: 16px; display: flex; gap: 4px; }
+  #lang button { border: 1px solid transparent; background: none; padding: 3px; border-radius: 4px; line-height: 0; opacity: .45; cursor: pointer; }
+  #lang button:hover { opacity: .8; background: none; }
+  #lang button.on { opacity: 1; border-color: #b5b5b5; }
+  #lang svg { display: block; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
+</style>
+</head>
+<body>
+<header>
+  <div id="lang"></div>
+  <a href="/" class="home"><span data-l="fr">← Accueil</span><span data-l="en">← Home</span></a>
+  <span id="admin-link"></span>
+  <h1><span data-l="fr">Mon espace</span><span data-l="en">My space</span> <span style="font-weight:400;color:var(--text2);font-size:15px">· YARGLA-eHT</span></h1>
+  <p><span id="who"></span> · <button type="button" id="logout"><span data-l="fr">Se déconnecter</span><span data-l="en">Log out</span></button></p>
+</header>
+
+<main>
+  <h2 style="margin:0 0 8px"><span data-l="fr">Choisir un module</span><span data-l="en">Choose a module</span></h2>
+  <div class="mods">
+    <div class="mod" data-href="/huckel">
+      <h2><a href="/huckel"><span data-l="fr">Hückel simple : systèmes π et réactivité</span><span data-l="en">Simple Hückel: π systems and reactivity</span></a><span class="go">→</span></h2>
+      <svg class="ill" viewBox="0 0 320 200" width="300" height="188" aria-label="benzène et niveaux π">
+        <g font-family="system-ui, sans-serif" font-size="11">
+          <polygon points="80,52 115,72 115,112 80,132 45,112 45,72" fill="none" stroke="#555" stroke-width="2.5"/>
+          <g fill="#257de0" fill-opacity=".8" stroke="#257de0">
+            <circle cx="80" cy="52" r="11"/><circle cx="115" cy="72" r="11"/><circle cx="115" cy="112" r="11"/>
+            <circle cx="80" cy="132" r="11"/><circle cx="45" cy="112" r="11"/><circle cx="45" cy="72" r="11"/>
+          </g>
+          <text x="80" y="168" text-anchor="middle" fill="#5f5f5f">OM π la plus liante</text>
+          <g stroke-width="2.4">
+            <line x1="205" y1="170" x2="245" y2="170" stroke="#191919"/>
+            <line x1="180" y1="125" x2="220" y2="125" stroke="#191919"/><line x1="230" y1="125" x2="270" y2="125" stroke="#191919"/>
+            <line x1="180" y1="65" x2="220" y2="65" stroke="#8a8a8a"/><line x1="230" y1="65" x2="270" y2="65" stroke="#8a8a8a"/>
+            <line x1="205" y1="22" x2="245" y2="22" stroke="#8a8a8a"/>
+          </g>
+          <g stroke="#191919" stroke-width="1.3" fill="none">
+            <path d="M221,175L221,163M218.6,166L221,163L223.4,166M229,163L229,175M226.6,172L229,175L231.4,172"/>
+            <path d="M196,130L196,118M193.6,121L196,118L198.4,121M204,118L204,130M201.6,127L204,130L206.4,127"/>
+            <path d="M246,130L246,118M243.6,121L246,118L248.4,121M254,118L254,130M251.6,127L254,130L256.4,127"/>
+          </g>
+          <line x1="175" y1="95" x2="300" y2="95" stroke="#ccc" stroke-dasharray="3 3"/>
+          <text x="302" y="98" fill="#999">α</text>
+          <text x="250" y="174" fill="#5f5f5f">α+2β</text><text x="274" y="129" fill="#5f5f5f">α+β</text>
+          <text x="274" y="69" fill="#5f5f5f">α−β</text><text x="250" y="26" fill="#5f5f5f">α−2β</text>
+          <text x="225" y="196" text-anchor="middle" fill="#5f5f5f" font-size="10.5">délocalisation : 2β</text>
+        </g>
+      </svg>
+      <p><span data-l="fr">Constructeur de systèmes π au clic ; Hückel simple ou eHT π ; charges, indices, orbitales frontières.</span><span data-l="en">Click-to-build π systems; simple Hückel or eHT π; charges, bond orders, frontier orbitals.</span></p>
+    </div>
+
+    <div class="mod" data-href="/calcul?module=fragments">
+      <h2><a href="/calcul?module=fragments"><span data-l="fr">Orbitales de fragments : interactions orbitalaires des molécules</span><span data-l="en">Fragment orbitals: orbital interactions in molecules</span></a><span class="go">→</span></h2>
+      <svg class="ill" viewBox="0 0 320 200" width="300" height="188" aria-label="diagramme d'interaction à trois orbitales de fragments">
+        <g font-family="system-ui, sans-serif" font-size="11">
+          <text x="55" y="14" text-anchor="middle" fill="#f47230" font-weight="600">A</text>
+          <text x="160" y="14" text-anchor="middle" fill="#191919" font-weight="600">A–B</text>
+          <text x="265" y="14" text-anchor="middle" fill="#00b894" font-weight="600">B</text>
+          <!-- traits : plein = contribution majoritaire, pointillés = minoritaire -->
+          <g stroke-width="1.6">
+            <line x1="80" y1="118" x2="135" y2="42" stroke="#f47230"/>
+            <line x1="80" y1="118" x2="135" y2="166" stroke="#f47230" stroke-dasharray="4 3" stroke-width="1.2"/>
+            <line x1="240" y1="138" x2="185" y2="166" stroke="#00b894"/>
+            <line x1="240" y1="138" x2="185" y2="42" stroke="#00b894" stroke-dasharray="4 3" stroke-width="1.2"/>
+            <line x1="240" y1="102" x2="185" y2="102" stroke="#00b894"/>
+          </g>
+          <g stroke-width="2.4">
+            <line x1="30" y1="118" x2="80" y2="118" stroke="#f47230"/>
+            <line x1="240" y1="138" x2="290" y2="138" stroke="#00b894"/><line x1="240" y1="102" x2="290" y2="102" stroke="#00b894"/>
+            <line x1="135" y1="166" x2="185" y2="166" stroke="#191919"/>
+            <line x1="135" y1="102" x2="185" y2="102" stroke="#191919"/>
+            <line x1="135" y1="42" x2="185" y2="42" stroke="#8a8a8a"/>
+          </g>
+          <g stroke="#191919" stroke-width="1.3" fill="none">
+            <path d="M51,123L51,111M48.6,114L51,111L53.4,114M59,111L59,123M56.6,120L59,123L61.4,120"/>
+            <path d="M261,143L261,131M258.6,134L261,131L263.4,134M269,131L269,143M266.6,140L269,143L271.4,140"/>
+            <path d="M156,171L156,159M153.6,162L156,159L158.4,162M164,159L164,171M161.6,168L164,171L166.4,168"/>
+            <path d="M156,107L156,95M153.6,98L156,95L158.4,98M164,95L164,107M161.6,104L164,107L166.4,104"/>
+          </g>
+          <text x="160" y="36" text-anchor="middle" fill="#5f5f5f" font-size="10">antiliante</text>
+          <text x="160" y="93" text-anchor="middle" fill="#5f5f5f" font-size="10">non liante</text>
+          <text x="160" y="182" text-anchor="middle" fill="#5f5f5f" font-size="10">liante</text>
+          <text x="160" y="196" text-anchor="middle" fill="#5f5f5f" font-size="10.5">trait plein : majoritaire · pointillés : minoritaire</text>
+        </g>
+      </svg>
+      <p><span data-l="fr">Molécules seules (0D), découpées en fragments : diagramme d'interaction, diagramme d'OM, étiquettes de symétrie, donation et rétrodonation.</span><span data-l="en">Molecules only (0D), split into fragments: interaction diagram, MO diagram, symmetry labels, donation and back-donation.</span></p>
+    </div>
+
+    <div class="mod" data-href="/walsh">
+      <h2><a href="/walsh"><span data-l="fr">Diagrammes de Walsh : OM et géométrie moléculaire</span><span data-l="en">Walsh diagrams: MOs and molecular geometry</span></a><span class="go">→</span></h2>
+      <svg class="ill" viewBox="0 0 320 200" width="300" height="188" aria-label="diagramme de Walsh d'une molécule AH₂">
+        <g font-family="system-ui, sans-serif" font-size="11">
+          <text x="52" y="14" text-anchor="middle" fill="#191919" font-weight="600">C<tspan dy="3" font-size="8">2v</tspan></text>
+          <text x="268" y="14" text-anchor="middle" fill="#191919" font-weight="600">D<tspan dy="3" font-size="8">∞h</tspan></text>
+          <rect x="52" y="22" width="216" height="140" fill="none" stroke="#ddd"/>
+          <g fill="none" stroke-width="2.4" stroke-linecap="round">
+            <path d="M52,148 C120,146 200,141 268,138" stroke="#e5533d"/>
+            <path d="M52,118 C120,112 200,92 268,86" stroke="#257de0"/>
+            <path d="M52,86 L268,86" stroke="#00a37a"/>
+            <path d="M52,52 C120,48 200,38 268,32" stroke="#257de0" stroke-dasharray="5 3" stroke-width="1.5"/>
+          </g>
+          <g font-size="10.5" fill="#333">
+            <text x="46" y="151" text-anchor="end">1b<tspan dy="3" font-size="8">2</tspan></text>
+            <text x="46" y="121" text-anchor="end">3a<tspan dy="3" font-size="8">1</tspan></text>
+            <text x="46" y="89" text-anchor="end">1b<tspan dy="3" font-size="8">1</tspan></text>
+            <text x="46" y="55" text-anchor="end">4a<tspan dy="3" font-size="8">1</tspan></text>
+            <text x="274" y="141">1σ<tspan dy="3" font-size="8">u</tspan></text>
+            <text x="274" y="89">1π<tspan dy="3" font-size="8">u</tspan></text>
+            <text x="274" y="35">2σ<tspan dy="3" font-size="8">g</tspan></text>
+          </g>
+          <g stroke="#555" stroke-width="2"><line x1="70" y1="186" x2="80" y2="176"/><line x1="80" y1="176" x2="90" y2="186"/>
+            <line x1="238" y1="181" x2="298" y2="181"/></g>
+          <g fill="#ff0d0d" stroke="#333"><circle cx="80" cy="176" r="4.5"/><circle cx="268" cy="181" r="4.5"/></g>
+          <g fill="#fff" stroke="#333"><circle cx="70" cy="186" r="3"/><circle cx="90" cy="186" r="3"/><circle cx="240" cy="181" r="3"/><circle cx="296" cy="181" r="3"/></g>
+          <text x="160" y="186" text-anchor="middle" fill="#5f5f5f" font-size="10.5" data-l="fr">angle H–A–H : 90° → 180°</text><text x="160" y="186" text-anchor="middle" fill="#5f5f5f" font-size="10.5" data-l="en">H–A–H angle: 90° → 180°</text>
+          <text x="160" y="198" text-anchor="middle" fill="#5f5f5f" font-size="10" data-l="fr">trait plein : occupée · tirets : vacante</text><text x="160" y="198" text-anchor="middle" fill="#5f5f5f" font-size="10" data-l="en">solid: occupied · dashed: empty</text>
+        </g>
+      </svg>
+      <p><span data-l="fr">Distance, angle ou dièdre choisis au clic ; énergies des OM classées par symétrie le long de la distorsion, somme des énergies occupées.</span><span data-l="en">Distance, angle or dihedral chosen by clicking; MO energies classified by symmetry along the distortion, sum of occupied energies.</span></p>
+    </div>
+
+    <div class="mod" data-href="/calcul?module=solides">
+      <h2><a href="/calcul?module=solides"><span data-l="fr">Orbitales cristallines : interactions orbitalaires des solides (1D, 2D, 3D)</span><span data-l="en">Crystal orbitals: orbital interactions in solids (1D, 2D, 3D)</span></a><span class="go">→</span></h2>
+      <svg class="ill" viewBox="0 0 320 200" width="300" height="188" aria-label="orbitales de Bloch et bande">
+        <g font-family="system-ui, sans-serif" font-size="11">
+          <text x="8" y="44" fill="#5f5f5f">k = π/a</text>
+          <g stroke-width="1.2">
+            <circle cx="22" cy="66" r="9" fill="#257de0" fill-opacity=".85" stroke="#257de0"/><circle cx="52" cy="66" r="9" fill="#fff" stroke="#d62828" stroke-width="2"/>
+            <circle cx="82" cy="66" r="9" fill="#257de0" fill-opacity=".85" stroke="#257de0"/><circle cx="112" cy="66" r="9" fill="#fff" stroke="#d62828" stroke-width="2"/>
+            <circle cx="142" cy="66" r="9" fill="#257de0" fill-opacity=".85" stroke="#257de0"/>
+          </g>
+          <text x="8" y="126" fill="#5f5f5f">k = 0</text>
+          <g fill="#257de0" fill-opacity=".85" stroke="#257de0">
+            <circle cx="22" cy="148" r="9"/><circle cx="52" cy="148" r="9"/><circle cx="82" cy="148" r="9"/><circle cx="112" cy="148" r="9"/><circle cx="142" cy="148" r="9"/>
+          </g>
+          <text x="82" y="94" text-anchor="middle" fill="#d62828" font-size="10">antiliante (haut de bande)</text>
+          <text x="82" y="176" text-anchor="middle" fill="#257de0" font-size="10">liante (bas de bande)</text>
+          <line x1="180" y1="30" x2="180" y2="175" stroke="#999"/><line x1="180" y1="175" x2="270" y2="175" stroke="#999"/>
+          <path d="M180,160 C210,160 240,45 270,45" fill="none" stroke="#257de0" stroke-width="2.2"/>
+          <line x1="180" y1="103" x2="270" y2="103" stroke="#e0565b" stroke-dasharray="3 3"/>
+          <text x="176" y="106" text-anchor="end" fill="#e0565b" font-size="10">E<tspan font-size="8" dy="2">F</tspan></text>
+          <text x="180" y="189" text-anchor="middle">Γ</text><text x="270" y="189" text-anchor="middle">X</text>
+          <text x="176" y="30" text-anchor="end">E</text>
+          <path d="M276,45 C305,45 286,52 282,70 L282,140 C286,155 305,160 276,160" fill="#efefef" stroke="#555" stroke-width="1.2"/>
+          <text x="292" y="190" text-anchor="middle" font-size="10">DOS</text>
+        </g>
+      </svg>
+      <p><span data-l="fr">Chaînes, couches, cristaux : bandes, DOS, COOP, orbitales cristallines, zone de Brillouin, gap.</span><span data-l="en">Chains, layers, crystals: bands, DOS, COOP, crystal orbitals, Brillouin zone, gap.</span></p>
+    </div>
+
+    <div class="mod" data-href="/calcul?module=surfaces">
+      <h2><a href="/calcul?module=surfaces"><span data-l="fr">Molécules en surface : interactions orbitalaires</span><span data-l="en">Molecules at surfaces: orbital interactions</span></a><span class="go">→</span></h2>
+      <svg class="ill" viewBox="0 0 320 200" width="300" height="188" aria-label="CO adsorbé sur une surface métallique">
+        <g font-family="system-ui, sans-serif" font-size="11">
+          <!-- surface : deux couches d'atomes métalliques -->
+          <g fill="#50d050" stroke="#2f8f2f" stroke-width="1">
+            <circle cx="40" cy="150" r="14"/><circle cx="80" cy="150" r="14"/><circle cx="120" cy="150" r="14"/><circle cx="160" cy="150" r="14"/>
+            <circle cx="200" cy="150" r="14"/><circle cx="240" cy="150" r="14"/><circle cx="280" cy="150" r="14"/>
+          </g>
+          <g fill="#9fdc9f" stroke="#2f8f2f" stroke-width="1">
+            <circle cx="60" cy="178" r="14"/><circle cx="100" cy="178" r="14"/><circle cx="140" cy="178" r="14"/><circle cx="180" cy="178" r="14"/>
+            <circle cx="220" cy="178" r="14"/><circle cx="260" cy="178" r="14"/>
+          </g>
+          <!-- CO debout sur un atome de surface -->
+          <line x1="160" y1="136" x2="160" y2="104" stroke="#555" stroke-width="3"/>
+          <line x1="160" y1="96" x2="160" y2="64" stroke="#555" stroke-width="3"/>
+          <circle cx="160" cy="100" r="10" fill="#909090" stroke="#555"/><circle cx="160" cy="58" r="10" fill="#ff4d4d" stroke="#a33"/>
+          <text x="160" y="104" text-anchor="middle" fill="#fff" font-size="10" font-weight="600">C</text>
+          <text x="160" y="62" text-anchor="middle" fill="#fff" font-size="10" font-weight="600">O</text>
+          <!-- donation et rétrodonation -->
+          <path d="M150,112 C120,118 118,132 132,140" fill="none" stroke="#257de0" stroke-width="1.8"/>
+          <path d="M132,140 l2,-8 l5,6 z" fill="#257de0"/>
+          <path d="M188,140 C202,132 200,118 170,112" fill="none" stroke="#d62828" stroke-width="1.8"/>
+          <path d="M170,112 l8,-2 l-3,7 z" fill="#d62828"/>
+          <text x="96" y="110" text-anchor="end" fill="#257de0">donation 5σ → d</text>
+          <text x="214" y="110" fill="#d62828">d → 2π*</text>
+          <text x="214" y="122" fill="#d62828">rétrodonation</text>
+          <text x="160" y="22" text-anchor="middle" fill="#5f5f5f" font-size="10.5">DOS projetée sur les orbitales de CO isolé</text>
+        </g>
+      </svg>
+      <p><span data-l="fr">Molécule adsorbée sur une couche métallique : DOS projetée sur les orbitales de la molécule isolée, donation et rétrodonation, orbitales cristallines de fragments.</span><span data-l="en">Molecule adsorbed on a metal layer: DOS projected on the orbitals of the isolated molecule, donation and back-donation, fragment crystal orbitals.</span></p>
+    </div>
+  </div>
+  <div class="two" style="margin-bottom:16px">
+    <div class="card">
+      <h2><span data-l="fr">Nouveau calcul</span><span data-l="en">New calculation</span></h2>
+      <div class="row">
+        <a class="btn" href="/calcul"><span data-l="fr">Nouveau calcul</span><span data-l="en">New calculation</span></a>
+        <span class="muted"><span data-l="fr">formulaire vide : chargez un POSCAR, un CIF ou un xyz</span><span data-l="en">empty form: load a POSCAR, CIF or xyz file</span></span>
+      </div>
+      <div class="row">
+        <select id="ex-sel"></select>
+        <button type="button" id="ex-go"><span data-l="fr">Partir de cet exemple</span><span data-l="en">Start from this example</span></button>
+      </div>
+      <div class="row" id="mine-row">
+        <select id="mine-sel"></select>
+        <button type="button" id="mine-go"><span data-l="fr">Partir de ce fichier</span><span data-l="en">Start from this file</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span data-l="fr">Éditer un fichier</span><span data-l="en">Edit a file</span></h2>
+      <p style="margin:0 0 10px"><span data-l="fr">Ouvrir une structure ou des paramètres eHT (exemples, paramètres standard, vos fichiers), les
+        modifier et les enregistrer sous un nouveau nom dans votre espace.</span><span data-l="en">Open a structure or eHT parameters (examples,
+        standard parameters, your files), edit them and save them under a new name in your space.</span></p>
+      <a class="btn alt" href="/editeur"><span data-l="fr">Ouvrir l'éditeur</span><span data-l="en">Open the editor</span></a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">Mes calculs</span><span data-l="en">My runs</span> <span class="hint" id="runs-count"></span></h2>
+    <div class="scroll" id="runs"><p class="muted">…</p></div>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">Mes fichiers</span><span data-l="en">My files</span> <span class="hint" id="files-count"></span></h2>
+    <div class="scroll" id="files"><p class="muted">…</p></div>
+  </div>
+
+  <div class="card" id="teach-card">
+    <h2><span data-l="fr">Statut d'enseignant</span><span data-l="en">Instructor status</span></h2>
+    <div id="teach-body"></div>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let LANG = I18N.lang;
+const tr = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : I18N.t(en);
+const L2 = a => Array.isArray(a) ? tr(a[0], a[1]) : a;
+const FLAGS = {
+  fr: '<svg width="22" height="15" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002654"/>' +
+      '<rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg>',
+  en: '<svg width="22" height="15" viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#b22234"/>' +
+      '<path d="M0 1.5h19M0 3.5h19M0 5.5h19M0 7.5h19M0 9.5h19M0 11.5h19" stroke="#fff"/>' +
+      '<rect width="7.6" height="7" fill="#3c3b6e"/><g fill="#fff">' +
+      [1, 3, 5].map(y => [1.3, 3.8, 6.3].map(x => `<circle cx="${x}" cy="${y + 0.2}" r="0.45"/>`).join("")).join("") +
+      '</g></svg>',
+};
+function initLang(onChange) {
+  const apply = () => { I18N.apply(LANG);
+    document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG)); };
+  $("lang").innerHTML = I18N.buttons();
+  $("lang").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.lang === LANG) return;
+    LANG = b.dataset.lang; try { localStorage.setItem("eht-lang", LANG); } catch (e) {}
+    apply(); onChange();
+  }));
+  apply();
+}
+async function api(url, body) {
+  const r = await fetch(url, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((LANG !== "fr" && j.error_en && I18N.t(j.error_en)) || j.error || r.statusText);
+  return j;
+}
+
+let ME = null, EXAMPLES = [], RUNS = [], FILES = [];
+const gapTxt = s => s.gap === null || s.gap === undefined ? "—" : s.gap <= 0.05 ? tr("pas de gap", "no gap") : s.gap.toFixed(2) + " eV";
+const kindLabel = k => k === "params" ? tr("paramètres eHT", "eHT parameters") : tr("structure", "structure");
+
+function render() {
+  if (!ME) return;
+  $("who").innerHTML = `<b>${esc(ME.prenom)} ${esc(ME.nom)}</b> · ${esc(ME.promotion)} · <span class="muted">${esc(ME.login)}</span>`;
+  $("admin-link").innerHTML = (ME.instructor ? `<a href="/enseignant" class="home">${tr("Administration pédagogique", "Teaching administration")}</a>` : "") +
+    (ME.admin ? `<a href="/admin" class="home">${tr("Administration", "Administration")}</a>` : "");
+  renderTeach();
+  $("ex-sel").innerHTML = `<option value="">${tr("Exemples (TP)…", "Examples (labs)…")}</option>` +
+    EXAMPLES.filter(e => e.form).map(e => `<option value="${e.key}">${parseInt(e.dir, 10)}. ${esc(L2(e.title))}</option>`).join("");
+  const structs = FILES.filter(f => f.kind === "structure");
+  $("mine-row").hidden = !FILES.length;
+  $("mine-sel").innerHTML = `<option value="">${tr("Mes fichiers…", "My files…")}</option>` +
+    FILES.map(f => `<option value="${esc(f.name)}">${esc(f.name)} (${kindLabel(f.kind)})</option>`).join("");
+  // mes calculs
+  $("runs-count").textContent = RUNS.length ? String(RUNS.length) : "";
+  $("runs").innerHTML = !RUNS.length
+    ? `<p class="muted">${tr("Aucun calcul pour l'instant : lancez votre premier calcul avec « Nouveau calcul ».", "No run yet: start your first one with “New calculation”.")}</p>`
+    : `<table><tr><th>${tr("calcul", "run")}</th><th>${tr("formule", "formula")}</th><th></th><th>gap</th><th>date</th><th></th><th>${tr("fichiers", "files")}</th></tr>` +
+      RUNS.map(r => { const s = r.summary || {};
+        return `<tr><td><b>${esc(r.name)}</b>${r.running ? ` <span class="muted">${tr("(en cours)", "(running)")}</span>` : ""}</td><td>${esc(s.formula || "?")}</td>
+          <td>${s.periodicity !== null && s.periodicity !== undefined ? `<span class="badge">${s.periodicity}D</span>` : ""}</td>
+          <td style="white-space:nowrap">${gapTxt(s)}</td><td class="muted" style="white-space:nowrap">${esc(r.mtime)}</td>
+          <td>${r.page ? `<a href="${r.base + encodeURIComponent(r.page)}" target="_blank" rel="noopener"><b>${tr("ouvrir la page", "open the page")}</b></a>` : ""}</td>
+          <td><details><summary>${r.files.length}</summary>${r.files.map(f => `<a href="${r.base + encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f)}</a>`).join(" ")}</details></td></tr>`;
+      }).join("") + "</table>";
+  // mes fichiers
+  $("files-count").textContent = FILES.length ? String(FILES.length) : "";
+  $("files").innerHTML = !FILES.length
+    ? `<p class="muted">${tr("Aucun fichier : ouvrez un fichier dans l'éditeur, modifiez-le et enregistrez-le sous un nouveau nom.", "No file: open a file in the editor, edit it and save it under a new name.")}</p>`
+    : `<table><tr><th>${tr("fichier", "file")}</th><th>${tr("type", "type")}</th><th>date</th><th></th></tr>` +
+      FILES.map(f => `<tr><td><code>${esc(f.name)}</code></td><td>${kindLabel(f.kind)}</td><td class="muted">${esc(f.mtime || "")}</td>
+        <td><a href="/editeur?src=moi&path=${encodeURIComponent(f.name)}">${tr("éditer", "edit")}</a> ·
+            <a href="/calcul?mine=${encodeURIComponent(f.name)}">${tr("calculer", "compute")}</a></td></tr>`).join("") + "</table>";
+}
+// statut d'enseignant : lien vers la pédagogie, ou demande à un administrateur
+function renderTeach() {
+  const b = $("teach-body");
+  if (ME.instructor) {
+    b.innerHTML = `<p>${tr("Vous êtes enseignant : choisissez les exemples visibles des étudiants et les corrigés dans l'",
+      "You are an instructor: choose the examples and answer keys students see in the ")}<a href="/enseignant"><b>${tr("administration pédagogique", "teaching administration")}</b></a>.</p>`;
+    return;
+  }
+  if (ME.request) {
+    b.innerHTML = `<p class="muted">${tr(`Demande envoyée le ${esc(ME.request.date)} (adresse : ${esc(ME.request.email)}). Un administrateur la validera ; vous recevrez un courriel.`,
+      `Request sent on ${esc(ME.request.date)} (address: ${esc(ME.request.email)}). An administrator will validate it; you will receive an email.`)}</p>`;
+    return;
+  }
+  b.innerHTML = `<p class="muted">${tr("Enseignant ? Demandez le statut d'enseignant : il permet de choisir les exemples tout faits que voient les étudiants (un exemple type, les autres à construire) et de masquer les corrigés. Un administrateur valide la demande et vous répond par courriel.",
+      "Instructor? Request instructor status: it lets you choose which ready-made examples students see (one model example, the others to build) and hide answer keys. An administrator validates the request and answers by email.")}</p>
+    <div class="row"><input type="email" id="t-mail" placeholder="${tr("adresse électronique professionnelle", "professional email address")}" style="min-width:260px">
+      <input type="text" id="t-msg" placeholder="${tr("message (enseignement, établissement…)", "message (course, institution…)")}" style="flex:1;min-width:240px">
+      <button type="button" id="t-go">${tr("Demander le statut d'enseignant", "Request instructor status")}</button></div><p class="muted" id="t-out"></p>`;
+  $("t-go").onclick = async () => {
+    try { ME = await api("/api/enseignant/demande", { email: $("t-mail").value.trim(), message: $("t-msg").value.trim() }); renderTeach(); }
+    catch (e) { $("t-out").textContent = e.message; }
+  };
+}
+$("ex-go").onclick = () => { const v = $("ex-sel").value; if (v) location.href = "/calcul?ex=" + encodeURIComponent(v); };
+$("mine-go").onclick = () => { const v = $("mine-sel").value; if (v) location.href = "/calcul?mine=" + encodeURIComponent(v); };
+$("logout").onclick = async () => { await api("/api/account/logout", {}); location.href = "/"; };
+
+(async () => {
+  initLang(render);
+  try { const a = await api("/api/account"); ME = a.login ? a : null; } catch (e) { ME = null; }
+  if (!ME) { location.href = "/?connexion"; return; }
+  const [ex, runs, files] = await Promise.all([api("/api/examples").catch(() => []), api("/api/runs").catch(() => []),
+                                               api("/api/userfiles").catch(() => ({ moi: [] }))]);
+  EXAMPLES = ex;
+  RUNS = runs.filter(r => r.root === "u-" + ME.login);           // un administrateur reçoit tous les calculs : ici, les siens
+  FILES = files.moi || [];
+  render();
+})();
+</script>
+<script>
+document.querySelectorAll(".mod").forEach(m => m.addEventListener("click", e => { if (!e.target.closest("a")) location.href = m.dataset.href; }));
+</script>
+</body>
+</html>

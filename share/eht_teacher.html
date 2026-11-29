@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : administration pédagogique</title>
+<!-- Administration pédagogique (/enseignant, enseignants et administrateurs) : exemples visibles des étudiants,
+     molécules du TP Hückel, corrigés des fiches. Les réglages sont dans eht_utilisateurs/pedagogie.json. -->
+<style>
+  :root { --surface: #fff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f; --grid: #e3e3e0; --accent: #257de0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 12px 22px; position: relative; padding-right: 110px; }
+  header a { font-size: 13px; margin-right: 12px; }
+  h1 { font-size: 20px; margin: 4px 0 0; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--text2); font-size: 13.5px; }
+  #lang { position: absolute; top: 12px; right: 16px; display: flex; gap: 4px; }
+  #lang button { font: 12px system-ui; border: 1px solid #ccc; background: #fff; border-radius: 4px; padding: 2px 7px; cursor: pointer; opacity: .6; }
+  #lang button.on { opacity: 1; border-color: #888; font-weight: 600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 22px 40px; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text2); margin: 10px 0 4px; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .muted { color: var(--text2); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 3px 16px; }
+  label.it { display: flex; gap: 6px; align-items: baseline; font-size: 13.5px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+  .b { font: 13px system-ui; border: 1px solid #c9c9c5; background: #fff; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .b:hover { background: #eef5fd; }
+  .b.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 5px 14px; }
+  .sticky { position: sticky; bottom: 0; background: var(--panel); padding: 8px 0; }
+  .msg { font-size: 13px; }
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a><a href="/espace"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
+  <h1><span data-l="fr">Administration pédagogique</span><span data-l="en">Teaching administration</span> <span style="font-weight:400;color:var(--text2);font-size:15px">· YARGLA-eHT</span></h1>
+  <p><span data-l="fr">Choisissez ce que voient les étudiants : laissez un exemple type, et les étudiants construisent eux-mêmes leurs
+    exemples pour répondre aux questions. Enseignants et administrateurs voient toujours tout.</span><span data-l="en">Choose what students
+    see: leave a model example, and students build their own examples to answer the questions. Instructors and administrators
+    always see everything.</span></p>
+  <div id="lang"></div><script>document.getElementById("lang").innerHTML = I18N.buttons();</script>
+</header>
+<main>
+  <div class="card">
+    <h2><span data-l="fr">Exemples tout faits (formulaire de calcul, accueil, éditeur)</span><span data-l="en">Ready-made examples (calculation form, home, editor)</span></h2>
+    <div class="bar">
+      <button type="button" class="b" id="ex-all"><span data-l="fr">Tout montrer</span><span data-l="en">Show all</span></button>
+      <button type="button" class="b" id="ex-type"><span data-l="fr">Un exemple type par module</span><span data-l="en">One model example per module</span></button>
+      <button type="button" class="b" id="ex-none"><span data-l="fr">Tout masquer</span><span data-l="en">Hide all</span></button>
+    </div>
+    <div id="ex-list"></div>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">TP Hückel (page Hückel π)</span><span data-l="en">Hückel lab (Hückel π page)</span></h2>
+    <label class="it"><input type="checkbox" id="h-tpl"> <span data-l="fr">montrer les modèles du constructeur (menu « Exemples… » : benzène, naphtalène, pyridine…)</span><span data-l="en">show the builder templates (“Examples…” menu: benzene, naphthalene, pyridine…)</span></label>
+    <div class="bar">
+      <button type="button" class="b" id="h-all"><span data-l="fr">Tout montrer</span><span data-l="en">Show all</span></button>
+      <button type="button" class="b" id="h-type"><span data-l="fr">Une molécule type par sujet</span><span data-l="en">One model molecule per topic</span></button>
+      <button type="button" class="b" id="h-none"><span data-l="fr">Tout masquer</span><span data-l="en">Hide all</span></button>
+    </div>
+    <div id="h-list"></div>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">Fiches de TP</span><span data-l="en">Lab sheets</span></h2>
+    <label class="it"><input type="checkbox" id="answers"> <span data-l="fr">masquer aux étudiants les « éléments de corrigé » des fiches</span><span data-l="en">hide the “answer key” parts of the sheets from students</span></label>
+  </div>
+
+  <div class="sticky bar">
+    <button type="button" class="b main" id="save"><span data-l="fr">Enregistrer</span><span data-l="en">Save</span></button>
+    <span class="msg" id="msg"></span>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let LANG = I18N.lang;
+const tr = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : I18N.t(en);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const L2 = a => Array.isArray(a) ? tr(a[0], a[1]) : a;
+const MODS = [["fragments", "Orbitales de fragments (molécules)", "Fragment orbitals (molecules)"],
+              ["solides", "Orbitales cristallines (1D, 2D, 3D)", "Crystal orbitals (1D, 2D, 3D)"],
+              ["surfaces", "Molécules en surface", "Molecules at surfaces"]];
+const TYPE_EX = { fragments: "h2", solides: "chaine-h", surfaces: "co-ni" };      // exemple type de chaque module
+const HGROUPS = { 1: ["Sujet 1 : conjugaison, aromaticité", "Topic 1: conjugation, aromaticity"], 2: ["Sujet 2 : réactivité", "Topic 2: reactivity"],
+                  3: ["Sujet 3 : imidazoles", "Topic 3: imidazoles"], 4: ["Sujet 4 : substitution électrophile", "Topic 4: electrophilic substitution"],
+                  5: ["Woodward–Hoffmann", "Woodward–Hoffmann"], 6: ["Exercices complémentaires", "Further exercises"] };
+let P = null, HX = new Set(), HH = new Set();
+function render() {
+  if (!P) return;
+  $("ex-list").innerHTML = MODS.map(([m, fr, en]) => {
+    const items = P.examples.filter(e => e.module === m);
+    if (!items.length) return "";
+    return `<h3>${tr(fr, en)}</h3><div class="grid">` + items.map(e =>
+      `<label class="it"><input type="checkbox" data-ex="${e.key}"${HX.has(e.key) ? "" : " checked"}> ${esc(L2(e.title))}${TYPE_EX[m] === e.key ? ` <span class="muted">(${tr("type", "model")})</span>` : ""}</label>`).join("") + "</div>";
+  }).join("");
+  $("h-list").innerHTML = Object.entries(HGROUPS).map(([g, t]) => {
+    const items = P.huckel.filter(h => h.group === +g);
+    return `<h3>${L2(t)}</h3><div class="grid">` + items.map(h =>
+      `<label class="it"><input type="checkbox" data-h="${h.key}"${HH.has(h.key) ? "" : " checked"}> ${esc(L2(h.title))}</label>`).join("") + "</div>";
+  }).join("");
+  $("h-tpl").checked = !!P.huckel_templates;
+  $("answers").checked = !!P.hide_answers;
+  document.querySelectorAll("[data-ex]").forEach(c => c.onchange = () => { c.checked ? HX.delete(c.dataset.ex) : HX.add(c.dataset.ex); });
+  document.querySelectorAll("[data-h]").forEach(c => c.onchange = () => { c.checked ? HH.delete(c.dataset.h) : HH.add(c.dataset.h); });
+  $("msg").textContent = P.updated ? tr(`Dernier enregistrement : ${P.updated} (${P.by})`, `Last saved: ${P.updated} (${P.by})`) : "";
+}
+$("ex-all").onclick = () => { HX = new Set(); render(); };
+$("ex-none").onclick = () => { HX = new Set(P.examples.map(e => e.key)); render(); };
+$("ex-type").onclick = () => { HX = new Set(P.examples.filter(e => TYPE_EX[e.module] !== e.key).map(e => e.key)); render(); };
+$("h-all").onclick = () => { HH = new Set(); render(); };
+$("h-none").onclick = () => { HH = new Set(P.huckel.map(h => h.key)); render(); };
+$("h-type").onclick = () => {                     // la première molécule de chaque sujet reste visible
+  const first = new Set(Object.keys(HGROUPS).map(g => (P.huckel.find(h => h.group === +g) || {}).key));
+  HH = new Set(P.huckel.filter(h => !first.has(h.key)).map(h => h.key)); render();
+};
+$("h-tpl").onchange = () => { P.huckel_templates = $("h-tpl").checked; };
+$("answers").onchange = () => { P.hide_answers = $("answers").checked; };
+$("save").onclick = async () => {
+  $("msg").textContent = tr("Enregistrement…", "Saving…");
+  try {
+    const r = await fetch("/api/pedagogie", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hidden_examples: [...HX], hidden_huckel: [...HH], huckel_templates: P.huckel_templates, hide_answers: P.hide_answers }) });
+    const j = await r.json();
+    if (!r.ok) { $("msg").textContent = tr(j.error, j.error_en) || tr("refusé", "rejected"); return; }
+    Object.assign(P, j); render();
+    $("msg").textContent = tr(`Enregistré (${j.updated}). Les étudiants voient ${P.examples.length - HX.size} exemple(s) sur ${P.examples.length}.`,
+                              `Saved (${j.updated}). Students see ${P.examples.length - HX.size} example(s) out of ${P.examples.length}.`);
+  } catch (e) { $("msg").textContent = tr("serveur injoignable", "server unreachable"); }
+};
+function applyLang() {
+  I18N.apply(LANG);
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.v === LANG));
+  document.title = tr("YARGLA-eHT : administration pédagogique", "YARGLA-eHT: teaching administration");
+  render();
+}
+document.querySelectorAll("#lang button").forEach(b => b.onclick = () => { LANG = b.dataset.v; try { localStorage.setItem("eht-lang", LANG); } catch (e) {} applyLang(); });
+(async () => {
+  applyLang();
+  const r = await fetch("/api/pedagogie"); P = await r.json();
+  if (!P.can_edit) { location.href = "/espace"; return; }
+  HX = new Set(P.hidden_examples); HH = new Set(P.hidden_huckel);
+  render();
+})();
+</script>
+</body>
+</html>

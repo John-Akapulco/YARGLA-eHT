@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : Hückel, systèmes π et réactivité</title>
+<!--
+  Méthode de Hückel pour les systèmes π plans, servie par scripts/eht-gui à /huckel. Tout se calcule dans la page
+  (aucun serveur, aucune bibliothèque) :
+    * constructeur : l'étudiant dessine le squelette σ plan (atomes portant une orbitale p perpendiculaire au plan) ;
+    * « eHT π » : Hückel étendu restreint aux orbitales p_π (paramètres eHT de bind, orbitales de Slater,
+      recouvrements calculés à la géométrie dessinée, H_ij = K S_ij (H_ii + H_jj)/2, K = 1.75, HC = SCE) ;
+    * « Hückel simple » : α, β, hétéroatomes par α_X = α + h_X β et β_CX = k_CX β (Streitwieser).
+  Licence BSD 2-clauses.
+-->
+<style>
+  :root { --surface: #fff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f; --grid: #e3e3e0;
+          --accent: #257de0; --accent-d: #1a5fae; --pos: #257de0; --neg: #d62828; --sel: #e07b00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 14px 22px 12px; position: relative; padding-right: 110px; }
+  header h1 { font-size: 20px; margin: 2px 0 0; font-weight: 600; }
+  header p { margin: 3px 0 0; color: var(--text2); font-size: 13.5px; max-width: 980px; }
+  header .nav { font-size: 13px; display: flex; gap: 14px; }
+  #lang { position: absolute; top: 14px; right: 16px; display: flex; gap: 4px; }
+  #lang button { font: 12px system-ui; border: 1px solid #ccc; background: #fff; border-radius: 4px; padding: 2px 7px; cursor: pointer; opacity: .6; }
+  #lang button.on { opacity: 1; border-color: #888; font-weight: 600; }
+  main { max-width: 1400px; margin: 0 auto; padding: 16px 22px 40px; }
+  .cols { display: grid; grid-template-columns: minmax(560px, 1.05fr) minmax(480px, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 1150px) { .cols { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; }
+  h2 .n { background: var(--accent); color: #fff; border-radius: 50%; width: 21px; height: 21px; display: inline-flex;
+          align-items: center; justify-content: center; font-size: 12px; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 4px 0 8px; }
+  .seg { display: inline-flex; border: 1px solid #c9c9c5; border-radius: 6px; overflow: hidden; }
+  .seg button { font: 13px system-ui; border: 0; border-right: 1px solid #ddd; background: #fff; padding: 4px 9px; cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button:hover:not(.on) { background: #eef5fd; }
+  button.b, select, input[type=number] { font: 13px system-ui; border: 1px solid #c9c9c5; background: #fff; border-radius: 5px; padding: 3px 8px; }
+  button.b { cursor: pointer; } button.b:hover { background: #eef5fd; }
+  input[type=number] { width: 62px; }
+  .muted, .help { color: var(--text2); font-size: 12.5px; }
+  .help { margin: 6px 0 0; }
+  #mol { border: 1px solid var(--grid); border-radius: 6px; background: #fff; touch-action: none; user-select: none; display: block; width: 100%; }
+  .flex { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  table { border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 2px 7px; border-bottom: 1px solid #eee; text-align: right; font-variant-numeric: tabular-nums; }
+  th { color: var(--text2); font-weight: 500; }
+  td.l, th.l { text-align: left; }
+  .sum { font-size: 13px; margin: 2px 0 8px; }
+  .sum b { font-weight: 600; }
+  .warn { background: #fff6e5; border: 1px solid #f2d39b; border-radius: 5px; padding: 4px 8px; font-size: 12.5px; margin: 6px 0; }
+  .tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid #ccc; border-radius: 5px; padding: 4px 8px;
+         font-size: 12px; box-shadow: 0 2px 8px #0002; display: none; z-index: 10; }
+  details summary { cursor: pointer; color: var(--text2); }
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  svg text { font-family: system-ui, -apple-system, sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav"><a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
+    <a href="/calcul"><span data-l="fr">Calcul eHT complet (molécules, solides)</span><span data-l="en">Full eHT calculation (molecules, solids)</span></a></div>
+  <h1><span data-l="fr">Méthode de Hückel : systèmes π et réactivité</span><span data-l="en">Hückel method: π systems and reactivity</span> <span style="font-weight:400;color:var(--text2);font-size:15px">· YARGLA-eHT</span></h1>
+  <p><span data-l="fr">Dessinez le squelette d'une molécule plane : chaque atome porte une orbitale p perpendiculaire au plan. Les
+    orbitales π, les charges, les indices de liaison et les indices de réactivité se recalculent à chaque modification.</span>
+    <span data-l="en">Draw the skeleton of a planar molecule: each atom carries a p orbital perpendicular to the plane. The π
+    orbitals, charges, bond orders and reactivity indices are recomputed at each change.</span></p>
+  <div id="lang"></div><script>document.getElementById("lang").innerHTML = I18N.buttons();</script>
+</header>
+
+<main>
+<div class="cols">
+  <div class="card">
+    <h2><span class="n">1</span><span data-l="fr">Construire le système π</span><span data-l="en">Build the π system</span></h2>
+    <div class="bar">
+      <span class="seg" id="modes">
+        <button data-m="build" class="on"><span data-l="fr">✎ Atomes</span><span data-l="en">✎ Atoms</span></button>
+        <button data-m="ring6">⬡ <span data-l="fr">Cycle 6</span><span data-l="en">Ring 6</span></button>
+        <button data-m="ring5">⬠ <span data-l="fr">Cycle 5</span><span data-l="en">Ring 5</span></button>
+        <button data-m="elem"><span data-l="fr">Élément</span><span data-l="en">Element</span></button>
+        <button data-m="move"><span data-l="fr">✥ Déplacer</span><span data-l="en">✥ Move</span></button>
+        <button data-m="fuse"><span data-l="fr">⧉ Fusionner</span><span data-l="en">⧉ Fuse</span></button>
+        <button data-m="erase"><span data-l="fr">⌫ Gomme</span><span data-l="en">⌫ Eraser</span></button>
+      </span>
+    </div>
+    <div class="bar">
+      <span class="muted"><span data-l="fr">Élément :</span><span data-l="en">Element:</span></span>
+      <span class="seg" id="elems"></span>
+    </div>
+    <div class="bar">
+      <select id="tpl"><option value="" data-en="Examples…">Exemples…</option></select>
+      <select id="tplib"><option value="" data-en="Hückel lab…">TP Hückel…</option></select>
+      <a href="/#doc=huckel" class="muted" style="font-size:12.5px"><span data-l="fr">fiche du TP</span><span data-l="en">lab sheet</span></a>
+      <label><span data-l="fr">charge</span><span data-l="en">charge</span> <input type="number" id="charge" value="0" min="-4" max="4" step="1"></label>
+      <button class="b" id="undo">↶ <span data-l="fr">Annuler</span><span data-l="en">Undo</span></button>
+      <button class="b" id="clear"><span data-l="fr">Tout effacer</span><span data-l="en">Clear all</span></button>
+      <button class="b" id="tidy"><span data-l="fr">Recentrer</span><span data-l="en">Recenter</span></button>
+    </div>
+    <svg id="mol" height="430" viewBox="0 0 640 430"></svg>
+    <p class="help" id="modehelp"></p>
+    <details><summary><span data-l="fr">Raccourcis</span><span data-l="en">Shortcuts</span></summary>
+      <p class="help"><span data-l="fr">Touches : <b>A</b> atomes, <b>6</b> et <b>5</b> cycles, <b>E</b> élément, <b>D</b> déplacer,
+        <b>G</b> gomme, <b>F</b> fusionner ; <b>C</b>, <b>N</b>, <b>O</b>… choisissent l'élément ; <b>Cmd/Ctrl-Z</b> annule. Glisser d'un atome à un autre
+        crée une liaison (fermeture de cycle) ; glisser d'un atome vers le vide crée un atome lié.</span>
+        <span data-l="en">Keys: <b>A</b> atoms, <b>6</b> and <b>5</b> rings, <b>E</b> element, <b>D</b> move, <b>G</b> eraser, <b>F</b> fuse;
+        <b>C</b>, <b>N</b>, <b>O</b>… choose the element; <b>Cmd/Ctrl-Z</b> undoes. Drag from one atom to another to make a bond
+        (ring closure); drag from an atom to empty space to make a bonded atom.</span></p></details>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span><span data-l="fr">Orbitales moléculaires π</span><span data-l="en">π molecular orbitals</span></h2>
+    <div class="bar">
+      <span class="seg" id="method">
+        <button data-v="eht" class="on">eHT π</button>
+        <button data-v="hmo"><span data-l="fr">Hückel simple</span><span data-l="en">simple Hückel</span></button>
+      </span>
+      <span class="muted" id="methodnote"></span>
+    </div>
+    <div class="sum" id="summary"></div>
+    <div id="warn"></div>
+    <div class="flex">
+      <svg id="levels" width="250" height="440"></svg>
+      <div style="flex:1;min-width:250px">
+        <div id="mosel" class="sum"></div>
+        <svg id="movw" width="320" height="260"></svg>
+        <div class="bar" style="margin:2px 0 4px">
+          <button class="b" id="v-top"><span data-l="fr">Vue de dessus</span><span data-l="en">Top view</span></button>
+          <button class="b" id="v-tilt"><span data-l="fr">Perspective</span><span data-l="en">Perspective</span></button>
+          <button class="b" id="v-side"><span data-l="fr">Vue de profil</span><span data-l="en">Side view</span></button>
+          <span class="muted"><span data-l="fr">glisser sur le dessin : tourner</span><span data-l="en">drag the drawing: rotate</span></span>
+        </div>
+        <div id="motable"></div>
+      </div>
+    </div>
+    <p class="help"><span data-l="fr">Clic sur un niveau : dessin de l'OM en 3D. Chaque orbitale p<sub>π</sub> a deux lobes de part et d'autre
+      du plan : <span style="color:var(--pos)">plein bleu</span> phase +, <span style="color:var(--neg)">creux rouge</span> phase −
+      (le lobe supérieur porte le signe de c, longueur ∝ |c|). Glisser : tourner ; double-clic : perspective. Flèches : électrons π.</span>
+      <span data-l="en">Click a level: 3D MO drawing. Each p<sub>π</sub> orbital has two lobes on either side of the plane:
+      <span style="color:var(--pos)">filled blue</span> + phase, <span style="color:var(--neg)">hollow red</span> − phase (the upper
+      lobe carries the sign of c, length ∝ |c|). Drag: rotate; double-click: perspective. Arrows: π electrons.</span></p>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="n">3</span><span data-l="fr">Charges, indices de liaison et réactivité</span><span data-l="en">Charges, bond orders and reactivity</span></h2>
+  <div class="bar">
+    <span class="seg" id="ptab">
+      <button data-v="charge" class="on"><span data-l="fr">Charges et indices de liaison π</span><span data-l="en">Charges and π bond orders</span></button>
+      <button data-v="front"><span data-l="fr">Orbitales frontières</span><span data-l="en">Frontier orbitals</span></button>
+      <button data-v="fv"><span data-l="fr">Valence libre</span><span data-l="en">Free valence</span></button>
+      <button data-v="fukui"><span data-l="fr">Indices de Fukui</span><span data-l="en">Fukui indices</span></button>
+      <button data-v="wh">Woodward–Hoffmann</button>
+    </span>
+  </div>
+  <div class="flex">
+    <div id="propsvg"></div>
+    <div style="flex:1;min-width:300px">
+      <div id="propnote" class="help" style="margin-top:0"></div>
+      <div id="proptable" style="margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span data-l="fr">Les deux méthodes</span><span data-l="en">The two methods</span></h2>
+  <div data-l="fr">
+    <p><b>Approximation σ–π.</b> Dans une molécule plane, les orbitales p perpendiculaires au plan (p<sub>π</sub>) ne se
+    mélangent pas aux orbitales σ (s, p du plan) : la symétrie par rapport au plan les sépare. On traite donc les seules
+    orbitales p<sub>π</sub>, une par atome du système π, avec les électrons π (1 par carbone ; 1 ou 2 pour un hétéroatome).</p>
+    <p><b>eHT π</b> (Hückel étendu restreint aux p<sub>π</sub>) : orbitales de Slater de bind (C 2p : ζ = 1,625, H<sub>ii</sub> = −11,4 eV ;
+    N : 1,950, −13,4 ; O : 2,275, −14,8 ; F : 2,425, −18,1 ; B : 1,300, −8,5 ; S 3p : 1,827, −11,0 ; Cl 3p : 1,733, −14,2).
+    Les recouvrements S<sub>ij</sub> sont calculés à la géométrie dessinée (liaisons de 1,40 Å), pour toutes les paires d'atomes ;
+    H<sub>ij</sub> = 1,75 S<sub>ij</sub> (H<sub>ii</sub> + H<sub>jj</sub>)/2 ; on résout HC = SCE. Énergies en eV ; charges de
+    Mulliken.</p>
+    <p><b>Hückel simple</b> (Hückel 1931) : H<sub>ii</sub> = α, H<sub>ij</sub> = β entre atomes liés, 0 sinon, S = 1. Énergies
+    E = α + xβ (β &lt; 0 : x &gt; 0 est liant). Hétéroatome X : α<sub>X</sub> = α + h<sub>X</sub> β, β<sub>CX</sub> = k<sub>CX</sub> β
+    (Streitwieser 1961 ; tableau modifiable ci-dessous). Charges π q<sub>i</sub> = n<sub>i</sub> − Σ<sub>k</sub> n<sub>k</sub> c<sub>ik</sub>²,
+    indices de liaison de Coulson p<sub>ij</sub> = Σ<sub>k</sub> n<sub>k</sub> c<sub>ik</sub> c<sub>jk</sub>.</p>
+    <p><b>Réactivité.</b> Contrôle de charge : un électrophile attaque l'atome le plus chargé négativement, un nucléophile le
+    plus positif. Contrôle orbitalaire (Fukui) : un électrophile attaque l'atome où la HO a le plus grand coefficient
+    (densité c²), un nucléophile celui où la BV a le plus grand coefficient. Valence libre de Coulson
+    F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> : grande pour les sites réactifs vis-à-vis des radicaux.</p>
+    <p class="muted">Références : E. Hückel, <i>Z. Phys.</i> 1931, 70, 204 ; A. Streitwieser, <i>Molecular Orbital Theory for Organic
+    Chemists</i>, Wiley 1961 ; R. Hoffmann, <i>J. Chem. Phys.</i> 1963, 39, 1397 ; logiciels HuLiS (Y. Carissan, D. Hagebaum-Reignier,
+    N. Goudard, S. Humbel) et Hückel 95.</p>
+  </div>
+  <div data-l="en">
+    <p><b>σ–π approximation.</b> In a planar molecule, the p orbitals perpendicular to the plane (p<sub>π</sub>) do not mix
+    with the σ orbitals (s, in-plane p): the mirror symmetry of the plane separates them. Only the p<sub>π</sub> orbitals are
+    treated, one per atom of the π system, with the π electrons (1 per carbon; 1 or 2 for a heteroatom).</p>
+    <p><b>eHT π</b> (extended Hückel restricted to the p<sub>π</sub>): bind's Slater orbitals (C 2p: ζ = 1.625, H<sub>ii</sub> = −11.4 eV;
+    N: 1.950, −13.4; O: 2.275, −14.8; F: 2.425, −18.1; B: 1.300, −8.5; S 3p: 1.827, −11.0; Cl 3p: 1.733, −14.2). The
+    overlaps S<sub>ij</sub> are computed at the drawn geometry (1.40 Å bonds) for all atom pairs; H<sub>ij</sub> = 1.75
+    S<sub>ij</sub> (H<sub>ii</sub> + H<sub>jj</sub>)/2; HC = SCE is solved. Energies in eV; Mulliken charges.</p>
+    <p><b>Simple Hückel</b> (Hückel 1931): H<sub>ii</sub> = α, H<sub>ij</sub> = β between bonded atoms, 0 otherwise, S = 1.
+    Energies E = α + xβ (β &lt; 0: x &gt; 0 is bonding). Heteroatom X: α<sub>X</sub> = α + h<sub>X</sub> β, β<sub>CX</sub> =
+    k<sub>CX</sub> β (Streitwieser 1961; editable table below). π charges q<sub>i</sub> = n<sub>i</sub> − Σ<sub>k</sub> n<sub>k</sub>
+    c<sub>ik</sub>², Coulson bond orders p<sub>ij</sub> = Σ<sub>k</sub> n<sub>k</sub> c<sub>ik</sub> c<sub>jk</sub>.</p>
+    <p><b>Reactivity.</b> Charge control: an electrophile attacks the most negative atom, a nucleophile the most positive.
+    Orbital control (Fukui): an electrophile attacks the atom with the largest HOMO coefficient (density c²), a
+    nucleophile the atom with the largest LUMO coefficient. Coulson free valence F<sub>i</sub> = √3 − Σ<sub>j</sub>
+    p<sub>ij</sub>: large for sites reactive towards radicals.</p>
+    <p class="muted">References: E. Hückel, <i>Z. Phys.</i> 1931, 70, 204; A. Streitwieser, <i>Molecular Orbital Theory for Organic
+    Chemists</i>, Wiley 1961; R. Hoffmann, <i>J. Chem. Phys.</i> 1963, 39, 1397; programs HuLiS (Y. Carissan, D. Hagebaum-Reignier,
+    N. Goudard, S. Humbel) and Hückel 95.</p>
+  </div>
+  <details><summary><span data-l="fr">Paramètres de Hückel simple des hétéroatomes (modifiables)</span><span data-l="en">Simple Hückel heteroatom parameters (editable)</span></summary>
+    <div id="ptable" style="margin-top:6px"></div>
+    <p class="help"><span data-l="fr">h<sub>X</sub> et k<sub>CX</sub> : Streitwieser (1961), tableau du polycopié de TP de L3 PC
+      (Bachmann, Frapper). Entre deux hétéroatomes, k<sub>XY</sub> = k<sub>CX</sub> k<sub>CY</sub>.</span><span data-l="en">h<sub>X</sub>
+      and k<sub>CX</sub>: Streitwieser (1961), table of the L3 PC lab handout (Bachmann, Frapper). Between two heteroatoms,
+      k<sub>XY</sub> = k<sub>CX</sub> k<sub>CY</sub>.</span></p>
+  </details>
+</div>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, at, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in at) e.setAttribute(k, at[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+let LANG = I18N.lang;
+const tr = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : I18N.t(en);
+const fmt = (x, n = 3) => (Math.abs(x) < 0.5 * 10 ** -n ? 0 : x).toFixed(n).replace("-", "−");
+
+// ---------------------------------------------------------------- éléments du système π
+// ne : électrons π apportés ; h, k : Hückel simple (Streitwieser) ; Hii (eV), zeta, n : orbitale p_π de bind
+const ELEM = {
+  "C":  { sym: "C", ne: 1, h: 0.0, k: 1.0, Hii: -11.4, zeta: 1.625, n: 2, col: "#909090", fr: "carbone", en: "carbon" },
+  "N":  { sym: "N", ne: 1, h: 0.5, k: 1.0, Hii: -13.4, zeta: 1.950, n: 2, col: "#3050f8", fr: "N pyridinique, imine (1 e⁻ π)", en: "pyridine-type N, imine (1 π e⁻)" },
+  "N:": { sym: "N", ne: 2, h: 1.5, k: 0.8, Hii: -13.4, zeta: 1.950, n: 2, col: "#3050f8", fr: "N pyrrolique, amine (2 e⁻ π)", en: "pyrrole-type N, amine (2 π e⁻)" },
+  "O":  { sym: "O", ne: 1, h: 1.0, k: 1.0, Hii: -14.8, zeta: 2.275, n: 2, col: "#ff0d0d", fr: "O carbonyle (1 e⁻ π)", en: "carbonyl O (1 π e⁻)" },
+  "O:": { sym: "O", ne: 2, h: 2.0, k: 0.8, Hii: -14.8, zeta: 2.275, n: 2, col: "#ff0d0d", fr: "O furanique, éther, phénol (2 e⁻ π)", en: "furan-type O, ether, phenol (2 π e⁻)" },
+  "O-": { sym: "O", lab: "O⁻", ne: 2, h: 0.75, k: 0.8, Hii: -14.8, zeta: 2.275, n: 2, col: "#c2185b", fr: "O⁻ énolate, phénolate (2 e⁻ π)", en: "O⁻ enolate, phenolate (2 π e⁻)" },
+  "S":  { sym: "S", ne: 1, h: 0.4, k: 1.0, Hii: -11.0, zeta: 1.827, n: 3, col: "#c9a800", fr: "S thiocarbonyle S=C (1 e⁻ π)", en: "thiocarbonyl S=C (1 π e⁻)" },
+  "S:": { sym: "S", ne: 2, h: 1.3, k: 0.6, Hii: -11.0, zeta: 1.827, n: 3, col: "#c9a800", fr: "S thiophénique, thioéther (2 e⁻ π)", en: "thiophene-type S, thioether (2 π e⁻)" },
+  "F":  { sym: "F", ne: 2, h: 3.0, k: 0.7, Hii: -18.1, zeta: 2.425, n: 2, col: "#6fbf3f", fr: "F (2 e⁻ π)", en: "F (2 π e⁻)" },
+  "Cl": { sym: "Cl", ne: 2, h: 2.0, k: 0.4, Hii: -14.2, zeta: 1.733, n: 3, col: "#1fa01f", fr: "Cl (2 e⁻ π)", en: "Cl (2 π e⁻)" },
+  "B":  { sym: "B", ne: 0, h: -1.0, k: 0.7, Hii: -8.5, zeta: 1.300, n: 2, col: "#d88a8a", fr: "B (0 e⁻ π, orbitale vacante)", en: "B (0 π e⁻, empty orbital)" },
+};
+// étiquette affichée : C, N, N:, O, O:, O⁻, S, S:, F, Cl, B
+const elab = t => ELEM[t].lab || (ELEM[t].sym + (ELEM[t].ne === 2 && t !== "F" && t !== "Cl" ? ":" : ""));
+const BOND = 1.40;                         // Å, longueur des liaisons dessinées
+const KWH = 1.75;                          // constante de Wolfsberg–Helmholz
+const BOHR = 0.529177;
+
+// ---------------------------------------------------------------- état
+const M = { atoms: [], bonds: [] };        // atoms : { x, y (Å), t (type) } ; bonds : [i, j]
+let hist = [];
+const S = { mode: "build", elem: "C", method: "eht", sel: null, ptab: "charge", res: null };
+const snapshot = () => JSON.stringify({ a: M.atoms, b: M.bonds, q: +$("charge").value });
+function push() { hist.push(snapshot()); if (hist.length > 100) hist.shift(); }
+function restore(js) { const o = JSON.parse(js); M.atoms = o.a; M.bonds = o.b; $("charge").value = o.q; S.sel = null; update(); }
+
+// ---------------------------------------------------------------- algèbre
+// diagonalisation d'une matrice symétrique (Jacobi) : valeurs propres et vecteurs propres (colonnes)
+function jacobi(A0) {
+  const n = A0.length, A = A0.map(r => r.slice()), V = A.map((r, i) => r.map((_, j) => +(i === j)));
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2;
+    if (off < 1e-22) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      if (Math.abs(A[p][q]) < 1e-300) continue;
+      const th = (A[q][q] - A[p][p]) / (2 * A[p][q]);
+      const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq; }
+      for (let k = 0; k < n; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk; }
+      for (let k = 0; k < n; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq; }
+    }
+  }
+  return { w: A.map((r, i) => r[i]), V };
+}
+const matmul = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));
+const transpose = A => A[0].map((_, j) => A.map(r => r[j]));
+// problème généralisé HC = SCE (orthogonalisation de Löwdin) ; colonnes de C normées : cᵀSc = 1
+function geneig(H, Sm) {
+  const { w, V } = jacobi(Sm);
+  if (Math.min(...w) < 1e-8) return null;
+  const n = H.length;
+  const X = V.map(r => r.map((x, j) => x / Math.sqrt(w[j])));                   // X = U s^(-1/2)
+  const Hp = matmul(transpose(X), matmul(H, X));
+  const e = jacobi(Hp);
+  const C = matmul(X, e.V);
+  return { E: e.w, C };
+}
+
+// ---------------------------------------------------------------- recouvrement p_π – p_π de deux orbitales de Slater
+// orbitales p parallèles, perpendiculaires à l'axe internucléaire ; R en Å. Intégration en coordonnées sphéroïdales
+// (ξ, η) : r_a = R(ξ+η)/2, r_b = R(ξ−η)/2, ρ² = (R/2)²(ξ²−1)(1−η²) ; ∫cos²φ dφ = π.
+const GL = (() => {                        // Gauss–Legendre à 24 points sur [−1, 1]
+  const n = 24, x = [], w = [];
+  for (let i = 1; i <= n; i++) {
+    let z = Math.cos(Math.PI * (i - 0.25) / (n + 0.5)), pp;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp;
+      if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x.push(z); w.push(2 / ((1 - z * z) * pp * pp));
+  }
+  return { x, w };
+})();
+const fact = n => n <= 1 ? 1 : n * fact(n - 1);
+function overlapPi(A, B, Rang) {
+  const R = Rang / BOHR;
+  if (R < 1e-6) return 1;
+  const na = A.n, nb = B.n, za = A.zeta, zb = B.zeta;
+  const Na = (2 * za) ** (na + 0.5) / Math.sqrt(fact(2 * na)), Nb = (2 * zb) ** (nb + 0.5) / Math.sqrt(fact(2 * nb));
+  const h = R / 2, p = (za + zb) * h, T = 50 / p, nx = 160, dx = T / nx;
+  let sum = 0;
+  for (let i = 0; i <= nx; i++) {                         // Simpson sur ξ − 1 ∈ [0, T]
+    const xi = 1 + i * dx, wx = (i === 0 || i === nx) ? 1 : (i % 2 ? 4 : 2);
+    let inner = 0;
+    for (let k = 0; k < GL.x.length; k++) {
+      const eta = GL.x[k], ra = h * (xi + eta), rb = h * (xi - eta);
+      const rho2 = h * h * (xi * xi - 1) * (1 - eta * eta);
+      inner += GL.w[k] * ra ** (na - 2) * rb ** (nb - 2) * rho2 * Math.exp(-za * ra - zb * rb) * (xi * xi - eta * eta);
+    }
+    sum += wx * inner;
+  }
+  sum *= dx / 3;
+  return Na * Nb * (3 / (4 * Math.PI)) * Math.PI * h ** 3 * sum;
+}
+
+// ---------------------------------------------------------------- calcul
+// Hückel simple d'un système (types, liaisons en indices locaux, électrons) : E (x, E = α + xβ), C, occupations
+function hmoCore(types, bonds, ne) {
+  const n = types.length, E0 = types.map(t => ELEM[t]);
+  const A = E0.map((_, i) => E0.map((_, j) => i === j ? E0[i].h : 0));
+  for (const [i, j] of bonds) {
+    const k = E0[i].sym === "C" ? E0[j].k : E0[j].sym === "C" ? E0[i].k : E0[i].k * E0[j].k;
+    A[i][j] = A[j][i] = k;
+  }
+  const r = jacobi(A), ord = r.w.map((_, k) => k).sort((a, b) => r.w[b] - r.w[a]);
+  const E = ord.map(k => r.w[k]), C = ord.map(k => r.V.map(row => row[k]));
+  const occ = fill(E, ne);
+  let homo = -1; occ.forEach((o, k) => { if (o > 1e-6) homo = k; });
+  let lumo = -1; for (let k = 0; k < n; k++) if (occ[k] < 2 - 1e-6 && k !== homo && (homo < 0 || k > homo)) { lumo = k; break; }
+  return { E, C, occ, homo, lumo, Epi: E.reduce((s, e, k) => s + occ[k] * e, 0) };
+}
+// remplissage par énergie croissante (niveaux dégénérés : électrons partagés) ; E triées par énergie croissante
+function fill(E, ne) {
+  const n = E.length, occ = E.map(() => 0);
+  let left = Math.max(0, Math.min(2 * n, ne));
+  for (let k = 0; k < n && left > 1e-9;) {
+    let j = k; while (j + 1 < n && Math.abs(E[j + 1] - E[k]) < 1e-5) j++;
+    const g = j - k + 1, put = Math.min(2 * g, left);
+    for (let t = k; t <= j; t++) occ[t] = put / g;
+    left -= put; k = j + 1;
+  }
+  return occ;
+}
+// composantes connexes (listes d'indices) du graphe des liaisons
+function components(n, bonds) {
+  const nb = Array.from({ length: n }, () => []);
+  for (const [i, j] of bonds) { nb[i].push(j); nb[j].push(i); }
+  const seen = new Array(n).fill(false), out = [];
+  for (let s0 = 0; s0 < n; s0++) {
+    if (seen[s0]) continue;
+    const comp = [], st = [s0]; seen[s0] = true;
+    while (st.length) { const v = st.pop(); comp.push(v); for (const w of nb[v]) if (!seen[w]) { seen[w] = true; st.push(w); } }
+    out.push(comp.sort((a, b) => a - b));
+  }
+  return out;
+}
+// distances dans le graphe depuis un ensemble d'atomes
+function graphDist(n, bonds, src) {
+  const nb = Array.from({ length: n }, () => []);
+  for (const [i, j] of bonds) { nb[i].push(j); nb[j].push(i); }
+  const d = new Array(n).fill(Infinity), q = [...src];
+  for (const s0 of src) d[s0] = 0;
+  while (q.length) { const v = q.shift(); for (const w of nb[v]) if (d[w] === Infinity) { d[w] = d[v] + 1; q.push(w); } }
+  return d;
+}
+
+function compute() {
+  const at = M.atoms, n = at.length;
+  if (!n) return null;
+  const E0 = at.map(a => ELEM[a.t]);
+  const ne = E0.reduce((s, e) => s + e.ne, 0) - (+$("charge").value || 0);
+  const nbr = at.map(() => []);
+  for (const [i, j] of M.bonds) { nbr[i].push(j); nbr[j].push(i); }
+  let E, C, Sm = null, units;
+  if (S.method === "hmo") {
+    // en unités de β (β < 0) : matrice A = h_i sur la diagonale, k_ij entre atomes liés ; E = α + xβ
+    const A = at.map((_, i) => at.map((_, j) => i === j ? E0[i].h : 0));
+    for (const [i, j] of M.bonds) {
+      const k = E0[i].sym === "C" ? E0[j].k : E0[j].sym === "C" ? E0[i].k : E0[i].k * E0[j].k;
+      A[i][j] = A[j][i] = k;
+    }
+    const r = jacobi(A);
+    // énergie croissante = x décroissant
+    const ord = r.w.map((_, k) => k).sort((a, b) => r.w[b] - r.w[a]);
+    E = ord.map(k => r.w[k]); C = ord.map(k => r.V.map(row => row[k]));
+    units = "beta";
+  } else {
+    Sm = at.map((a, i) => at.map((b, j) => i === j ? 1 : overlapPi(E0[i], E0[j], Math.hypot(a.x - b.x, a.y - b.y))));
+    const H = at.map((_, i) => at.map((_, j) => i === j ? E0[i].Hii : KWH * Sm[i][j] * (E0[i].Hii + E0[j].Hii) / 2));
+    const r = geneig(H, Sm);
+    if (!r) return { error: tr("atomes trop proches : recouvrements singuliers", "atoms too close: singular overlaps") };
+    const ord = r.E.map((_, k) => k).sort((a, b) => r.E[a] - r.E[b]);
+    E = ord.map(k => r.E[k]); C = ord.map(k => r.C.map(row => row[k]));
+    units = "eV";
+  }
+  const occ = fill(E, ne);
+  let homo = -1, lumo = -1;
+  occ.forEach((o, k) => { if (o > 1e-6) homo = k; });
+  // OM rangées par énergie croissante (x décroissant en Hückel simple) : la BV est la première OM après la HO
+  for (let k = homo + 1; k < n; k++) if (occ[k] < 2 - 1e-6) { lumo = k; break; }
+  if (homo >= 0 && occ[homo] < 2 - 1e-6) lumo = homo;    // couche ouverte : la HO est aussi la BV (SOMO)
+  // populations, charges, indices de liaison
+  const pop = at.map((_, i) => C.reduce((s, c, k) => s + occ[k] * (c[i] * c[i] + (Sm ? at.reduce((t, _, j) => j === i ? t : t + c[i] * c[j] * Sm[i][j], 0) : 0)), 0));
+  const charge = at.map((_, i) => E0[i].ne - pop[i]);
+  const pij = (i, j) => C.reduce((s, c, k) => s + occ[k] * c[i] * c[j], 0);
+  const border = M.bonds.map(([i, j]) => pij(i, j));
+  const fv = at.map((_, i) => E0[i].sym === "C" ? Math.sqrt(3) - M.bonds.reduce((s, [a, b], q) => s + ((a === i || b === i) ? border[q] : 0), 0) : null);
+  // densités frontières (normées à 1 : Mulliken pour eHT π)
+  const dens = k => {
+    if (k < 0) return null;
+    const c = C[k], d = at.map((_, i) => c[i] * c[i] + (Sm ? at.reduce((t, _, j) => j === i ? t : t + c[i] * c[j] * Sm[i][j], 0) : 0));
+    return d;
+  };
+  const Epi = E.reduce((s, e, k) => s + occ[k] * e, 0);
+  // énergie de délocalisation : polyène ou aromatique neutre, tout carbone, nombre pair (référence : éthylène)
+  let Edeloc = null;
+  const allC = at.every(a => a.t === "C"), neutral = ne === n;
+  if (allC && neutral && n % 2 === 0) {
+    if (S.method === "hmo") Edeloc = Epi - n;           // en β : E_π − n (n/2 liaisons d'éthylène, 2β chacune)
+    else {
+      const eth = ethyleneRef();
+      Edeloc = Epi - (n / 2) * eth;
+    }
+  }
+  // indices de superdélocalisabilité de Fukui (Hückel simple ; énergies en unités de |β|, mesurées depuis α)
+  //   S_nuc(i) = 2 Σ_vacantes c_ij² / |x_j| ; S_élec(i) = 2 Σ_occupées c_ij² / |x_j| (n_j/2 pour une OM à moitié pleine)
+  let Snuc = null, Selec = null, Szero = false;
+  if (S.method === "hmo") {
+    Snuc = at.map((_, i) => 2 * C.reduce((s, c, k) => s + (occ[k] < 1e-6 && Math.abs(E[k]) > 1e-6 ? c[i] * c[i] / Math.abs(E[k]) : 0), 0));
+    Selec = at.map((_, i) => 2 * C.reduce((s, c, k) => s + (occ[k] > 1e-6 && Math.abs(E[k]) > 1e-6 ? (occ[k] / 2) * c[i] * c[i] / Math.abs(E[k]) : 0), 0));
+    Szero = E.some(e => Math.abs(e) <= 1e-6);
+  }
+  // énergie de résonance de Hückel (polycopié) : monocycle comparé à la chaîne ouverte de mêmes atomes et électrons ;
+  // la liaison rompue est la plus éloignée des hétéroatomes. E_R = (X_cycle − X_chaîne) β : aromatique si E_R < 0
+  const comps = components(n, M.bonds);
+  let ER = null;
+  if (S.method === "hmo" && n >= 3 && comps.length === 1 && M.bonds.length === n) {
+    const het = at.map((a, i) => i).filter(i => at[i].t !== "C");
+    let q = 0;
+    if (het.length) {
+      const d = graphDist(n, M.bonds, het);
+      q = M.bonds.reduce((b, [i, j], k) => Math.min(d[i], d[j]) > Math.min(d[M.bonds[b][0]], d[M.bonds[b][1]]) ? k : b, 0);
+    }
+    const open = hmoCore(at.map(a => a.t), M.bonds.filter((_, k) => k !== q), ne);
+    ER = { x: Epi - open.Epi, open: Epi - (Epi - open.Epi), cut: M.bonds[q] };
+  }
+  // moment dipolaire π (charges ponctuelles q_i sur les atomes, molécule neutre) : μ = Σ q_i r_i, en debye
+  let mu = null;
+  if (Math.abs(charge.reduce((s, q) => s + q, 0)) < 1e-6 && n > 1) {
+    const mx = at.reduce((s, a, i) => s + charge[i] * a.x, 0), my = at.reduce((s, a, i) => s + charge[i] * a.y, 0);
+    mu = { x: mx * 4.8032, y: my * 4.8032, D: Math.hypot(mx, my) * 4.8032 };
+  }
+  // électrocyclisation : chaîne ouverte (deux extrémités), coefficients des extrémités dans la HO et la BV
+  let wh = null;
+  const deg = at.map((_, i) => M.bonds.filter(b => b.includes(i)).length);
+  if (comps.length === 1 && M.bonds.length === n - 1 && n >= 2) {
+    const ends = at.map((_, i) => i).filter(i => deg[i] === 1);
+    if (ends.length === 2) wh = { ends };
+  }
+  // cycloaddition : deux molécules séparées, orbitales frontières de chacune (Hückel simple, molécules neutres)
+  let fmo = null;
+  const mols = comps.filter(c => c.length >= 2);
+  if (mols.length === 2 && comps.length === 2 && (+$("charge").value || 0) === 0) {
+    fmo = mols.map(ids => {
+      const loc = new Map(ids.map((g, k) => [g, k]));
+      const bonds = M.bonds.filter(([i]) => loc.has(i)).map(([i, j]) => [loc.get(i), loc.get(j)]);
+      const nel = ids.reduce((s, g) => s + ELEM[at[g].t].ne, 0);
+      const r = hmoCore(ids.map(g => at[g].t), bonds, nel);
+      const ends = ids.filter(g => deg[g] === 1 && at[g].t === "C");
+      return { ids, ...r, ends };
+    });
+  }
+  return { n, ne, E, C, occ, homo, lumo, charge, border, fv, dHO: dens(homo), dBV: dens(lumo), Epi, Edeloc, units, Sm, nbr,
+           Snuc, Selec, Szero, ER, mu, wh, fmo };
+}
+let ETH = null;
+function ethyleneRef() {                                  // énergie π de l'éthylène (eHT π, d = 1.40 Å)
+  if (ETH !== null) return ETH;
+  const c = ELEM.C, s = overlapPi(c, c, BOND), h = KWH * s * c.Hii;
+  ETH = 2 * (c.Hii + h) / (1 + s);
+  return ETH;
+}
+
+// ---------------------------------------------------------------- géométrie du constructeur
+const VW = { s: 46, cx: 320, cy: 215 };                    // px par Å, centre de la vue
+const toPx = a => [VW.cx + a.x * VW.s, VW.cy - a.y * VW.s];
+const toA = (px, py) => ({ x: (px - VW.cx) / VW.s, y: -(py - VW.cy) / VW.s });
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function atomAt(p, tol = 0.35) { let best = -1, d0 = tol; M.atoms.forEach((a, i) => { const d = dist(a, p); if (d < d0) { d0 = d; best = i; } }); return best; }
+function bondAt(p, tol = 0.22) {
+  let best = -1, d0 = tol;
+  M.bonds.forEach(([i, j], q) => {
+    const a = M.atoms[i], b = M.atoms[j], vx = b.x - a.x, vy = b.y - a.y, L2 = vx * vx + vy * vy;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / L2));
+    const d = Math.hypot(a.x + t * vx - p.x, a.y + t * vy - p.y);
+    if (t > 0.15 && t < 0.85 && d < d0) { d0 = d; best = q; }
+  });
+  return best;
+}
+const hasBond = (i, j) => M.bonds.some(([a, b]) => (a === i && b === j) || (a === j && b === i));
+function addAtom(p, t) {
+  const k = atomAt(p, 0.3);
+  if (k >= 0) return k;
+  M.atoms.push({ x: p.x, y: p.y, t }); return M.atoms.length - 1;
+}
+function addBond(i, j) { if (i !== j && !hasBond(i, j)) M.bonds.push([i, j]); }
+// direction libre pour un nouveau voisin de l'atome i (angles de 120°, chaîne en zigzag)
+function freeDir(i) {
+  const a = M.atoms[i], nb = M.bonds.filter(b => b[0] === i || b[1] === i).map(b => M.atoms[b[0] === i ? b[1] : b[0]]);
+  const angs = nb.map(b => Math.atan2(b.y - a.y, b.x - a.x));
+  let cands;
+  if (!angs.length) cands = [Math.PI / 6];
+  else if (angs.length === 1) {
+    // zigzag : on alterne par rapport à la liaison précédente du voisin
+    cands = [angs[0] + 2 * Math.PI / 3, angs[0] - 2 * Math.PI / 3];
+  } else {
+    const sx = angs.reduce((s, t) => s + Math.cos(t), 0), sy = angs.reduce((s, t) => s + Math.sin(t), 0);
+    cands = [Math.atan2(-sy, -sx)];
+    for (let t = 0; t < 12; t++) cands.push(t * Math.PI / 6);
+  }
+  // la direction qui éloigne le plus des autres atomes
+  let best = cands[0], score = -Infinity;
+  for (const t of cands) {
+    const q = { x: a.x + BOND * Math.cos(t), y: a.y + BOND * Math.sin(t) };
+    const dmin = Math.min(...M.atoms.map((b, k) => k === i ? Infinity : dist(b, q)), 9);
+    const amin = Math.min(...angs.map(u => Math.abs(Math.atan2(Math.sin(t - u), Math.cos(t - u)))), Math.PI);
+    const sc = Math.min(dmin, 2) + (amin > 1.9 ? 1 : amin / 2);
+    if (sc > score + 1e-9) { score = sc; best = t; }
+  }
+  return best;
+}
+function growFrom(i, t) {
+  const a = M.atoms[i], th = freeDir(i);
+  const p = { x: a.x + BOND * Math.cos(th), y: a.y + BOND * Math.sin(th) };
+  const j = addAtom(p, t); addBond(i, j); return j;
+}
+// cycle régulier à n sommets : sur une liaison (fusion, du côté le moins encombré) ou centré en p
+function ringOnBond(q, n) {
+  const [i, j] = M.bonds[q], a = M.atoms[i], b = M.atoms[j];
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, vx = b.x - a.x, vy = b.y - a.y, L = Math.hypot(vx, vy);
+  const apo = L / (2 * Math.tan(Math.PI / n));
+  let best = null;
+  for (const sg of [1, -1]) {
+    const cx = mx - sg * vy / L * apo, cy = my + sg * vx / L * apo;
+    const crowd = M.atoms.reduce((s, c) => s + Math.exp(-dist(c, { x: cx, y: cy })), 0);
+    if (!best || crowd < best.crowd) best = { cx, cy, crowd };
+  }
+  const r = L / (2 * Math.sin(Math.PI / n)), t0 = Math.atan2(a.y - best.cy, a.x - best.cx);
+  const tb = Math.atan2(b.y - best.cy, b.x - best.cx);
+  const dir = Math.sign(Math.sin(tb - t0)) || 1;
+  let prev = i;
+  for (let k = 1; k < n; k++) {
+    const t = t0 + dir * 2 * Math.PI * k / n;
+    const idx = k === 1 ? j : addAtom({ x: best.cx + r * Math.cos(t), y: best.cy + r * Math.sin(t) }, "C");
+    addBond(prev, idx); prev = idx;
+  }
+  addBond(prev, i);
+}
+function ringAt(p, n) {
+  const r = BOND / (2 * Math.sin(Math.PI / n)), ids = [];
+  for (let k = 0; k < n; k++) {
+    const t = Math.PI / 2 + 2 * Math.PI * k / n + (n % 2 ? 0 : Math.PI / n);
+    ids.push(addAtom({ x: p.x + r * Math.cos(t), y: p.y + r * Math.sin(t) }, "C"));
+  }
+  ids.forEach((id, k) => addBond(id, ids[(k + 1) % n]));
+}
+function ringOnAtom(i, n) {
+  // cycle attaché par une liaison simple à l'atome i (substituant cyclique)
+  const a = M.atoms[i], th = freeDir(i), r = BOND / (2 * Math.sin(Math.PI / n));
+  const first = { x: a.x + BOND * Math.cos(th), y: a.y + BOND * Math.sin(th) };
+  const c = { x: first.x + r * Math.cos(th), y: first.y + r * Math.sin(th) };
+  const ids = [];
+  for (let k = 0; k < n; k++) {
+    const t = th + Math.PI + 2 * Math.PI * k / n;
+    ids.push(addAtom({ x: c.x + r * Math.cos(t), y: c.y + r * Math.sin(t) }, "C"));
+  }
+  ids.forEach((id, k) => addBond(id, ids[(k + 1) % n]));
+  addBond(i, ids[0]);
+}
+// fusion : la molécule de la liaison qb est déplacée (rotation, translation, éventuellement symétrie) pour que qb
+// coïncide avec qa, du côté où elle chevauche le moins la première ; les atomes superposés sont fusionnés
+function fuseOnBonds(qa, qb) {
+  const comp = components(M.atoms.length, M.bonds);
+  const [a1, a2] = M.bonds[qa], [b1, b2] = M.bonds[qb];
+  const moving = comp.find(c => c.includes(b1)), fixed = M.atoms.map((_, k) => k).filter(k => !moving.includes(k));
+  const A1 = M.atoms[a1], A2 = M.atoms[a2];
+  let best = null;
+  for (const [p1, p2] of [[b1, b2], [b2, b1]]) for (const mir of [1, -1]) {
+    const B1 = M.atoms[p1], B2 = M.atoms[p2];
+    const tb = Math.atan2(B2.y - B1.y, B2.x - B1.x), ta = Math.atan2(A2.y - A1.y, A2.x - A1.x);
+    const f = k => {                                      // B1 -> A1, direction B1B2 -> A1A2 (miroir éventuel)
+      const a = M.atoms[k], dx = a.x - B1.x, dy = a.y - B1.y;
+      const u = dx * Math.cos(-tb) - dy * Math.sin(-tb), v = (dx * Math.sin(-tb) + dy * Math.cos(-tb)) * mir;
+      return { x: A1.x + u * Math.cos(ta) - v * Math.sin(ta), y: A1.y + u * Math.sin(ta) + v * Math.cos(ta) };
+    };
+    const pos = new Map(moving.map(k => [k, f(k)]));
+    let crowd = 0;
+    for (const k of moving) if (k !== p1 && k !== p2) for (const g of fixed) crowd += Math.exp(-3 * dist(pos.get(k), M.atoms[g]));
+    if (!best || crowd < best.crowd - 1e-9) best = { crowd, pos, p1, p2 };
+  }
+  for (const [k, xy] of best.pos) { M.atoms[k].x = xy.x; M.atoms[k].y = xy.y; }
+  // fusion des atomes superposés (la liaison commune, et tout autre atome tombé sur un atome existant)
+  const merge = new Map([[best.p1, a1], [best.p2, a2]]);
+  for (const k of moving) if (!merge.has(k)) {
+    const g = fixed.find(g => dist(M.atoms[k], M.atoms[g]) < 0.35);
+    if (g !== undefined) merge.set(k, g);
+  }
+  M.bonds = M.bonds.map(([i, j]) => [merge.has(i) ? merge.get(i) : i, merge.has(j) ? merge.get(j) : j])
+    .filter(([i, j], k, arr) => i !== j && arr.findIndex(([x, y]) => (x === i && y === j) || (x === j && y === i)) === k);
+  for (const k of [...merge.keys()].sort((x, y) => y - x)) eraseAtom(k);
+}
+function eraseAtom(i) {
+  M.atoms.splice(i, 1);
+  M.bonds = M.bonds.filter(([a, b]) => a !== i && b !== i).map(([a, b]) => [a > i ? a - 1 : a, b > i ? b - 1 : b]);
+}
+function recenter() {
+  if (!M.atoms.length) return;
+  const xs = M.atoms.map(a => a.x), ys = M.atoms.map(a => a.y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  M.atoms.forEach(a => { a.x -= cx; a.y -= cy; });
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) * 1.5, 1);
+  VW.s = Math.max(22, Math.min(55, 520 / (span + 2)));
+}
+
+// ---------------------------------------------------------------- modèles
+function polyene(n, t = []) {
+  M.atoms = []; M.bonds = [];
+  for (let k = 0; k < n; k++) M.atoms.push({ x: k * BOND * Math.cos(Math.PI / 6), y: (k % 2) * BOND * 0.5, t: t[k] || "C" });
+  for (let k = 0; k + 1 < n; k++) M.bonds.push([k, k + 1]);
+}
+function rings(spec) {                      // spec : liste d'opérations sur les cycles
+  M.atoms = []; M.bonds = [];
+  ringAt({ x: 0, y: 0 }, spec[0]);
+  for (const [n, bi] of spec.slice(1)) ringOnBond(bi, n);
+}
+const findBond = (i, j) => M.bonds.findIndex(([a, b]) => (a === i && b === j) || (a === j && b === i));
+const TPL = [
+  ["eth", "éthylène", "ethylene", () => polyene(2)],
+  ["allyl", "allyle (radical ; charge ±1 : cation, anion)", "allyl (radical; charge ±1: cation, anion)", () => polyene(3)],
+  ["but", "butadiène", "butadiene", () => polyene(4)],
+  ["hex", "hexatriène", "hexatriene", () => polyene(6)],
+  ["cbd", "cyclobutadiène", "cyclobutadiene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 4); }],
+  ["cp", "cyclopentadiényle (charge −1 : anion aromatique)", "cyclopentadienyl (charge −1: aromatic anion)", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 5); }],
+  ["bz", "benzène", "benzene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); }],
+  ["trop", "tropylium (charge +1)", "tropylium (charge +1)", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 7); }],
+  ["cot", "cyclooctatétraène plan", "planar cyclooctatetraene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 8); }],
+  ["naph", "naphtalène", "naphthalene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); ringOnBond(0, 6); }],
+  ["anth", "anthracène", "anthracene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); ringOnBond(0, 6); ringOnBond(findBond(7, 8), 6); }],
+  ["phen", "phénanthrène", "phenanthrene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); ringOnBond(0, 6); ringOnBond(findBond(8, 9), 6); }],
+  ["azu", "azulène", "azulene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 7); ringOnBond(0, 5); }],
+  ["fulv", "fulvène", "fulvene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 5); growFrom(0, "C"); }],
+  ["styr", "styrène", "styrene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); const j = growFrom(0, "C"); growFrom(j, "C"); }],
+  ["form", "méthanal (C=O)", "formaldehyde (C=O)", () => polyene(2, ["C", "O"])],
+  ["acro", "acroléine", "acrolein", () => polyene(4, ["C", "C", "C", "O"])],
+  ["enol", "éther d'énol (C=C−O:)", "enol ether (C=C−O:)", () => polyene(3, ["C", "C", "O:"])],
+  ["pyr", "pyridine", "pyridine", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); M.atoms[0].t = "N"; }],
+  ["pyrim", "pyrimidine", "pyrimidine", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); M.atoms[0].t = "N"; M.atoms[2].t = "N"; }],
+  ["pyrrole", "pyrrole", "pyrrole", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 5); M.atoms[0].t = "N:"; }],
+  ["furan", "furane", "furan", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 5); M.atoms[0].t = "O:"; }],
+  ["thio", "thiophène", "thiophene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 5); M.atoms[0].t = "S:"; }],
+  ["indole", "indole", "indole", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); ringOnBond(0, 5); M.atoms[6].t = "N:"; }],    // N voisin du carbone de jonction
+  ["phenol", "phénol", "phenol", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); growFrom(0, "O:"); }],
+  ["anil", "aniline", "aniline", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); growFrom(0, "N:"); }],
+  ["benzal", "benzaldéhyde", "benzaldehyde", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); const j = growFrom(0, "C"); growFrom(j, "O"); }],
+  ["chlbz", "chlorobenzène", "chlorobenzene", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 6); growFrom(0, "Cl"); }],
+  ["borole", "borole", "borole", () => { M.atoms = []; M.bonds = []; ringAt({ x: 0, y: 0 }, 5); M.atoms[0].t = "B"; }],
+];
+const TPL_CHARGE = { cp: -1, trop: 1 };
+
+// ---- bibliothèque du TP Hückel (polycopié de L3 PC, sujets 1 à 4, et exercices complémentaires) ----
+// numérotation des atomes : celle du polycopié quand il en donne une (fulvène, imidazoles, indole...)
+function fresh() { M.atoms = []; M.bonds = []; }
+function ringN(n) { fresh(); ringAt({ x: 0, y: 0 }, n); }
+function setT(types) { types.forEach((t, i) => { if (t) M.atoms[i].t = t; }); }
+function renumber(order) {
+  const map = new Map(order.map((o, k) => [o, k]));
+  M.atoms = order.map(i => M.atoms[i]); M.bonds = M.bonds.map(([a, b]) => [map.get(a), map.get(b)]);
+}
+function fuse(i, j, n) { ringOnBond(findBond(i, j), n); }
+function merge(build, dx, dy) {                        // ajoute une seconde molécule, décalée de (dx, dy) Å
+  const keep = { a: M.atoms, b: M.bonds }; build();
+  const off = keep.a.length;
+  M.atoms = keep.a.concat(M.atoms.map(a => ({ ...a, x: a.x + dx, y: a.y + dy })));
+  M.bonds = keep.b.concat(M.bonds.map(([i, j]) => [i + off, j + off]));
+}
+function chain(types) { polyene(types.length, types); }
+function benzoFused(t5) {                              // cycle à 5 (positions 1, 2, 3, 3a, 7a) accolé à un benzène
+  ringN(5); setT(t5); fuse(3, 4, 6); renumber([0, 1, 2, 3, 8, 7, 6, 5, 4]);   // 1, 2, 3, 3a, 4, 5, 6, 7, 7a
+}
+function calicene() {
+  ringN(5); const j = growFrom(0, "C");
+  const a = M.atoms[0], b = M.atoms[j], ux = (b.x - a.x) / BOND, uy = (b.y - a.y) / BOND, h = BOND * Math.sqrt(3) / 2;
+  const mx = b.x + ux * h, my = b.y + uy * h;
+  const p1 = addAtom({ x: mx - uy * BOND / 2, y: my + ux * BOND / 2 }, "C"), p2 = addAtom({ x: mx + uy * BOND / 2, y: my - ux * BOND / 2 }, "C");
+  addBond(j, p1); addBond(j, p2); addBond(p1, p2);
+}
+const TPLIB = [
+  // [clé, groupe, titre fr, titre en, construction, charge]
+  ["eth", 1, "éthylène", "ethylene", () => chain(["C", "C"]), 0],
+  ["methanal", 1, "méthanal H₂C=O", "formaldehyde H₂C=O", () => chain(["C", "O"]), 0],
+  ["butadiene", 1, "butadiène", "butadiene", () => chain(["C", "C", "C", "C"]), 0],
+  ["acroleine", 1, "acroléine C1=C2–C3=O4", "acrolein C1=C2–C3=O4", () => chain(["C", "C", "C", "O"]), 0],
+  ["hexatriene", 1, "hexatriène", "hexatriene", () => polyene(6), 0],
+  ["octatetraene", 1, "octatétraène", "octatetraene", () => polyene(8), 0],
+  ["c3h3", 1, "C₃H₃ cyclique (radical)", "cyclic C₃H₃ (radical)", () => ringN(3), 0],
+  ["c4h4", 1, "C₄H₄ cyclobutadiène", "C₄H₄ cyclobutadiene", () => ringN(4), 0],
+  ["c5h5", 1, "C₅H₅ cyclique (radical)", "cyclic C₅H₅ (radical)", () => ringN(5), 0],
+  ["c6h6", 1, "C₆H₆ benzène", "C₆H₆ benzene", () => ringN(6), 0],
+  ["c3h5", 1, "C₃H₅ allyle (radical, linéaire)", "C₃H₅ allyl (radical, linear)", () => polyene(3), 0],
+  ["c4h6", 1, "C₄H₆ butadiène (linéaire)", "C₄H₆ butadiene (linear)", () => polyene(4), 0],
+  ["c5h7", 1, "C₅H₇ pentadiényle (radical, linéaire)", "C₅H₇ pentadienyl (radical, linear)", () => polyene(5), 0],
+  ["c6h8", 1, "C₆H₈ hexatriène (linéaire)", "C₆H₈ hexatriene (linear)", () => polyene(6), 0],
+  ["c3h3m", 1, "C₃H₃⁻", "C₃H₃⁻", () => ringN(3), -1], ["c3h3p", 1, "C₃H₃⁺", "C₃H₃⁺", () => ringN(3), 1],
+  ["c5h5m", 1, "C₅H₅⁻", "C₅H₅⁻", () => ringN(5), -1], ["c5h5p", 1, "C₅H₅⁺", "C₅H₅⁺", () => ringN(5), 1],
+  ["c7h7m", 1, "C₇H₇⁻", "C₇H₇⁻", () => ringN(7), -1], ["c7h7p", 1, "C₇H₇⁺ tropylium", "C₇H₇⁺ tropylium", () => ringN(7), 1],
+  ["furanne", 1, "furanne (O1)", "furan (O1)", () => { ringN(5); setT(["O:"]); }, 0],
+  ["pyrrole", 1, "pyrrole (N1)", "pyrrole (N1)", () => { ringN(5); setT(["N:"]); }, 0],
+  ["calicene", 1, "calicène (cycles à 5 : 1-5, à 3 : 6-8)", "calicene (5-ring: 1-5, 3-ring: 6-8)", calicene, 0],
+  ["chloroethene", 2, "chloroéthène C1(Cl3)=C2", "chloroethene C1(Cl3)=C2", () => { chain(["C", "C", "Cl"]); renumber([1, 0, 2]); }, 0],
+  ["fulvene", 2, "fulvène (C6 exocyclique)", "fulvene (exocyclic C6)", () => { ringN(5); growFrom(0, "C"); }, 0],
+  ["ethenolate", 2, "éthénolate C1=C2–O3⁻", "ethenolate C1=C2–O3⁻", () => chain(["C", "C", "O-"]), 0],
+  ["imidazole", 3, "1-méthylimidazole (N1, C2, N3, C4, C5)", "1-methylimidazole (N1, C2, N3, C4, C5)", () => { ringN(5); setT(["N:", "C", "N", "C", "C"]); }, 0],
+  ["benzimidazole", 3, "1-méthylbenzimidazole", "1-methylbenzimidazole", () => benzoFused(["N:", "C", "N", "C", "C"]), 0],
+  ["phenanthroimidazole", 3, "phénanthro[9,10-d]imidazole (N-méthyl)", "phenanthro[9,10-d]imidazole (N-methyl)", () => { benzoFused(["N:", "C", "N", "C", "C"]); fuse(4, 5, 6); fuse(6, 7, 6); }, 0],
+  ["naphtho12", 3, "naphto[1,2-d]imidazole (N-méthyl, angulaire)", "naphtho[1,2-d]imidazole (N-methyl, angular)", () => { benzoFused(["N:", "C", "N", "C", "C"]); fuse(6, 7, 6); }, 0],
+  ["naphtho23", 3, "naphto[2,3-d]imidazole (N-méthyl, linéaire)", "naphtho[2,3-d]imidazole (N-methyl, linear)", () => { benzoFused(["N:", "C", "N", "C", "C"]); fuse(5, 6, 6); }, 0],
+  ["naphtalene", 4, "naphtalène (C1 à C8, C4a, C8a)", "naphthalene (C1 to C8, C4a, C8a)", () => { ringN(6); fuse(0, 1, 6); renumber([5, 4, 3, 2, 6, 7, 8, 9, 1, 0]); }, 0],
+  ["anthracene", 4, "anthracène (C1 à C10, C4a, C8a, C9a, C10a)", "anthracene (C1 to C10, C4a, C8a, C9a, C10a)",
+    () => { ringN(6); fuse(0, 1, 6); fuse(7, 8, 6); renumber([5, 4, 3, 2, 13, 12, 11, 10, 9, 6, 1, 8, 0, 7]); }, 0],
+  ["pyrrole4", 4, "pyrrole (N1)", "pyrrole (N1)", () => { ringN(5); setT(["N:"]); }, 0],
+  ["indole", 4, "indole (N1, C2, C3, C3a, C4–C7, C7a)", "indole (N1, C2, C3, C3a, C4–C7, C7a)", () => benzoFused(["N:", "C", "C", "C", "C"]), 0],
+  ["benzofuranne", 4, "benzofuranne (O1, C2, C3…)", "benzofuran (O1, C2, C3…)", () => benzoFused(["O:", "C", "C", "C", "C"]), 0],
+  ["indolizine", 4, "indolizine (C1, C2, C3, N4, C5–C8, C8a)", "indolizine (C1, C2, C3, N4, C5–C8, C8a)",
+    () => { ringN(5); setT(["C", "C", "C", "N:", "C"]); fuse(3, 4, 6); renumber([0, 1, 2, 3, 8, 7, 6, 5, 4]); }, 0],
+  ["wh_butadiene", 5, "électrocyclisation 4π : butadiène → cyclobutène", "4π electrocyclization: butadiene → cyclobutene", () => polyene(4), 0],
+  ["wh_hexatriene", 5, "électrocyclisation 6π : hexatriène → cyclohexadiène", "6π electrocyclization: hexatriene → cyclohexadiene", () => polyene(6), 0],
+  ["wh_octatetraene", 5, "électrocyclisation 8π : octatétraène", "8π electrocyclization: octatetraene", () => polyene(8), 0],
+  ["wh_allylp", 5, "cation allyle (2π) ⇄ cation cyclopropyle", "allyl cation (2π) ⇄ cyclopropyl cation", () => polyene(3), 1],
+  ["wh_allylm", 5, "anion allyle (4π) ⇄ anion cyclopropyle", "allyl anion (4π) ⇄ cyclopropyl anion", () => polyene(3), -1],
+  ["wh_nazarov", 5, "cation pentadiényle (4π, Nazarov)", "pentadienyl cation (4π, Nazarov)", () => polyene(5), 1],
+  ["da", 5, "Diels–Alder [4+2] : butadiène + éthylène", "Diels–Alder [4+2]: butadiene + ethylene", () => { polyene(4); merge(() => polyene(2), 0.6, -3.2); }, 0],
+  ["cyc22", 5, "[2+2] : éthylène + éthylène", "[2+2]: ethylene + ethylene", () => { polyene(2); merge(() => polyene(2), 0, -3.0); }, 0],
+  ["da_regio", 5, "régiosélectivité : 1-méthoxybutadiène + acroléine", "regioselectivity: 1-methoxybutadiene + acrolein",
+    () => { chain(["O:", "C", "C", "C", "C"]); merge(() => chain(["C", "C", "C", "O"]), 0.6, -3.4); }, 0],
+  ["benzyl", 6, "radical benzyle (OM non liante, alternant)", "benzyl radical (nonbonding MO, alternant)", () => { ringN(6); growFrom(0, "C"); }, 0],
+  ["azulene", 6, "azulène (moment dipolaire)", "azulene (dipole moment)", () => { ringN(7); fuse(0, 1, 5); }, 0],
+  ["cot", 6, "cyclooctatétraène plan (8π)", "planar cyclooctatetraene (8π)", () => ringN(8), 0],
+  ["cot2m", 6, "dianion du cyclooctatétraène (10π)", "cyclooctatetraene dianion (10π)", () => ringN(8), -2],
+  ["decapentaene", 6, "décapentaène (couleur des polyènes)", "decapentaene (polyene colors)", () => polyene(10), 0],
+];
+const TPGROUPS = { 1: ["Sujet 1 : conjugaison, aromaticité, structures", "Topic 1: conjugation, aromaticity, structures"],
+                   2: ["Sujet 2 : réactivité chimique", "Topic 2: chemical reactivity"],
+                   3: ["Sujet 3 : substitution nucléophile, imidazoles", "Topic 3: nucleophilic substitution, imidazoles"],
+                   4: ["Sujet 4 : substitution électrophile, aromatiques", "Topic 4: electrophilic substitution, aromatics"],
+                   5: ["Woodward–Hoffmann : électrocyclisations, cycloadditions", "Woodward–Hoffmann: electrocyclizations, cycloadditions"],
+                   6: ["Exercices complémentaires", "Further exercises"] };
+function loadTP(key) {
+  const t = TPLIB.find(x => x[0] === key); if (!t) return false;
+  push(); t[4](); $("charge").value = t[5]; recenter(); S.sel = null;
+  if (S.method !== "hmo") { S.method = "hmo"; document.querySelectorAll("#method button").forEach(x => x.classList.toggle("on", x.dataset.v === "hmo")); }
+  update(); return true;
+}
+
+// ---------------------------------------------------------------- dessin du constructeur
+const svg = $("mol");
+let drag = null, hover = null;
+function drawMol() {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  el("rect", { x: 0, y: 0, width: 640, height: 430, fill: "#fff" }, svg);
+  if (!M.atoms.length) {
+    const t = el("text", { x: 320, y: 205, "text-anchor": "middle", fill: "#999", "font-size": 14 }, svg);
+    t.textContent = tr("Cliquez pour poser un atome, ou choisissez un exemple.", "Click to place an atom, or choose an example.");
+  }
+  M.bonds.forEach(([i, j], q) => {
+    const [x1, y1] = toPx(M.atoms[i]), [x2, y2] = toPx(M.atoms[j]);
+    const hb = hover && hover.bond === q, fs = S.mode === "fuse" && S.fuseSel === q;
+    el("line", { x1, y1, x2, y2, stroke: fs ? "#7a3fc0" : hb ? "var(--sel)" : "#555", "stroke-width": fs ? 7 : hb ? 5 : 3, "stroke-linecap": "round" }, svg);
+  });
+  if (drag && drag.kind === "link" && drag.to) {
+    const [x1, y1] = toPx(M.atoms[drag.i]);
+    el("line", { x1, y1, x2: drag.to[0], y2: drag.to[1], stroke: "var(--sel)", "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+  }
+  M.atoms.forEach((a, i) => {
+    const [x, y] = toPx(a), E = ELEM[a.t], ha = hover && hover.atom === i;
+    el("circle", { cx: x, cy: y, r: a.t === "C" ? 9 : 13, fill: a.t === "C" ? "#fff" : E.col, stroke: ha ? "var(--sel)" : (a.t === "C" ? "#555" : "#333"),
+                   "stroke-width": ha ? 3 : 1.6 }, svg);
+    if (a.t !== "C") {
+      const t = el("text", { x, y: y + 4.5, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#fff" }, svg);
+      t.textContent = elab(a.t);
+    }
+    const tn = el("text", { x: x + 10, y: y - 9, "font-size": 10, fill: "#888" }, svg); tn.textContent = i + 1;
+  });
+}
+function evPos(ev) {
+  const r = svg.getBoundingClientRect();
+  return [(ev.clientX - r.left) * 640 / r.width, (ev.clientY - r.top) * 430 / r.height];
+}
+svg.addEventListener("pointerdown", ev => {
+  const [px, py] = evPos(ev), p = toA(px, py), i = atomAt(p), q = i < 0 ? bondAt(p) : -1;
+  if (svg.setPointerCapture) try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* ancien navigateur */ }
+  if (S.mode === "move" && i >= 0) { push(); drag = { kind: "move", i }; return; }
+  if (S.mode === "build" && i >= 0) { drag = { kind: "link", i, start: [px, py], to: null }; return; }
+  drag = { kind: "click", p, i, q };
+});
+svg.addEventListener("pointermove", ev => {
+  const [px, py] = evPos(ev), p = toA(px, py);
+  if (drag && drag.kind === "move") { M.atoms[drag.i].x = p.x; M.atoms[drag.i].y = p.y; drawMol(); scheduleCompute(); return; }
+  if (drag && drag.kind === "link") {
+    if (Math.hypot(px - drag.start[0], py - drag.start[1]) > 8) drag.to = [px, py];
+    drawMol(); return;
+  }
+  const i = atomAt(p), q = i < 0 ? bondAt(p) : -1;
+  const h = { atom: i >= 0 ? i : null, bond: q >= 0 ? q : null };
+  if (!hover || h.atom !== hover.atom || h.bond !== hover.bond) { hover = h; drawMol(); }
+});
+svg.addEventListener("pointerup", ev => {
+  const [px, py] = evPos(ev), p = toA(px, py);
+  const d = drag; drag = null;
+  if (!d) return;
+  if (d.kind === "move") { update(); return; }
+  if (d.kind === "link") {
+    push();
+    if (d.to) {                                 // glisser : liaison vers un atome, ou nouvel atome lié
+      const j = atomAt(p);
+      if (j >= 0) addBond(d.i, j);
+      else {
+        const a = M.atoms[d.i], th = Math.round(Math.atan2(p.y - a.y, p.x - a.x) / (Math.PI / 6)) * Math.PI / 6;
+        const k = addAtom({ x: a.x + BOND * Math.cos(th), y: a.y + BOND * Math.sin(th) }, S.elem); addBond(d.i, k);
+      }
+    } else growFrom(d.i, S.elem);               // clic sur un atome : nouveau voisin à 120°
+    update(); return;
+  }
+  // simple clic
+  const { i, q } = d;
+  if (S.mode === "build") { push(); addAtom(p, S.elem); }
+  else if (S.mode === "elem") { if (i < 0) return; push(); M.atoms[i].t = S.elem; }
+  else if (S.mode === "erase") { push(); if (i >= 0) eraseAtom(i); else if (q >= 0) M.bonds.splice(q, 1); else { hist.pop(); return; } }
+  else if (S.mode === "fuse") {
+    if (q < 0) { S.fuseSel = null; drawMol(); return; }
+    if (S.fuseSel === null || S.fuseSel === undefined || S.fuseSel >= M.bonds.length) { S.fuseSel = q; drawMol(); return; }
+    const comp = components(M.atoms.length, M.bonds), cOf = k => comp.findIndex(c => c.includes(k));
+    if (cOf(M.bonds[S.fuseSel][0]) === cOf(M.bonds[q][0])) { S.fuseSel = q; drawMol(); return; }   // même molécule : nouveau choix
+    push(); fuseOnBonds(S.fuseSel, q); S.fuseSel = null;
+  }
+  else if (S.mode === "ring6" || S.mode === "ring5") {
+    const n = S.mode === "ring6" ? 6 : 5;
+    push();
+    if (q >= 0) ringOnBond(q, n); else if (i >= 0) ringOnAtom(i, n); else ringAt(p, n);
+  }
+  update();
+});
+svg.addEventListener("pointerleave", () => { hover = null; drawMol(); });
+
+// ---------------------------------------------------------------- résultats
+let RES = null, timer = null;
+function scheduleCompute() { clearTimeout(timer); timer = setTimeout(() => { RES = compute(); drawResults(); }, 120); }
+function update() { drawMol(); RES = compute(); if (RES && S.sel !== null && S.sel >= RES.n) S.sel = null; drawResults(); }
+const eLabel = (e, units) => units === "beta" ? (Math.abs(e) < 5e-4 ? "α" : `α ${e > 0 ? "+" : "−"} ${fmt(Math.abs(e), 3)}β`) : `${fmt(e, 3)} eV`;
+function drawResults() {
+  const R = RES, lv = $("levels"), mv = $("movw");
+  while (lv.firstChild) lv.removeChild(lv.firstChild);
+  while (mv.firstChild) mv.removeChild(mv.firstChild);
+  $("motable").innerHTML = ""; $("mosel").innerHTML = ""; $("warn").innerHTML = ""; $("propsvg").innerHTML = ""; $("proptable").innerHTML = "";
+  $("methodnote").textContent = S.method === "hmo" ? tr("énergies E = α + xβ (β < 0)", "energies E = α + xβ (β < 0)")
+    : tr("Slater p_π, Wolfsberg–Helmholz, HC = SCE ; énergies en eV", "Slater p_π, Wolfsberg–Helmholz, HC = SCE; energies in eV");
+  if (!R) { $("summary").textContent = tr("Dessinez une molécule.", "Draw a molecule."); return; }
+  if (R.error) { $("summary").textContent = R.error; return; }
+  const warn = [];
+  if (R.ne > 2 * R.n || R.ne < 0) warn.push(tr("Nombre d'électrons π impossible pour ce système : vérifiez la charge.", "Impossible number of π electrons for this system: check the charge."));
+  const iso = M.atoms.map((_, i) => i).filter(i => !M.bonds.some(([a, b]) => a === i || b === i));
+  if (iso.length && R.n > 1) warn.push(tr(`Atome(s) isolé(s) : ${iso.map(i => i + 1).join(", ")}.`, `Isolated atom(s): ${iso.map(i => i + 1).join(", ")}.`));
+  $("warn").innerHTML = warn.map(w => `<div class="warn">${w}</div>`).join("");
+  // résumé
+  const H = R.homo, L = R.lumo;
+  let sum = `<b>${R.n}</b> ${tr("centres", "centers")} · <b>${R.ne}</b> ${tr("électrons π", "π electrons")} · E<sub>π</sub> = <b>${R.units === "beta" ? `${fmt(R.ne, 0)}α + ${fmt(R.Epi, 3)}β` : fmt(R.Epi, 3) + " eV"}</b>`;
+  if (R.Edeloc !== null) {
+    // β < 0 : un x positif stabilise ; en eV, une valeur négative stabilise
+    const stab = R.units === "beta" ? R.Edeloc > 1e-3 : R.Edeloc < -1e-3, dest = R.units === "beta" ? R.Edeloc < -1e-3 : R.Edeloc > 1e-3;
+    sum += ` · ${tr("délocalisation", "delocalization")} = <b>${R.units === "beta" ? fmt(R.Edeloc, 3) + "β" : fmt(R.Edeloc, 3) + " eV"}</b>` +
+      (stab ? tr(" (stabilisante)", " (stabilizing)") : dest ? tr(" (déstabilisante)", " (destabilizing)") : "") +
+      ` <span class="muted">${tr("réf. : n/2 éthylènes", "ref.: n/2 ethylenes")}</span>`;
+  }
+  if (H >= 0 && L >= 0 && L !== H) sum += ` · ${tr("écart HO–BV", "HOMO–LUMO gap")} = <b>${R.units === "beta" ? fmt(R.E[H] - R.E[L], 3) + "|β|" : fmt(R.E[L] - R.E[H], 3) + " eV"}</b>`;
+  if (R.ER) {
+    const x = R.ER.x, kind = x > 1e-3 ? tr("aromatique", "aromatic") : x < -1e-3 ? tr("antiaromatique", "antiaromatic") : tr("non aromatique", "non-aromatic");
+    sum += `<br>${tr("Énergie de résonance de Hückel", "Hückel resonance energy")} E<sub>R</sub> = E<sub>π</sub>(${tr("cycle", "ring")}) − E<sub>π</sub>(${tr("chaîne ouverte", "open chain")}, ${tr("liaison", "bond")} ${R.ER.cut[0] + 1}–${R.ER.cut[1] + 1} ${tr("rompue", "broken")}) = <b>${fmt(x, 3)}β</b> ` +
+      `(${x > 1e-3 ? "< 0" : x < -1e-3 ? "> 0" : "= 0"}, β < 0) → <b>${kind}</b>`;
+  }
+  $("summary").innerHTML = sum;
+  if (S.sel === null) S.sel = H >= 0 ? H : 0;
+  drawLevels(R);
+  drawMO(R, S.sel);
+  drawProps(R);
+}
+function drawLevels(R) {
+  const svgL = $("levels"), W = 250, Hh = 440, m = { t: 14, b: 14, l: 8 };
+  const E = R.E.map(e => R.units === "beta" ? -e : e);    // vers le haut = énergie croissante (x décroissant)
+  const lo = Math.min(...E), hi = Math.max(...E), pad = Math.max(0.3, (hi - lo) * 0.08);
+  const Y = e => m.t + (hi + pad - e) / (hi - lo + 2 * pad || 1) * (Hh - m.t - m.b);
+  el("rect", { x: 0, y: 0, width: W, height: Hh, fill: "#fff" }, svgL);
+  if (R.units === "beta") {                                // repère α
+    const y = Y(0);
+    el("line", { x1: 0, x2: W, y1: y, y2: y, stroke: "#ccc", "stroke-dasharray": "3 3" }, svgL);
+    el("text", { x: 2, y: y - 3, "font-size": 10, fill: "#999" }, svgL).textContent = "α";
+  }
+  const groups = [];
+  E.forEach((e, k) => { const g = groups.find(g => Math.abs(E[g[0]] - e) < 1e-4); if (g) g.push(k); else groups.push([k]); });
+  const cx = 75, seg = 44, gap = 6;
+  let lastY = 1e9;
+  for (const g of groups.sort((a, b) => E[b[0]] - E[a[0]])) {
+    const y = Y(E[g[0]]), n = g.length, tot = n * seg + (n - 1) * gap;
+    g.forEach((k, j) => {
+      const x0 = cx - tot / 2 + j * (seg + gap), sel = k === S.sel;
+      const gg = el("g", { style: "cursor:pointer" }, svgL);
+      el("line", { x1: x0, x2: x0 + seg, y1: y, y2: y, stroke: sel ? "var(--sel)" : R.occ[k] > 1e-6 ? "#191919" : "#8a8a8a", "stroke-width": sel ? 3.4 : 2.2 }, gg);
+      const ne = Math.round(R.occ[k] * 2) / 2;
+      const xs = ne >= 2 ? [-4, 4] : ne >= 1 ? [0] : [];
+      xs.forEach((dx, q) => {
+        const x = x0 + seg / 2 + dx, up = q === 0, y0 = up ? y + 5 : y - 7, y1 = up ? y - 7 : y + 5, h = up ? 3 : -3;
+        el("path", { d: `M${x},${y0}L${x},${y1}M${x - 2.4},${y1 + h}L${x},${y1}L${x + 2.4},${y1 + h}`, stroke: "#191919", "stroke-width": 1.3, fill: "none" }, gg);
+      });
+      if (ne > 0 && ne < 1) {                          // occupation fractionnaire (dégénérescence)
+        el("text", { x: x0 + seg / 2, y: y - 4, "text-anchor": "middle", "font-size": 9 }, gg).textContent = fmt(R.occ[k], 2);
+      }
+      el("rect", { x: x0 - 2, y: y - 8, width: seg + 4, height: 16, fill: "transparent" }, gg);
+      gg.addEventListener("click", () => { S.sel = k; drawResults(); });
+    });
+    if (Math.abs(lastY - y) > 11 || g.includes(R.homo) || g.includes(R.lumo)) {
+      const tag = g.includes(R.homo) && g.includes(R.lumo) ? tr(" SO", " SOMO") : g.includes(R.homo) ? tr(" HO", " HOMO") : g.includes(R.lumo) ? tr(" BV", " LUMO") : "";
+      const t = el("text", { x: cx + tot / 2 + 8, y: y + 4, "font-size": 11, fill: tag ? "#191919" : "#666", "font-weight": tag ? 600 : 400 }, svgL);
+      t.textContent = `${g.map(k => k + 1).join(",")}  ${eLabel(R.E[g[0]], R.units)}${tag}`;
+      lastY = y;
+    }
+  }
+}
+// molécule dessinée dans une petite vue (avec rendu par atome)
+function molView(svgEl, Wd, Hd, perAtom, perBond) {
+  while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+  el("rect", { x: 0, y: 0, width: Wd, height: Hd, fill: "#fff" }, svgEl);
+  const xs = M.atoms.map(a => a.x), ys = M.atoms.map(a => a.y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1.4);
+  const sc = Math.min(60, (Math.min(Wd, Hd) - 70) / span);
+  const P = a => [Wd / 2 + (a.x - cx) * sc, Hd / 2 - (a.y - cy) * sc];
+  M.bonds.forEach(([i, j], q) => {
+    const [x1, y1] = P(M.atoms[i]), [x2, y2] = P(M.atoms[j]);
+    el("line", { x1, y1, x2, y2, stroke: "#999", "stroke-width": 2.5 }, svgEl);
+    if (perBond) perBond(q, (x1 + x2) / 2, (y1 + y2) / 2, svgEl);
+  });
+  M.atoms.forEach((a, i) => { const [x, y] = P(a); perAtom(i, x, y, svgEl, sc); });
+}
+// ---- OM en 3D : molécule dans le plan (x, y), orbitales p_π selon z ; rotation à la souris
+// ROT : lignes = axes de l'écran (droite, haut) et direction vers l'observateur, dans le repère de la molécule
+const TOP = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+const TILT = (() => { const a = -55 * Math.PI / 180, b = 20 * Math.PI / 180;      // perspective : plan incliné
+  const Rx = [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]];
+  const Rz = [[Math.cos(b), -Math.sin(b), 0], [Math.sin(b), Math.cos(b), 0], [0, 0, 1]];
+  return matmul(Rx, Rz); })();
+let ROT = TILT.map(r => r.slice());
+function rotView(dx, dy) {
+  const ax = dx * 0.01, ay = dy * 0.01;
+  const Ry = [[Math.cos(ax), 0, Math.sin(ax)], [0, 1, 0], [-Math.sin(ax), 0, Math.cos(ax)]];
+  const Rx = [[1, 0, 0], [0, Math.cos(ay), -Math.sin(ay)], [0, Math.sin(ay), Math.cos(ay)]];
+  ROT = matmul(Rx, matmul(Ry, ROT));
+  // ré-orthonormalisation
+  const n = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  const e0 = n(ROT[0]), d = ROT[1].reduce((s, x, i) => s + x * e0[i], 0), e1 = n(ROT[1].map((x, i) => x - d * e0[i]));
+  ROT = [e0, e1, [e0[1] * e1[2] - e0[2] * e1[1], e0[2] * e1[0] - e0[0] * e1[2], e0[0] * e1[1] - e0[1] * e1[0]]];
+}
+function drawMO3D(svgEl, c, Wd, Hd) {
+  while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+  el("rect", { x: 0, y: 0, width: Wd, height: Hd, fill: "#fff" }, svgEl);
+  const xs = M.atoms.map(a => a.x), ys = M.atoms.map(a => a.y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1.4) + 1.2;
+  const sc = Math.min(60, (Math.min(Wd, Hd) - 40) / span);
+  const proj = v => [Wd / 2 + sc * (ROT[0][0] * v[0] + ROT[0][1] * v[1] + ROT[0][2] * v[2]),
+                     Hd / 2 - sc * (ROT[1][0] * v[0] + ROT[1][1] * v[1] + ROT[1][2] * v[2]),
+                     ROT[2][0] * v[0] + ROT[2][1] * v[1] + ROT[2][2] * v[2]];
+  const P = M.atoms.map(a => proj([a.x - cx, a.y - cy, 0]));
+  const zdir = [ROT[0][2], -ROT[1][2], ROT[2][2]];            // axe z (p_π) à l'écran : dx, dy (vers le bas), profondeur
+  const cmax = Math.max(...c.map(Math.abs)) || 1, items = [];
+  M.bonds.forEach(([i, j]) => items.push({ z: (P[i][2] + P[j][2]) / 2 - 1e-3, draw: g =>
+    el("line", { x1: P[i][0], y1: P[i][1], x2: P[j][0], y2: P[j][1], stroke: "#888", "stroke-width": 3, "stroke-linecap": "round" }, g) }));
+  M.atoms.forEach((a, i) => {
+    items.push({ z: P[i][2], draw: g => {
+      el("circle", { cx: P[i][0], cy: P[i][1], r: 3, fill: "#191919" }, g);
+      const t = el("text", { x: P[i][0] + 6, y: P[i][1] + 12, "font-size": 10, fill: "#555" }, g); t.textContent = ELEM[a.t].sym + (i + 1);
+    } });
+    const L = Math.abs(c[i]) / cmax * sc * 0.95;
+    if (L < 1.2) return;
+    for (const s of [1, -1]) {                                  // lobe supérieur (+z) : signe de c ; inférieur : opposé
+      const val = s * c[i], dz = s * zdir[2];
+      items.push({ z: P[i][2] + dz * L / sc * 0.6, draw: g => lobe(g, P[i][0], P[i][1], s * zdir[0], s * zdir[1], dz, L, val > 0) });
+    }
+  });
+  items.sort((a, b) => a.z - b.z);
+  for (const it of items) it.draw(svgEl);
+}
+// lobe en goutte depuis (x, y) dans la direction projetée (dx, dy), de longueur L ; vu de face : un cercle
+function lobe(g, x, y, dx, dy, dz, L, pos) {
+  const st = pos ? { fill: "var(--pos)", "fill-opacity": 0.8, stroke: "var(--pos)", "stroke-width": 1 }
+                 : { fill: "#fff", "fill-opacity": 0.85, stroke: "var(--neg)", "stroke-width": 1.8 };
+  const pl = Math.hypot(dx, dy);
+  if (pl < 0.25) {                                             // vu de face : seul le lobe tourné vers nous
+    if (dz > 0) el("circle", { cx: x, cy: y, r: (L * 0.42).toFixed(1), ...st }, g);
+    return;
+  }
+  const Lp = L * pl, w = L * 0.4, ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  el("path", { d: `M0,0 C${Lp * 0.25},${-w} ${Lp},${-w} ${Lp},0 C${Lp},${w} ${Lp * 0.25},${w} 0,0 Z`,
+               transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)})`, ...st }, g);
+}
+(() => {                                                       // glisser : tourner ; double-clic : perspective
+  const v = $("movw"); let drag = null;
+  v.style.cursor = "grab"; v.style.touchAction = "none";
+  v.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; if (v.setPointerCapture) try { v.setPointerCapture(e.pointerId); } catch (x) {} });
+  v.addEventListener("pointerup", () => { drag = null; });
+  v.addEventListener("pointermove", e => {
+    if (!drag || !RES || RES.error) return;
+    rotView(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY];
+    drawMO3D(v, RES.C[S.sel], 320, 260);
+  });
+  v.addEventListener("dblclick", () => { ROT = TILT.map(r => r.slice()); if (RES && !RES.error) drawMO3D(v, RES.C[S.sel], 320, 260); });
+})();
+const SIDE = [[1, 0, 0], [0, 0, 1], [0, -1, 0]];             // de profil : le plan moléculaire vu par la tranche
+for (const [id, Rm] of [["v-top", TOP], ["v-tilt", TILT], ["v-side", SIDE]])
+  $(id).addEventListener("click", () => { ROT = Rm.map(r => r.slice()); if (RES && !RES.error) drawMO3D($("movw"), RES.C[S.sel], 320, 260); });
+function drawMO(R, k) {
+  const c = R.C[k];
+  drawMO3D($("movw"), c, 320, 260);
+  const tag = k === R.homo && k === R.lumo ? tr("SO", "SOMO") : k === R.homo ? tr("HO", "HOMO") : k === R.lumo ? tr("BV", "LUMO") : "";
+  $("mosel").innerHTML = `<b>${tr("OM", "MO")} n°${k + 1}</b> ${tag} · E = ${eLabel(R.E[k], R.units)} · ${tr("occupation", "occupation")} ${fmt(R.occ[k], 2)}` +
+    ` · <span class="muted">${tr("plans nodaux entre atomes liés : ", "nodal planes between bonded atoms: ")}${M.bonds.filter(([i, j]) => c[i] * c[j] < -1e-6).length}</span>`;
+  let h = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>c</th><th>c²</th></tr>`;
+  c.forEach((x, i) => { h += `<tr><td class="l">${ELEM[M.atoms[i].t].sym}${i + 1}</td><td>${fmt(x, 3)}</td><td>${fmt(x * x, 3)}</td></tr>`; });
+  $("motable").innerHTML = h + "</table>";
+}
+function drawProps(R) {
+  const host = $("propsvg");
+  const s = el("svg", { width: 460, height: 340 }, host);
+  const tab = S.ptab;
+  let note = "", rows = [];
+  if (tab === "fukui") { drawFukui(R, s); return; }
+  if (tab === "wh") { drawWH(R, s); return; }
+  if (tab === "charge") {
+    molView(s, 460, 340, (i, x, y, g) => {
+      const q = R.charge[i], col = q < -0.005 ? "var(--neg)" : q > 0.005 ? "var(--pos)" : "#555";
+      el("circle", { cx: x, cy: y, r: 4 + Math.min(16, Math.abs(q) * 40), fill: col, "fill-opacity": 0.25, stroke: col }, g);
+      const t = el("text", { x, y: y - 12, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: col }, g);
+      t.textContent = (q > 0 ? "+" : "") + fmt(q, 2);
+    }, (q, x, y, g) => {
+      const t = el("text", { x, y: y + 4, "text-anchor": "middle", "font-size": 10, fill: "#333", stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, g);
+      t.textContent = fmt(R.border[q], 3);
+    });
+    note = tr(`Charges π nettes q<sub>i</sub> = n<sub>π</sub>(i) − d<sub>i</sub> (électrons π apportés − population π${S.method === "eht" ? " de Mulliken" : ""}) : <span style="color:var(--neg)">négatives en rouge</span>, <span style="color:var(--pos)">positives en bleu</span>. Sur les liaisons : indice de liaison π de Coulson p<sub>ij</sub> (éthylène : 1 ; benzène : 0,667).`,
+              `Net π charges q<sub>i</sub> = n<sub>π</sub>(i) − d<sub>i</sub> (π electrons brought − ${S.method === "eht" ? "Mulliken " : ""}π population): <span style="color:var(--neg)">negative in red</span>, <span style="color:var(--pos)">positive in blue</span>. On the bonds: Coulson π bond order p<sub>ij</sub> (ethylene: 1; benzene: 0.667).`) + note;
+    if (R.mu && R.mu.D > 0.01) {                    // flèche du moment dipolaire π (de − vers +, convention des physiciens)
+      const xs = M.atoms.map(a => a.x), ys = M.atoms.map(a => a.y);
+      const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1.4);
+      const L = Math.min(110, 30 + 25 * R.mu.D), ux = R.mu.x / R.mu.D, uy = -R.mu.y / R.mu.D;
+      const x0 = 230 - ux * L / 2, y0 = 170 - uy * L / 2, x1 = 230 + ux * L / 2, y1 = 170 + uy * L / 2;
+      el("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "#7a3fc0", "stroke-width": 3 }, s);
+      const a = Math.atan2(y1 - y0, x1 - x0);
+      el("path", { d: `M${x1},${y1}L${x1 - 11 * Math.cos(a - 0.4)},${y1 - 11 * Math.sin(a - 0.4)}L${x1 - 11 * Math.cos(a + 0.4)},${y1 - 11 * Math.sin(a + 0.4)}Z`, fill: "#7a3fc0" }, s);
+      el("text", { x: x1 + 6, y: y1 - 6, "font-size": 11, fill: "#7a3fc0", "font-weight": 600 }, s).textContent = `μπ = ${fmt(R.mu.D, 2)} D`;
+      note += tr(` Flèche violette : moment dipolaire π μ = Σ q<sub>i</sub> r<sub>i</sub> (charges π seules, géométrie dessinée), orienté du pôle − vers le pôle + (convention des physiciens ; les chimistes dessinent souvent la flèche barrée de + vers −).`,
+                 ` Purple arrow: π dipole moment μ = Σ q<sub>i</sub> r<sub>i</sub> (π charges only, drawn geometry), pointing from the − pole to the + pole (physicists' convention; chemists often draw the crossed arrow from + to −).`);
+    }
+    rows = M.atoms.map((a, i) => [`${ELEM[a.t].sym}${i + 1}`, fmt(R.charge[i], 3)]);
+    $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>q<sub>π</sub></th></tr>${rows.map(r => `<tr><td class="l">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>` +
+      `<table style="margin-top:6px"><tr><th class="l">${tr("liaison", "bond")}</th><th>p<sub>ij</sub></th></tr>${M.bonds.map(([i, j], q) => `<tr><td class="l">${ELEM[M.atoms[i].t].sym}${i + 1}–${ELEM[M.atoms[j].t].sym}${j + 1}</td><td>${fmt(R.border[q], 3)}</td></tr>`).join("")}</table>`;
+  } else if (tab === "front") {
+    const dH = R.dHO, dL = R.dBV;
+    molView(s, 460, 340, (i, x, y, g) => {
+      if (dH) el("circle", { cx: x - 7, cy: y, r: (Math.sqrt(Math.max(0, dH[i])) * 22).toFixed(1), fill: "var(--neg)", "fill-opacity": 0.35, stroke: "var(--neg)" }, g);
+      if (dL) el("circle", { cx: x + 7, cy: y, r: (Math.sqrt(Math.max(0, dL[i])) * 22).toFixed(1), fill: "var(--pos)", "fill-opacity": 0.3, stroke: "var(--pos)" }, g);
+      el("circle", { cx: x, cy: y, r: 2.2, fill: "#191919" }, g);
+      const t = el("text", { x: x + 6, y: y - 10, "font-size": 10, fill: "#555" }, g); t.textContent = ELEM[M.atoms[i].t].sym + (i + 1);
+    });
+    const best = d => d ? d.reduce((b, x, i) => x > d[b] + 1e-6 ? i : b, 0) : -1;
+    const bH = best(dH), bL = best(dL);
+    note = tr(`Densités des orbitales frontières (aire ∝ c²) : <span style="color:var(--neg)">HO à gauche (rouge)</span>, <span style="color:var(--pos)">BV à droite (bleu)</span>. ` +
+      `Contrôle orbitalaire : un <b>électrophile</b> attaque de préférence ${bH >= 0 ? `<b>${ELEM[M.atoms[bH].t].sym}${bH + 1}</b>` : "—"} (plus grand c² de la HO), un <b>nucléophile</b> ${bL >= 0 ? `<b>${ELEM[M.atoms[bL].t].sym}${bL + 1}</b>` : "—"} (plus grand c² de la BV). Comparez avec les charges (contrôle de charge).`,
+      `Frontier orbital densities (area ∝ c²): <span style="color:var(--neg)">HOMO on the left (red)</span>, <span style="color:var(--pos)">LUMO on the right (blue)</span>. ` +
+      `Orbital control: an <b>electrophile</b> preferably attacks ${bH >= 0 ? `<b>${ELEM[M.atoms[bH].t].sym}${bH + 1}</b>` : "—"} (largest HOMO c²), a <b>nucleophile</b> ${bL >= 0 ? `<b>${ELEM[M.atoms[bL].t].sym}${bL + 1}</b>` : "—"} (largest LUMO c²). Compare with the charges (charge control).`);
+    $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>c²<sub>HO</sub></th><th>c²<sub>BV</sub></th><th>q<sub>π</sub></th></tr>` +
+      M.atoms.map((a, i) => `<tr><td class="l">${ELEM[a.t].sym}${i + 1}</td><td>${dH ? fmt(dH[i], 3) : "—"}</td><td>${dL ? fmt(dL[i], 3) : "—"}</td><td>${fmt(R.charge[i], 3)}</td></tr>`).join("") + "</table>";
+  } else {
+    const fmax = Math.max(...R.fv.filter(v => v !== null), 0.001);
+    molView(s, 460, 340, (i, x, y, g) => {
+      const f = R.fv[i];
+      if (f !== null) {
+        el("line", { x1: x, y1: y, x2: x, y2: y - 8 - 40 * Math.max(0, f) / fmax, stroke: "#7a3fc0", "stroke-width": 5, "stroke-linecap": "round" }, g);
+        const t = el("text", { x: x + 6, y: y + 14, "font-size": 10, fill: "#7a3fc0" }, g); t.textContent = fmt(f, 3);
+      }
+      el("circle", { cx: x, cy: y, r: 3, fill: "#191919" }, g);
+    });
+    note = tr("Valence libre de Coulson F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> (carbones) : la flèche est d'autant plus longue que l'atome garde de capacité de liaison π ; les sites de grande valence libre réagissent avec les radicaux (butadiène : C1 et C4, F = 0,838).",
+              "Coulson free valence F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> (carbons): the longer the arrow, the more π bonding capacity the atom keeps; sites of large free valence react with radicals (butadiene: C1 and C4, F = 0.838).");
+    $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>F</th></tr>` +
+      M.atoms.map((a, i) => `<tr><td class="l">${ELEM[a.t].sym}${i + 1}</td><td>${R.fv[i] === null ? "—" : fmt(R.fv[i], 3)}</td></tr>`).join("") + "</table>";
+  }
+  $("propnote").innerHTML = note;
+}
+
+// indices de superdélocalisabilité de Fukui (sujets 3 et 4 du polycopié)
+function drawFukui(R, s) {
+  if (!R.Snuc) {
+    $("propnote").innerHTML = tr("Les indices de superdélocalisabilité de Fukui sont définis en <b>Hückel simple</b> (énergies en unités de β) : choisissez « Hückel simple » au-dessus du diagramme.",
+                                 "Fukui superdelocalizabilities are defined in <b>simple Hückel</b> (energies in β units): choose “simple Hückel” above the diagram.");
+    return;
+  }
+  const mx = Math.max(...R.Selec, ...R.Snuc, 1e-6);
+  molView(s, 460, 340, (i, x, y, g) => {
+    el("circle", { cx: x - 7, cy: y, r: (Math.sqrt(R.Selec[i] / mx) * 20).toFixed(1), fill: "var(--neg)", "fill-opacity": 0.35, stroke: "var(--neg)" }, g);
+    el("circle", { cx: x + 7, cy: y, r: (Math.sqrt(R.Snuc[i] / mx) * 20).toFixed(1), fill: "var(--pos)", "fill-opacity": 0.3, stroke: "var(--pos)" }, g);
+    el("circle", { cx: x, cy: y, r: 2.2, fill: "#191919" }, g);
+    const t = el("text", { x: x + 6, y: y - 10, "font-size": 10, fill: "#555" }, g); t.textContent = ELEM[M.atoms[i].t].sym + (i + 1);
+  });
+  // sites : carbones seulement pour la substitution (un hétéroatome peut avoir un indice élevé sans être substituable)
+  const best = v => M.atoms.reduce((b, a, i) => (a.t === "C" && (b < 0 || v[i] > v[b] + 1e-9)) ? i : b, -1);
+  const be = best(R.Selec), bn = best(R.Snuc);
+  const nm = i => i < 0 ? "—" : `<b>${ELEM[M.atoms[i].t].sym}${i + 1}</b>`;
+  $("propnote").innerHTML = tr(`Superdélocalisabilité de Fukui : S<sub>i</sub><sup>élec</sup> = 2 Σ<sub>OM occupées</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| (<span style="color:var(--neg)">rouge, à gauche</span>) et S<sub>i</sub><sup>nuc</sup> = 2 Σ<sub>OM vacantes</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| (<span style="color:var(--pos)">bleu, à droite</span>), ε<sub>j</sub> en unités de β mesurée depuis α. ` +
+    `Substitution <b>électrophile</b> attendue sur ${nm(be)} (plus grand S<sup>élec</sup> parmi les carbones), substitution <b>nucléophile</b> sur ${nm(bn)} (plus grand S<sup>nuc</sup>).` +
+    (R.Szero ? " Une OM non liante (ε = 0) est exclue des sommes." : ""),
+    `Fukui superdelocalizability: S<sub>i</sub><sup>elec</sup> = 2 Σ<sub>occupied MOs</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| (<span style="color:var(--neg)">red, left</span>) and S<sub>i</sub><sup>nuc</sup> = 2 Σ<sub>vacant MOs</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| (<span style="color:var(--pos)">blue, right</span>), ε<sub>j</sub> in β units measured from α. ` +
+    `<b>Electrophilic</b> substitution expected at ${nm(be)} (largest S<sup>elec</sup> among carbons), <b>nucleophilic</b> substitution at ${nm(bn)} (largest S<sup>nuc</sup>).` +
+    (R.Szero ? " A nonbonding MO (ε = 0) is left out of the sums." : ""));
+  $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>S<sup>élec</sup></th><th>S<sup>nuc</sup></th><th>q<sub>π</sub></th></tr>` +
+    M.atoms.map((a, i) => `<tr><td class="l">${elab(a.t)}${i + 1}</td><td>${fmt(R.Selec[i], 3)}</td><td>${fmt(R.Snuc[i], 3)}</td><td>${fmt(R.charge[i], 3)}</td></tr>`).join("") + "</table>";
+}
+// Woodward–Hoffmann : électrocyclisation d'une chaîne ouverte ; orbitales frontières de deux molécules (cycloaddition)
+function drawWH(R, s) {
+  const nm = i => `${elab(M.atoms[i].t)}${i + 1}`;
+  if (R.wh) {
+    const [a, b] = R.wh.ends, H = R.homo, L = R.lumo;
+    const rule = k => {
+      if (k < 0) return null;
+      const p = R.C[k][a] * R.C[k][b];
+      return { p, mode: Math.abs(p) < 1e-6 ? "—" : p > 0 ? tr("disrotatoire", "disrotatory") : tr("conrotatoire", "conrotatory") };
+    };
+    const th = rule(H), ph = L >= 0 && L !== H ? rule(L) : null;
+    molView(s, 460, 340, (i, x, y, g, sc) => {
+      const c = R.C[H][i], r = Math.abs(c) * sc * 0.45;
+      if (r > 0.8) el("circle", { cx: x, cy: y, r: r.toFixed(1), fill: c > 0 ? "var(--pos)" : "#fff", "fill-opacity": c > 0 ? 0.8 : 0.9, stroke: c > 0 ? "var(--pos)" : "var(--neg)", "stroke-width": c > 0 ? 1 : 2 }, g);
+      el("circle", { cx: x, cy: y, r: i === a || i === b ? 4 : 2.2, fill: i === a || i === b ? "#e07b00" : "#191919" }, g);
+      const t = el("text", { x: x + 6, y: y - 8, "font-size": 10, fill: "#555" }, g); t.textContent = nm(i);
+    });
+    $("propnote").innerHTML = tr(`<b>Électrocyclisation</b> ${nm(a)}···${nm(b)} (formation d'une liaison σ entre les extrémités, ${R.ne} électrons π). ` +
+      `Les lobes supérieurs des extrémités doivent se recouvrir en phase. Dessin : HO (lobes supérieurs). ` +
+      `Même signe aux deux extrémités → rotation <b>disrotatoire</b> ; signes opposés → <b>conrotatoire</b>.`,
+      `<b>Electrocyclization</b> ${nm(a)}···${nm(b)} (σ bond formed between the ends, ${R.ne} π electrons). The upper lobes of the ends must overlap ` +
+      `in phase. Drawing: HOMO (upper lobes). Same sign at both ends → <b>disrotatory</b>; opposite signs → <b>conrotatory</b>.`);
+    let h = `<table><tr><th class="l"></th><th class="l">${tr("OM", "MO")}</th><th>c(${nm(a)})</th><th>c(${nm(b)})</th><th class="l">${tr("fermeture", "closure")}</th></tr>`;
+    if (th) h += `<tr><td class="l">${tr("thermique", "thermal")}</td><td class="l">${tr("HO", "HOMO")} (n°${H + 1})</td><td>${fmt(R.C[H][a], 3)}</td><td>${fmt(R.C[H][b], 3)}</td><td class="l"><b>${th.mode}</b></td></tr>`;
+    if (ph) h += `<tr><td class="l">${tr("photochimique", "photochemical")}</td><td class="l">${tr("BV → HO*", "LUMO → HOMO*")} (n°${L + 1})</td><td>${fmt(R.C[L][a], 3)}</td><td>${fmt(R.C[L][b], 3)}</td><td class="l"><b>${ph.mode}</b></td></tr>`;
+    h += "</table>";
+    h += `<p class="help">${tr("Règle de Woodward–Hoffmann : 4n électrons π, conrotatoire par voie thermique et disrotatoire par voie photochimique ; 4n + 2, l'inverse. La règle porte sur la HO de l'état concerné (fondamental, ou premier état excité où la BV devient la HO).",
+                               "Woodward–Hoffmann rule: 4n π electrons, conrotatory thermally and disrotatory photochemically; 4n + 2, the reverse. It applies to the HOMO of the relevant state (ground state, or first excited state where the LUMO becomes the HOMO).")}</p>`;
+    $("proptable").innerHTML = h;
+    return;
+  }
+  if (R.fmo) {
+    const [A, B] = R.fmo;
+    const lab = m => m.ids.map(nm).join(" ");
+    const gapAB = A.homo >= 0 && B.lumo >= 0 ? A.E[A.homo] - B.E[B.lumo] : null;
+    const gapBA = B.homo >= 0 && A.lumo >= 0 ? B.E[B.homo] - A.E[A.lumo] : null;
+    const main = gapAB !== null && (gapBA === null || gapAB <= gapBA) ? [A, B] : [B, A];
+    const [D, Ac] = main;                                   // donneur (HO) et accepteur (BV) de l'interaction principale
+    molView(s, 460, 340, (i, x, y, g, sc) => {
+      const inD = D.ids.includes(i), m = inD ? D : Ac, k = inD ? m.homo : m.lumo, c = m.C[k][m.ids.indexOf(i)], r = Math.abs(c) * sc * 0.45;
+      if (r > 0.8) el("circle", { cx: x, cy: y, r: r.toFixed(1), fill: c > 0 ? "var(--pos)" : "#fff", "fill-opacity": c > 0 ? 0.8 : 0.9, stroke: c > 0 ? "var(--pos)" : "var(--neg)", "stroke-width": c > 0 ? 1 : 2 }, g);
+      el("circle", { cx: x, cy: y, r: 2.2, fill: "#191919" }, g);
+      const t = el("text", { x: x + 6, y: y - 8, "font-size": 10, fill: "#555" }, g); t.textContent = nm(i);
+    });
+    // compatibilité de phase supra-supra : produit des coefficients des extrémités de même signe dans les deux OM
+    const phase = (m, k) => m.ends.length === 2 ? Math.sign(m.C[k][m.ids.indexOf(m.ends[0])] * m.C[k][m.ids.indexOf(m.ends[1])]) : 0;
+    const pD = phase(D, D.homo), pA = phase(Ac, Ac.lumo);
+    const allowed = pD !== 0 && pA !== 0 ? pD === pA : null;
+    const bigC = (m, k) => m.ids.reduce((b, g, j) => M.atoms[g].t === "C" && (b < 0 || Math.abs(m.C[k][j]) > Math.abs(m.C[k][m.ids.indexOf(b)]) + 1e-9) ? g : b, -1);
+    const bD = bigC(D, D.homo), bA = bigC(Ac, Ac.lumo);
+    $("propnote").innerHTML = tr(`<b>Cycloaddition</b> entre deux molécules : interaction principale HO(${lab(D)}) → BV(${lab(Ac)}) (plus petit écart). Dessin : HO du donneur et BV de l'accepteur. ` +
+      (allowed === null ? "" : `Approche supra-supra : phases des extrémités ${allowed ? "<b>compatibles</b> (réaction thermique permise)" : "<b>incompatibles</b> (réaction thermique interdite, permise par voie photochimique)"}. `) +
+      `Régiosélectivité : les plus gros coefficients se lient, ${bD >= 0 ? nm(bD) : "—"} avec ${bA >= 0 ? nm(bA) : "—"}.`,
+      `<b>Cycloaddition</b> between two molecules: main interaction HOMO(${lab(D)}) → LUMO(${lab(Ac)}) (smallest gap). Drawing: donor HOMO and acceptor LUMO. ` +
+      (allowed === null ? "" : `Supra-supra approach: end phases ${allowed ? "<b>compatible</b> (thermally allowed)" : "<b>incompatible</b> (thermally forbidden, photochemically allowed)"}. `) +
+      `Regioselectivity: the largest coefficients bond, ${bD >= 0 ? nm(bD) : "—"} with ${bA >= 0 ? nm(bA) : "—"}.`);
+    const rowsM = (m, k, what) => `<tr><td class="l">${what}</td><td>${fmt(m.E[k], 3)}</td><td class="l">${m.ids.map((g, j) => `${nm(g)} ${fmt(m.C[k][j], 3)}`).join(" · ")}</td></tr>`;
+    $("proptable").innerHTML = `<table><tr><th class="l">${tr("orbitale", "orbital")}</th><th>x (E = α + xβ)</th><th class="l">${tr("coefficients", "coefficients")}</th></tr>` +
+      rowsM(A, A.homo, `${tr("HO", "HOMO")} ${lab(A)}`) + rowsM(A, A.lumo, `${tr("BV", "LUMO")} ${lab(A)}`) +
+      rowsM(B, B.homo, `${tr("HO", "HOMO")} ${lab(B)}`) + rowsM(B, B.lumo, `${tr("BV", "LUMO")} ${lab(B)}`) + "</table>" +
+      `<p class="help">${tr("Écarts", "Gaps")} : HO(${lab(A)})–BV(${lab(B)}) = ${gapAB === null ? "—" : fmt(gapAB, 3) + "|β|"} ; HO(${lab(B)})–BV(${lab(A)}) = ${gapBA === null ? "—" : fmt(gapBA, 3) + "|β|"}. ` +
+      tr("Diels–Alder [4+2] : permise ; [2+2] thermique : interdite (Woodward–Hoffmann).", "Diels–Alder [4+2]: allowed; thermal [2+2]: forbidden (Woodward–Hoffmann).") + "</p>";
+    return;
+  }
+  $("propnote").innerHTML = tr("Dessinez une <b>chaîne ouverte</b> (électrocyclisation entre ses deux extrémités) ou <b>deux molécules séparées</b> (cycloaddition : orbitales frontières, règles de sélection, régiosélectivité). Voir les exercices « Woodward–Hoffmann » de la bibliothèque du TP.",
+                               "Draw an <b>open chain</b> (electrocyclization between its two ends) or <b>two separate molecules</b> (cycloaddition: frontier orbitals, selection rules, regioselectivity). See the “Woodward–Hoffmann” exercises of the lab library.");
+}
+
+// ---------------------------------------------------------------- tableau des paramètres de Hückel simple
+function drawParams() {
+  let h = `<table><tr><th class="l">${tr("type", "type")}</th><th>${tr("e⁻ π", "π e⁻")}</th><th>h<sub>X</sub></th><th>k<sub>CX</sub></th><th>H<sub>ii</sub> (eV)</th><th>ζ</th></tr>`;
+  for (const [key, e] of Object.entries(ELEM)) {
+    h += `<tr><td class="l">${tr(e.fr, e.en)}</td><td>${e.ne}</td>
+      <td><input type="number" step="0.1" data-k="${key}" data-f="h" value="${e.h}"></td>
+      <td><input type="number" step="0.1" data-k="${key}" data-f="k" value="${e.k}"></td><td>${e.Hii}</td><td>${e.zeta} (${e.n}p)</td></tr>`;
+  }
+  $("ptable").innerHTML = h + "</table>";
+  $("ptable").querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
+    const v = parseFloat(inp.value); if (Number.isFinite(v)) { ELEM[inp.dataset.k][inp.dataset.f] = v; update(); }
+  }));
+}
+
+// ---------------------------------------------------------------- interface
+const MODEHELP = {
+  build: ["Clic dans le vide : un atome. Clic sur un atome : un voisin à 120°. Glisser d'un atome à un autre : une liaison.", "Click in empty space: an atom. Click an atom: a neighbor at 120°. Drag from one atom to another: a bond."],
+  ring6: ["Clic sur une liaison : cycle à 6 accolé (cycles condensés). Clic sur un atome : cycle substituant. Clic dans le vide : cycle isolé.", "Click a bond: fused 6-ring (condensed rings). Click an atom: ring substituent. Click empty space: isolated ring."],
+  ring5: ["Clic sur une liaison : cycle à 5 accolé. Clic sur un atome : cycle substituant. Clic dans le vide : cycle isolé.", "Click a bond: fused 5-ring. Click an atom: ring substituent. Click empty space: isolated ring."],
+  elem: ["Clic sur un atome : lui donne l'élément choisi.", "Click an atom: give it the chosen element."],
+  move: ["Glisser un atome pour le déplacer (la géométrie compte pour eHT π).", "Drag an atom to move it (the geometry matters for eHT π)."],
+  erase: ["Clic sur un atome ou une liaison : l'effacer.", "Click an atom or a bond: erase it."],
+  fuse: ["Fusionner deux cycles (ou deux molécules) par une liaison commune : clic sur une liaison de la première, puis sur une liaison de la seconde, qui vient s'accoler.",
+         "Fuse two rings (or two molecules) through a shared bond: click a bond of the first one, then a bond of the second one, which moves to attach."],
+};
+function setMode(m) { S.mode = m; S.fuseSel = null; document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === m)); $("modehelp").textContent = tr(...MODEHELP[m]); }
+function setElem(t) { S.elem = t; document.querySelectorAll("#elems button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); }
+function buildUI() {
+  $("elems").innerHTML = Object.entries(ELEM).map(([k, e]) => `<button data-t="${k}" title="${tr(e.fr, e.en)}">${elab(k)}</button>`).join("");
+  document.querySelectorAll("#elems button").forEach(b => b.onclick = () => { setElem(b.dataset.t); if (S.mode !== "build") setMode("elem"); });
+  setElem(S.elem);
+  const sel = $("tpl"), cur = sel.value;
+  sel.innerHTML = `<option value="">${tr("Exemples…", "Examples…")}</option>` + TPL.map(([k, fr, en]) => `<option value="${k}">${tr(fr, en)}</option>`).join("");
+  sel.value = cur;
+  const tl = $("tplib"), cur2 = tl.value;
+  tl.innerHTML = `<option value="">${tr("TP Hückel…", "Hückel lab…")}</option>` + Object.entries(TPGROUPS).map(([g, [fr, en]]) =>
+    `<optgroup label="${tr(fr, en)}">` + TPLIB.filter(t => t[1] === +g).map(t => `<option value="${t[0]}">${tr(t[2], t[3])}</option>`).join("") + "</optgroup>").join("");
+  tl.value = cur2;
+  drawParams();
+  setMode(S.mode);
+}
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.m));
+document.querySelectorAll("#method button").forEach(b => b.onclick = () => {
+  S.method = b.dataset.v; document.querySelectorAll("#method button").forEach(x => x.classList.toggle("on", x === b)); update();
+});
+document.querySelectorAll("#ptab button").forEach(b => b.onclick = () => {
+  S.ptab = b.dataset.v; document.querySelectorAll("#ptab button").forEach(x => x.classList.toggle("on", x === b)); drawResults();
+});
+$("tpl").onchange = () => {
+  const t = TPL.find(x => x[0] === $("tpl").value); if (!t) return;
+  push(); t[3](); $("charge").value = TPL_CHARGE[t[0]] || 0; recenter(); S.sel = null; update();
+};
+$("charge").onchange = () => { S.sel = null; update(); };
+$("tplib").onchange = () => { loadTP($("tplib").value); };
+$("undo").onclick = () => { if (hist.length) restore(hist.pop()); };
+$("clear").onclick = () => { push(); M.atoms = []; M.bonds = []; $("charge").value = 0; S.sel = null; update(); };
+$("tidy").onclick = () => { recenter(); update(); };
+document.addEventListener("keydown", ev => {
+  if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return;
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") { ev.preventDefault(); if (hist.length) restore(hist.pop()); return; }
+  const k = ev.key;
+  const modes = { a: "build", "6": "ring6", "5": "ring5", e: "elem", d: "move", g: "erase", f: "fuse" };
+  if (modes[k.toLowerCase()] && !ev.metaKey && !ev.ctrlKey) { setMode(modes[k.toLowerCase()]); return; }
+  const els = { C: "C", N: "N", O: "O", S: "S:", F: "F", B: "B", L: "Cl" };
+  if (els[k]) setElem(els[k]);
+});
+function applyLang() {
+  I18N.apply(LANG);
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.v === LANG));
+  document.title = tr("YARGLA-eHT : Hückel, systèmes π et réactivité", "YARGLA-eHT: Hückel, π systems and reactivity");
+  buildUI(); drawMol(); drawResults();
+}
+document.querySelectorAll("#lang button").forEach(b => b.onclick = () => { LANG = b.dataset.v; try { localStorage.setItem("eht-lang", LANG); } catch (e) {} applyLang(); });
+
+// départ : molécule du TP demandée dans l'adresse (?tp=fulvene&tab=fukui), sinon butadiène
+const Q = new URLSearchParams(location.search);
+TPL.find(t => t[0] === "but")[3](); recenter();
+applyLang();
+if (Q.get("tab") && ["charge", "front", "fv", "fukui", "wh"].includes(Q.get("tab"))) {
+  S.ptab = Q.get("tab"); document.querySelectorAll("#ptab button").forEach(x => x.classList.toggle("on", x.dataset.v === S.ptab));
+}
+if (!(Q.get("tp") && loadTP(Q.get("tp")))) update();
+else { $("tplib").value = Q.get("tp"); hist = []; }
+// choix de l'enseignant (administration pédagogique) : molécules du TP et modèles visibles des étudiants
+(async () => {
+  try {
+    const r = await fetch("/api/pedagogie"); if (!r.ok) return;
+    const P = await r.json();
+    if (P.can_edit) return;                                  // enseignant ou administrateur : tout est visible
+    const hidden = new Set(P.hidden_huckel || []);
+    for (let i = TPLIB.length - 1; i >= 0; i--) if (hidden.has(TPLIB[i][0])) TPLIB.splice(i, 1);
+    $("tpl").hidden = !P.huckel_templates;
+    buildUI();
+    if (Q.get("tp") && hidden.has(Q.get("tp"))) {         // lien direct vers une molécule masquée : on repart à vide
+      M.atoms = []; M.bonds = []; $("tplib").value = ""; update();
+      $("warn").innerHTML = `<div class="warn">${tr("Cette molécule est à construire vous-même (choix de l'enseignant).", "Build this molecule yourself (instructor's choice).")}</div>`;
+    }
+  } catch (e) { /* page ouverte hors serveur : pas de réglage pédagogique */ }
+})();
+</script>
+</body>
+</html>

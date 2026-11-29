@@ -1,7 +1,10 @@
 !> Calculs bind supplémentaires à des points k choisis :
 !>  * mode 'orb' : coefficients (réels + imaginaires) des orbitales cristallines,
 !>                 énergies et matrice de charge de Mulliken -> « une bande à k » ;
-!>  * mode 'fat' : énergies + matrice de charge le long du chemin -> fat bands.
+!>  * mode 'fat' : énergies + matrice de charge le long du chemin -> fat bands ;
+!>  * mode 'frag' : orbitales des fragments isolés (section FMO, coefficients) ;
+!>  * mode 'fco' : orbitales cristallines de fragments aux points k (section FCO).
+!> Les modes 'orb' et 'fat' retirent la section FMO/FCO de l'entrée.
 !>
 !> Le fichier d'entrée d'origine est recopié en retirant les sections Band,
 !> K Points, Projected DOS, COOP et Print, puis on ajoute nos propres points k
@@ -39,12 +42,15 @@ contains
     character(len=LL), allocatable :: L(:), old(:)
     character(len=LL), allocatable :: out(:)
     character(len=LL) :: key
-    integer :: nl, i, n, j, no, nold, u
+    character(len=LL), allocatable :: fsec(:)
+    integer :: nl, i, n, j, no, nold, u, nfs
     logical :: has_avg
 
     call read_all_lines(src, L, nl)
     allocate(out(nl + nk + 64))
+    allocate(fsec(260))
     no = 0
+    nfs = 0
     has_avg = .false.
     i = 0
     do while (i < nl)
@@ -79,6 +85,20 @@ contains
         call skip_data(1)
         n = to_int(adjustl(L(i)))
         call skip_data(n)
+      else if (trim(key) == 'FMO' .or. trim(key) == 'FCO') then
+        ! section des fragments : gardée de côté, réécrite seulement pour les calculs « frag » et « fco »
+        call skip_data(1)
+        n = to_int(adjustl(L(i)))
+        nfs = 1
+        fsec(1) = L(i)
+        call skip_data(1)
+        nfs = 2
+        fsec(2) = L(i)
+        do j = 1, n
+          call skip_data(1)
+          if (nfs < size(fsec)) nfs = nfs + 1
+          fsec(nfs) = L(i)
+        end do
       else if (startswith(key, 'PRINT')) then
         do while (i < nl)
           i = i + 1
@@ -104,11 +124,17 @@ contains
       call push(trim(rtoa(kpts(1,j), 10))//' '//trim(rtoa(kpts(2,j), 10))//' '// &
                 trim(rtoa(kpts(3,j), 10))//' 1')
     end do
+    if (nfs > 0 .and. (mode == 'frag' .or. mode == 'fco')) then
+      call push(merge('FMO', 'FCO', mode == 'frag'))
+      do j = 1, nfs
+        call push(fsec(j))
+      end do
+    end if
     call push('Print')
     call push('orbital mapping')
     call push('levels')
-    call push('charge matrix')
-    if (mode == 'orb') call push('wave functions')
+    if (mode /= 'frag') call push('charge matrix')
+    if (mode == 'orb' .or. mode == 'frag') call push('wave functions')
     call push('End_Print')
 
     ! ne réécrire (et relancer bind) que si le contenu a changé
@@ -201,6 +227,9 @@ contains
     do
       read(u, '(a)', iostat=ios) line
       if (ios /= 0) exit
+      ! calcul moléculaire (0D) : bind n'imprime pas d'en-tête « Kpoint », un seul jeu d'orbitales
+      if (ik == 0 .and. nk == 1 .and. (index(line, '*** Wavefunctions') > 0 .or. &
+          index(line, 'Energies (in eV)') > 0)) ik = 1
       if (startswith(line, ';***& Kpoint:')) then
         ik = ik + 1
         if (ik > nk) call fatal(trim(fname)//' : plus de points k que prévu')

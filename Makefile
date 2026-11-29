@@ -6,7 +6,7 @@ endif
 FFLAGS  ?= -O2 -std=f2018 -Wall -Wno-unused-dummy-argument -Wno-maybe-uninitialized -fimplicit-none -Wno-character-truncation
 PREFIX  ?= $(CURDIR)
 SHARE   := $(PREFIX)/share
-SRC     := src/m_util.f90 src/m_bindout.f90 src/m_kruns.f90 src/m_lobster.f90 src/m_json.f90 src/ehtview.F90
+SRC     := src/m_util.f90 src/m_bindout.f90 src/m_kruns.f90 src/m_frag.f90 src/m_tetra.f90 src/m_lobster.f90 src/m_json.f90 src/ehtview.F90
 OBJ     := $(patsubst src/%,build/%.o,$(basename $(SRC)))
 
 all: bin/ehtview
@@ -18,9 +18,11 @@ build/%.o: src/%.F90 | build
 
 build/m_bindout.o: build/m_util.o
 build/m_kruns.o: build/m_util.o
+build/m_frag.o: build/m_util.o build/m_bindout.o
 build/m_lobster.o: build/m_util.o
 build/m_json.o: build/m_util.o
-build/ehtview.o: build/m_util.o build/m_bindout.o build/m_kruns.o build/m_lobster.o build/m_json.o
+build/m_tetra.o: build/m_util.o build/m_bindout.o
+build/ehtview.o: build/m_util.o build/m_bindout.o build/m_kruns.o build/m_frag.o build/m_tetra.o build/m_lobster.o build/m_json.o
 
 bin/ehtview: $(OBJ) | bin
 	$(FC) $(FFLAGS) -o $@ $(OBJ)

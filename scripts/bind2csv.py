@@ -17,8 +17,9 @@ Conventions (checked against bind's own printouts, see README):
     are multiplied by 2 (spin) so that the integral up to E_F = electrons.
   * COOP/HP: the curves are rescaled so that their integral up to E_F equals
     the 'Average Values of COOP's' printed by bind (value per bond, averaged
-    over the bonds of the shell).  bind's averages are half the Mulliken
-    overlap population (checked on diamond).  HP (Hamilton population, eHT
+    over the bonds of the shell), equal to the Mulliken overlap population
+    of the bond (checked on diamond, with the bonds written by poscar2bind.py
+    >= 29/11/2026; see bind_canonical_bond there).  HP (Hamilton population, eHT
     analogue of COHP) is negative for bonding: plotted as -HP, like -COHP.
 
 Usage

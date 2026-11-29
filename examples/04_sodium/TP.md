@@ -11,7 +11,7 @@ conduit.
 ## Lancer
 
 ```bash
-../../scripts/eht-run -v "-sigma 0.3" Na_cc.POSCAR --kmesh 20 20 20 --params Na_PBE.parms --cohp
+../../scripts/eht-run -v "-smear gauss -sigma 0.3" Na_cc.POSCAR --kmesh 20 20 20 --params Na_PBE.parms --cohp
 ```
 
 Dans l'interface `eht-gui` : charger `Na_cc.POSCAR`, puis `Na_PBE.parms` dans « Paramètres eHT ajustés » ;

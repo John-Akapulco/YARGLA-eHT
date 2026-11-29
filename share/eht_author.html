@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : concepteur, Gilles Frapper</title>
+<!-- Page de présentation du concepteur de l'environnement eHT, servie par scripts/eht-gui à /auteur. -->
+<style>
+  :root { --surface: #fff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f; --grid: #e3e3e0; --accent: #257de0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 14px 22px 12px; position: relative; padding-right: 110px; }
+  header a { font-size: 13px; }
+  h1 { font-size: 22px; margin: 6px 0 0; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--text2); }
+  #lang { position: absolute; top: 14px; right: 16px; display: flex; gap: 4px; }
+  #lang button { font: 12px system-ui; border: 1px solid #ccc; background: #fff; border-radius: 4px; padding: 2px 7px; cursor: pointer; opacity: .6; }
+  #lang button.on { opacity: 1; border-color: #888; font-weight: 600; }
+  main { max-width: 900px; margin: 0 auto; padding: 18px 22px 40px; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; margin: 0; }
+  dt { color: var(--text2); } dd { margin: 0; }
+  ul { margin: 4px 0; padding-left: 20px; } li { margin: 3px 0; }
+  .muted { color: var(--text2); font-size: 13px; }
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  /* remerciements */
+  .b { font: 13px system-ui; border: 1px solid #c9c9c5; background: #fff; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+  .b:hover { background: #eef5fd; }
+  .b.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .th-intro { margin: 0 0 10px; }
+  .th-sec { margin: 10px 0 4px; }
+  .th-sec h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text2); margin: 0 0 6px;
+               border-bottom: 1px solid var(--grid); padding-bottom: 3px; }
+  .th-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 18px; }
+  .th-item b { font-weight: 600; }
+  .th-item div { color: var(--text2); font-size: 13px; white-space: pre-line; }
+  .th-upd { margin-top: 10px; font-size: 12px; color: var(--text2); }
+  .th-row { display: grid; grid-template-columns: 170px 1fr auto; gap: 6px; border: 1px solid var(--grid); border-radius: 6px;
+            padding: 8px; margin-top: 8px; background: #fbfbfa; }
+  .th-row input, .th-row select, .th-row textarea { font: 13px system-ui; border: 1px solid #c9c9c5; border-radius: 4px; padding: 3px 6px; width: 100%; }
+  .th-row .tools { display: flex; flex-direction: column; gap: 4px; }
+  .th-row .full { grid-column: 2 / 3; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
+  <h1>Gilles Frapper</h1>
+  <p><span data-l="fr">Concepteur de YARGLA-eHT, Hückel étendu des molécules et des solides</span><span data-l="en">Designer of YARGLA-eHT, extended Hückel for molecules and solids</span></p>
+  <div id="lang"></div><script>document.getElementById("lang").innerHTML = I18N.buttons();</script>
+</header>
+<main>
+  <div class="card">
+    <h2><span data-l="fr">Présentation</span><span data-l="en">About</span></h2>
+    <dl>
+      <dt><span data-l="fr">Statut</span><span data-l="en">Position</span></dt>
+      <dd><span data-l="fr">Professeur des universités, Université de Poitiers</span><span data-l="en">Full Professor, University of Poitiers</span></dd>
+      <dt>Affiliation</dt>
+      <dd><span data-l="fr">Institut de Chimie des Milieux et Matériaux de Poitiers (IC2MP), UMR 7285 CNRS – Université de Poitiers</span>
+          <span data-l="en">Institute of Chemistry of Poitiers: Materials and Natural Resources (IC2MP), UMR 7285 CNRS – University of Poitiers</span></dd>
+      <dt>Contact</dt>
+      <dd><a href="mailto:gilles.frapper@univ-poitiers.fr">gilles.frapper@univ-poitiers.fr</a></dd>
+    </dl>
+  </div>
+
+  <div class="card" id="nom">
+    <h2><span data-l="fr">Pourquoi « YARGLA-eHT » ?</span><span data-l="en">Why “YARGLA-eHT”?</span></h2>
+    <p style="font-size:16px;margin:4px 0 2px"><b>Y</b>'<b>A</b> des <b>R</b>éseaux, des <b>G</b>aps, des <b>L</b>iaisons et des <b>A</b>tomes</p>
+    <p style="font-size:16px;margin:2px 0 8px"><b>Y</b>et <b>A</b>nother <b>R</b>esource for <b>G</b>rasping <b>L</b>CAO <b>A</b>pproaches</p>
+    <div data-l="fr"><p>Deux lectures d'un même nom. En français, tout ce que l'on y rencontre : des réseaux (chaînes, couches, cristaux),
+      des gaps (bandes interdites, écarts HO–BV), des liaisons (COOP, indices de liaison, diagrammes d'interaction) et des atomes
+      (orbitales atomiques, fragments). En anglais, la filiation avec le programme de calcul YAeHMOP (« Yet Another extended
+      Hückel Molecular Orbital Package ») et l'ambition de l'outil : faire comprendre les combinaisons linéaires d'orbitales
+      atomiques (LCAO), des molécules aux solides. Le suffixe <b>eHT</b> désigne la méthode de Hückel étendue (extended Hückel
+      theory). YARGLA est aussi le nom du site de chimie théorique de Poitiers et de la machine de calcul du groupe.</p></div>
+    <div data-l="en"><p>Two readings of one name. In French: everything you meet here, lattices (chains, layers, crystals), gaps (band
+      gaps, HOMO–LUMO gaps), bonds (COOP, bond orders, interaction diagrams) and atoms (atomic orbitals, fragments). In English:
+      the lineage of the YAeHMOP program (“Yet Another extended Hückel Molecular Orbital Package”) and the aim of the tool,
+      making linear combinations of atomic orbitals (LCAO) understandable, from molecules to solids. The <b>eHT</b> suffix stands
+      for extended Hückel theory. YARGLA is also the name of the Poitiers theoretical chemistry website and of the group's
+      computing machine.</p></div>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">L'environnement YARGLA-eHT</span><span data-l="en">The YARGLA-eHT environment</span></h2>
+    <div data-l="fr">
+      <p>Un environnement d'enseignement et de recherche autour de la méthode de Hückel étendue (R. Hoffmann, 1963) :</p>
+      <ul>
+        <li><b>calcul</b> avec bind (YAeHMOP), préparé à partir d'un POSCAR, d'un CIF ou d'un fichier XYZ (molécules, chaînes,
+          couches, cristaux) ;</li>
+        <li><b>ehtview</b> (Fortran) : page de résultats interactive (bandes, DOS et COOP par la méthode des tétraèdres, orbitales
+          cristallines, zone de Brillouin, gap et masses effectives, méthode des fragments, étiquettes de symétrie) ;</li>
+        <li><b>eht-gui</b> : interface web locale, espaces des étudiants, administration ;</li>
+        <li><b>Hückel π</b> : constructeur de systèmes π et calculs de Hückel simple ou eHT π, avec le TP Hückel ;</li>
+        <li>travaux pratiques de chimie théorique (L3 PC, master).</li>
+      </ul>
+      <p>Code source (licence BSD 2-clauses) : <a href="https://github.com/John-Akapulco/ehtview" target="_blank" rel="noopener">github.com/John-Akapulco/ehtview</a>.</p>
+    </div>
+    <div data-l="en">
+      <p>A teaching and research environment around the extended Hückel method (R. Hoffmann, 1963):</p>
+      <ul>
+        <li><b>calculation</b> with bind (YAeHMOP), set up from a POSCAR, CIF or XYZ file (molecules, chains, layers, crystals);</li>
+        <li><b>ehtview</b> (Fortran): interactive results page (bands, DOS and COOP by the tetrahedron method, crystal orbitals,
+          Brillouin zone, gap and effective masses, fragment method, symmetry labels);</li>
+        <li><b>eht-gui</b>: local web interface, student spaces, administration;</li>
+        <li><b>Hückel π</b>: π-system builder and simple Hückel or eHT π calculations, with the Hückel lab;</li>
+        <li>theoretical chemistry lab sessions (L3, master).</li>
+      </ul>
+      <p>Source code (BSD 2-clause license): <a href="https://github.com/John-Akapulco/ehtview" target="_blank" rel="noopener">github.com/John-Akapulco/ehtview</a>.</p>
+    </div>
+  </div>
+
+  <div class="card" id="thanks-card" hidden>
+    <h2 style="display:flex;align-items:baseline;gap:10px"><span data-l="fr">Remerciements</span><span data-l="en">Acknowledgements</span>
+      <button type="button" id="th-edit" class="b" hidden style="margin-left:auto"><span data-l="fr">Modifier</span><span data-l="en">Edit</span></button></h2>
+    <div id="th-view"></div>
+    <div id="th-editor" hidden>
+      <p class="muted"><span data-l="fr">Texte d'introduction (facultatif) :</span><span data-l="en">Introduction (optional):</span></p>
+      <textarea id="th-intro" rows="3" style="width:100%;font:inherit"></textarea>
+      <div id="th-rows"></div>
+      <div class="bar">
+        <button type="button" class="b" id="th-add">+ <span data-l="fr">Ajouter une entrée</span><span data-l="en">Add an entry</span></button>
+        <span style="flex:1"></span>
+        <button type="button" class="b" id="th-cancel"><span data-l="fr">Annuler</span><span data-l="en">Cancel</span></button>
+        <button type="button" class="b main" id="th-save"><span data-l="fr">Enregistrer</span><span data-l="en">Save</span></button>
+      </div>
+      <p class="muted" id="th-msg"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">Références</span><span data-l="en">References</span></h2>
+    <ul class="muted">
+      <li>YAeHMOP (bind) : G. A. Landrum et W. V. Glassey, <a href="https://github.com/greglandrum/yaehmop" target="_blank" rel="noopener">github.com/greglandrum/yaehmop</a>.</li>
+      <li>R. Hoffmann, <i>J. Chem. Phys.</i> 1963, 39, 1397 ; <i>Solids and Surfaces</i>, VCH, 1988.</li>
+      <li>P. Avery <i>et al.</i>, <i>J. Chem. Educ.</i> 2018, 95, 331 (TP 1 à 6).</li>
+      <li><span data-l="fr">Polycopié de TP de chimie théorique, L3 PC : C. Bachmann, G. Frapper (TP Hückel).</span><span data-l="en">Theoretical chemistry lab handout, L3: C. Bachmann, G. Frapper (Hückel lab).</span></li>
+    </ul>
+  </div>
+</main>
+<script>
+let LANG = I18N.lang;
+const tr = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : I18N.t(en);
+function applyLang() {
+  I18N.apply(LANG);
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.v === LANG));
+  document.title = tr("YARGLA-eHT : concepteur, Gilles Frapper", "YARGLA-eHT: designer, Gilles Frapper");
+}
+document.querySelectorAll("#lang button").forEach(b => b.onclick = () => { LANG = b.dataset.v; try { localStorage.setItem("eht-lang", LANG); } catch (e) {} applyLang(); renderThanks(); });
+applyLang();
+
+// ---------------------------------------------------------------- remerciements (modifiables par les administrateurs)
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const CATS = [["institutions", "Rencontres", "Encounters"],      // clé « institutions » gardée pour les données déjà saisies
+              ["collegues", "Collègues", "Colleagues"],
+              ["etudiants", "Étudiants et testeurs", "Students and testers"],
+              ["logiciels", "Logiciels et données", "Software and data"],
+              ["autres", "Autres", "Others"]];
+let TH = { intro: "", entries: [] }, ADMIN = false, DRAFT = null;
+async function loadThanks() {
+  try { const r = await fetch("/api/remerciements"); if (r.ok) { const j = await r.json(); TH = j; ADMIN = !!j.admin; } } catch (e) { /* page hors serveur */ }
+  renderThanks();
+}
+function renderThanks() {
+  const card = $("thanks-card"), has = TH.intro || (TH.entries && TH.entries.length);
+  card.hidden = !(has || ADMIN);
+  $("th-edit").hidden = !ADMIN || !!DRAFT;
+  if (DRAFT) return;
+  let h = TH.intro ? `<p class="th-intro">${esc(TH.intro).replace(/\n/g, "<br>")}</p>` : "";
+  for (const [k, fr, en] of CATS) {
+    const items = (TH.entries || []).filter(e => e.cat === k);
+    if (!items.length) continue;
+    h += `<div class="th-sec"><h3>${tr(fr, en)}</h3><div class="th-grid">` + items.map(e =>
+      `<div class="th-item"><b>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name)}</b>` +
+      (e.text ? `<div>${esc(e.text)}</div>` : "") + "</div>").join("") + "</div></div>";
+  }
+  if (!has) h = `<p class="muted">${tr("Aucun remerciement pour l'instant. « Modifier » pour en ajouter.", "No acknowledgements yet. “Edit” to add some.")}</p>`;
+  else if (TH.updated) h += `<div class="th-upd">${tr("Mis à jour le", "Updated on")} ${esc(TH.updated)}</div>`;
+  $("th-view").innerHTML = h;
+}
+function editRows() {
+  $("th-rows").innerHTML = DRAFT.entries.map((e, i) => `<div class="th-row" data-i="${i}">
+    <select data-f="cat">${CATS.map(([k, fr, en]) => `<option value="${k}"${e.cat === k ? " selected" : ""}>${tr(fr, en)}</option>`).join("")}</select>
+    <input data-f="name" placeholder="${tr("Nom (personne, institution, logiciel…)", "Name (person, institution, software…)")}" value="${esc(e.name)}">
+    <span class="tools"><button type="button" class="b" data-a="up" title="${tr("monter", "move up")}">↑</button>
+      <button type="button" class="b" data-a="down" title="${tr("descendre", "move down")}">↓</button>
+      <button type="button" class="b" data-a="del" title="${tr("supprimer", "delete")}">✕</button></span>
+    <span></span><textarea data-f="text" rows="2" class="full" placeholder="${tr("Texte (rôle, contribution, financement…)", "Text (role, contribution, funding…)")}">${esc(e.text)}</textarea><span></span>
+    <span></span><input data-f="url" class="full" placeholder="${tr("Lien (facultatif) : https://…", "Link (optional): https://…")}" value="${esc(e.url)}"><span></span>
+  </div>`).join("");
+  $("th-rows").querySelectorAll(".th-row").forEach(row => {
+    const i = +row.dataset.i;
+    row.querySelectorAll("[data-f]").forEach(inp => inp.addEventListener("input", () => { DRAFT.entries[i][inp.dataset.f] = inp.value; }));
+    row.querySelectorAll("[data-a]").forEach(btn => btn.addEventListener("click", () => {
+      const E = DRAFT.entries, a = btn.dataset.a;
+      if (a === "del") E.splice(i, 1);
+      else { const j = a === "up" ? i - 1 : i + 1; if (j >= 0 && j < E.length) [E[i], E[j]] = [E[j], E[i]]; }
+      editRows();
+    }));
+  });
+}
+$("th-edit").addEventListener("click", () => {
+  DRAFT = { intro: TH.intro || "", entries: (TH.entries || []).map(e => ({ ...e })) };
+  $("th-intro").value = DRAFT.intro; $("th-msg").textContent = "";
+  $("th-view").hidden = true; $("th-editor").hidden = false; $("th-edit").hidden = true;
+  if (!DRAFT.entries.length) DRAFT.entries.push({ cat: "institutions", name: "", text: "", url: "" });
+  editRows();
+});
+$("th-add").addEventListener("click", () => {
+  const last = DRAFT.entries[DRAFT.entries.length - 1];
+  DRAFT.entries.push({ cat: last ? last.cat : "autres", name: "", text: "", url: "" }); editRows();
+  const rows = $("th-rows").querySelectorAll(".th-row"); rows[rows.length - 1].querySelector("[data-f=name]").focus();
+});
+$("th-intro").addEventListener("input", () => { if (DRAFT) DRAFT.intro = $("th-intro").value; });
+function closeEditor() { DRAFT = null; $("th-view").hidden = false; $("th-editor").hidden = true; renderThanks(); }
+$("th-cancel").addEventListener("click", closeEditor);
+$("th-save").addEventListener("click", async () => {
+  const body = { intro: DRAFT.intro, entries: DRAFT.entries.filter(e => e.name.trim() || e.text.trim() || e.url.trim()) };
+  $("th-msg").textContent = tr("Enregistrement…", "Saving…");
+  try {
+    const r = await fetch("/api/remerciements", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) { $("th-msg").textContent = tr(j.error, j.error_en) || j.error || tr("refusé", "rejected"); return; }
+    TH = j; closeEditor();
+  } catch (e) { $("th-msg").textContent = tr("serveur injoignable", "server unreachable"); }
+});
+loadThanks();
+</script>
+</body>
+</html>

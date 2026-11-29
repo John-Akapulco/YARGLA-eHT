@@ -17,7 +17,11 @@ eht-gui s'il a ASE, sinon $EHT_PYTHON.
 Licence BSD 2-clauses.
 """
 import argparse
+import hashlib
+import hmac
 import json
+import secrets
+import tempfile
 import os
 import re
 import shutil
@@ -30,14 +34,170 @@ import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PAGE = ROOT / "share" / "eht_gui.html"
+HOME = ROOT / "share" / "eht_home.html"
+EDITOR = ROOT / "share" / "eht_editor.html"
+SPACE = ROOT / "share" / "eht_space.html"
+ADMIN = ROOT / "share" / "eht_admin.html"
+AUTHOR = ROOT / "share" / "eht_author.html"
+TEACHER = ROOT / "share" / "eht_teacher.html"      # administration pédagogique (enseignants)        # présentation du concepteur
+HUCKEL = ROOT / "share" / "eht_huckel.html"        # Hückel simple / eHT π : tout se calcule dans la page
+WALSH = ROOT / "share" / "eht_walsh.html"
+WALSH_SCAN = HERE / "walsh_scan.py"
+WALSH_SLOTS = threading.BoundedSemaphore(2)       # deux balayages de Walsh à la fois au plus
+STD_PARMS = Path(os.environ.get("YAEHMOP_PARMS", Path.home() / "codes/yaehmop/tightbind/eht_parms.dat"))
 EHT_RUN = HERE / "eht-run"
 POSCAR2BIND = HERE / "poscar2bind.py"
-EXAMPLES = {"diamant": ROOT / "examples" / "03_diamant" / "diamant.POSCAR"}
+EX = ROOT / "examples"
+# Exemples du dépôt (fiches TP) : structure, réglages du formulaire repris de la commande de la fiche, paramètres
+# eHT ajustés éventuels. Les clés des options sont celles du formulaire de eht_gui.html.
+_MESH = lambda n1, n2=None, n3=None: {"kmode": "mesh", "kmesh1": n1, "kmesh2": n2 or n1, "kmesh3": n3 or n1}
+EXAMPLES = {
+    "chaine-h": {"dir": "01_chaine_H", "tp": "TP.md", "page": "H_chaine_2A_view.html",
+                 "title": ["Chaîne d'hydrogène", "Hydrogen chain"],
+                 "system": ["chaîne H 1D, a = 1 Å et 2 Å (entrées bind écrites à la main)",
+                            "1D H chain, a = 1 Å and 2 Å (hand-written bind inputs)"],
+                 "learn": ["orbitale de Bloch à k = 0, π/2a, π/a ; COOP entre voisins ; rôle du recouvrement",
+                           "Bloch orbital at k = 0, π/2a, π/a; COOP between neighbors; role of the overlap"],
+                 "time": "1 h", "file": "H_chaine_2A.xyz", "format": "xyz",
+                 "options": {"kmode": "mesh", "kmesh1": 400, "kmesh2": 1, "kmesh3": 1, "bond_mode": "rcut", "rcut": 2.1,
+                             "cohp": True}},
+    "fluor": {"dir": "02_fluor_cubique", "tp": "TP.md", "file": "F_cubique.POSCAR",
+              "title": ["Fluor cubique", "Cubic fluorine"],
+              "system": ["F cubique simple hypothétique, a = 2 Å", "hypothetical simple cubic F, a = 2 Å"],
+              "learn": ["bandes s et p en 3D ; recouvrements σ et π ; attribuer les bandes px, py, pz",
+                        "s and p bands in 3D; σ and π overlaps; assigning the px, py, pz bands"],
+              "time": "1 h 30",
+              "options": {**_MESH(25), "pdos": "orbital", "bond_mode": "rcut", "rcut": 2.1, "cohp": True,
+                          "smear": "gauss", "sigma": 0.3, "fatorb": True}},
+    "diamant": {"dir": "03_diamant", "tp": "TP.md", "file": "diamant.POSCAR",
+                "title": ["Diamant", "Diamond"], "system": ["diamant", "diamond"],
+                "learn": ["isolant ; DOS intégrée = électrons ; hybridation sp³",
+                          "insulator; integrated DOS = electrons; sp³ hybridization"],
+                "time": "45 min", "options": {**_MESH(20), "cohp": True, "smear": "gauss", "sigma": 0.3}},
+    "sodium": {"dir": "04_sodium", "tp": "TP.md", "file": "Na_cc.POSCAR", "params": "Na_PBE.parms",
+               "title": ["Sodium", "Sodium"], "system": ["Na cubique centré", "bcc Na"],
+               "learn": ["métal : bande à moitié remplie, DOS finie à E_F", "metal: half-filled band, finite DOS at E_F"],
+               "time": "30 min", "options": {**_MESH(20), "cohp": True, "smear": "gauss", "sigma": 0.3}},
+    "silicium": {"dir": "05_silicium", "tp": "TP.md", "file": "Si.POSCAR", "params": "Si_HSE06.parms", "name": "Si",
+                 "title": ["Silicium", "Silicon"], "system": ["Si", "Si"],
+                 "learn": ["semi-conducteur à gap indirect ; poids des paramètres eHT",
+                           "indirect-gap semiconductor; weight of the eHT parameters"],
+                 "time": "45 min", "options": {**_MESH(20), "cohp": True, "smear": "gauss", "sigma": 0.3}},
+    "graphite": {"dir": "06_graphite", "tp": "TP.md", "file": "graphite.POSCAR", "params": "C_graphite_PBE.parms",
+                 "title": ["Graphite", "Graphite"], "system": ["graphite AB", "AB graphite"],
+                 "learn": ["semi-métal ; bandes σ (sp²) et π (pz) ; PDOS par orbitale",
+                           "semimetal; σ (sp²) and π (pz) bands; PDOS by orbital"],
+                 "time": "1 h", "options": {**_MESH(25), "pdos": "orbital", "cohp": True, "smear": "gauss", "sigma": 0.3, "fatorb": True}},
+    "graphene": {"dir": "08_graphene", "tp": "README.md", "file": "graphene.xyz", "format": "xyz",
+                 "title": ["Graphène (couche 2D)", "Graphene (2D layer)"],
+                 "system": ["couche de graphène décrite par ses deux vecteurs de répétition, sans vide",
+                            "graphene layer described by its two repetition vectors, no vacuum"],
+                 "learn": ["calcul 2D : k à deux composantes, zone de Brillouin hexagonale ; bandes σ et π, cône de Dirac en K",
+                           "2D calculation: two-component k, hexagonal Brillouin zone; σ and π bands, Dirac cone at K"],
+                 "time": "45 min", "options": {"kmode": "mesh", "kmesh1": 48, "kmesh2": 48, "kmesh3": 1, "pdos": "orbital",
+                                               "cohp": True}},
+    "ethylene": {"dir": "07_fragments", "tp": "README.md", "file": "ethylene.xyz", "format": "xyz",
+                 "title": ["Éthylène = CH₂ + CH₂", "Ethylene = CH₂ + CH₂"],
+                 "system": ["molécule, deux fragments CH₂", "molecule, two CH₂ fragments"],
+                 "learn": ["méthode des fragments : diagramme d'interaction, liaisons σ et π",
+                           "fragment method: interaction diagram, σ and π bonds"],
+                 "time": "30 min", "options": {"fragments": "1,3,4;2,5,6", "cohp": True}},
+    "h2": {"dir": "07_fragments", "tp": "README.md", "file": "H2.xyz", "format": "xyz",
+           "title": ["H₂ = H + H", "H₂ = H + H"],
+           "system": ["molécule H₂, deux fragments H", "H₂ molecule, two H fragments"],
+           "learn": ["le diagramme d'interaction le plus simple : σ liante et σ* antiliante, recouvrement",
+                     "the simplest interaction diagram: bonding σ and antibonding σ*, overlap"],
+           "time": "15 min", "options": {"fragments": "1;2", "fragment_charges": "0,0", "cohp": True}},
+    "hcl": {"dir": "07_fragments", "tp": "README.md", "file": "HCl.xyz", "format": "xyz",
+            "title": ["HCl = H + Cl", "HCl = H + Cl"],
+            "system": ["molécule HCl, fragments H et Cl", "HCl molecule, H and Cl fragments"],
+            "learn": ["interaction de deux orbitales d'énergies différentes : polarisation de la liaison, paires libres non liantes",
+                      "interaction of two orbitals of different energies: bond polarization, nonbonding lone pairs"],
+            "time": "20 min", "options": {"fragments": "1;2", "fragment_charges": "0,0", "cohp": True}},
+    "h3m": {"dir": "07_fragments", "tp": "README.md", "file": "H3m.xyz", "format": "xyz",
+            "title": ["H₃⁻ = (H···H) + H⁻", "H₃⁻ = (H···H) + H⁻"],
+            "system": ["H₃⁻ linéaire : fragments H···H (atomes 1, 3) et H⁻ central (atome 2), charges 0 et −1",
+                       "linear H₃⁻: fragments H···H (atoms 1, 3) and central H⁻ (atom 2), charges 0 and −1"],
+            "learn": ["liaison à trois centres et quatre électrons : OM liante, non liante, antiliante ; symétrie des fragments",
+                      "three-center four-electron bond: bonding, nonbonding, antibonding MOs; fragment symmetry"],
+            "time": "30 min", "options": {"fragments": "1,3;2", "fragment_charges": "0,-1", "charge": -1, "cohp": True}},
+    "nh3": {"dir": "07_fragments", "tp": "README.md", "file": "NH3.xyz", "format": "xyz",
+            "title": ["NH₃ = N + H₃", "NH₃ = N + H₃"],
+            "system": ["NH₃ pyramidal (C₃ᵥ) : fragments N (atome 1) et H₃ (atomes 2, 3, 4)",
+                       "pyramidal NH₃ (C₃ᵥ): fragments N (atom 1) and H₃ (atoms 2, 3, 4)"],
+            "learn": ["orbitales a₁ et e du triangle H₃ ; la 2p_z de N reste une paire libre presque pure (HO 2a₁)",
+                      "a₁ and e orbitals of the H₃ triangle; the N 2p_z stays an almost pure lone pair (HOMO 2a₁)"],
+            "time": "30 min", "options": {"fragments": "1;2,3,4", "fragment_charges": "0,0", "cohp": True}},
+    "bh3": {"dir": "07_fragments", "tp": "README.md", "file": "BH3.xyz", "format": "xyz",
+            "title": ["BH₃ = B + H₃", "BH₃ = B + H₃"],
+            "system": ["BH₃ plan (D₃ₕ) : fragments B (atome 1) et H₃ (atomes 2, 3, 4)",
+                       "planar BH₃ (D₃ₕ): fragments B (atom 1) and H₃ (atoms 2, 3, 4)"],
+            "learn": ["la 2p_z de B (a₂″) ne trouve aucun partenaire dans H₃ : BV non liante, acide de Lewis",
+                      "the B 2p_z (a₂″) finds no partner in H₃: nonbonding LUMO, Lewis acid"],
+            "time": "30 min", "options": {"fragments": "1;2,3,4", "fragment_charges": "0,0", "cohp": True}},
+    "ni8c6": {"dir": "07_fragments", "tp": "README.md", "file": "Ni8C6.xyz", "format": "xyz",
+              "title": ["Ni₈C₆ octaédrique = Ni₈ + C₆", "Octahedral Ni₈C₆ = Ni₈ + C₆"],
+              "system": ["agrégat Oₕ du manuel de CACAO : cube Ni₈, six C sur les faces ; fragments Ni₈ (1–8) et C₆ (9–14)",
+                         "Oₕ cluster from the CACAO manual: Ni₈ cube, six C capping the faces; fragments Ni₈ (1–8) and C₆ (9–14)"],
+              "learn": ["niveaux dégénérés d'un groupe cubique (triplets t, doublets e) ; couche ouverte de l'eHT ; transfert de charge métal → carbone",
+                        "degenerate levels of a cubic group (t triplets, e doublets); eHT open shell; metal → carbon charge transfer"],
+              "time": "45 min", "options": {"fragments": "1,2,3,4,5,6,7,8;9,10,11,12,13,14", "fragment_charges": "0,0", "cohp": True}},
+    "benzene": {"dir": "07_fragments", "tp": "README.md", "file": "C6H6.xyz", "format": "xyz",
+        "title": ["Benzène (D₆ₕ)", "Benzene (D₆ₕ)"], "system": ["molécule C₆H₆, sans fragments", "C₆H₆ molecule, no fragments"],
+        "learn": ["OM σ et π étiquetées dans D₆ₕ : π 1a₂ᵤ, 1e₁g (HO), 1e₂ᵤ (BV), 1b₂g", "σ and π MOs labelled in D₆ₕ: π 1a₂ᵤ, 1e₁g (HOMO), 1e₂ᵤ (LUMO), 1b₂g"],
+        "time": "30 min", "options": {"cohp": True}},
+    "pth4": {"dir": "07_fragments", "tp": "README.md", "file": "PtH4.xyz", "format": "xyz",
+        "title": ["[PtH₄]²⁻ plan carré (D₄ₕ)", "Square-planar [PtH₄]²⁻ (D₄ₕ)"], "system": ["molécule, charge −2", "molecule, charge −2"],
+        "learn": ["champ des ligands plan carré : d_{x²−y²} (b₁g) seule antiliante, vide (d⁸)", "square-planar ligand field: d_{x²−y²} (b₁g) alone antibonding, empty (d⁸)"],
+        "time": "30 min", "options": {"charge": -2, "cohp": True}},
+    "pth4f": {"dir": "07_fragments", "tp": "README.md", "file": "PtH4.xyz", "format": "xyz",
+        "title": ["[PtH₄]²⁻ = Pt²⁺ + (H₄)⁴⁻", "[PtH₄]²⁻ = Pt²⁺ + (H₄)⁴⁻"], "system": ["fragments Pt²⁺ (atome 1) et carré (H₄)⁴⁻ (atomes 2–5)", "fragments Pt²⁺ (atom 1) and (H₄)⁴⁻ square (atoms 2–5)"],
+        "learn": ["OF du carré H₄ : a₁g, eᵤ, b₁g ; la b₁g ne recouvre que d_{x²−y²}", "FOs of the H₄ square: a₁g, eᵤ, b₁g; b₁g overlaps only d_{x²−y²}"],
+        "time": "30 min", "options": {"charge": -2, "fragments": "1;2,3,4,5", "fragment_charges": "2,-4", "cohp": True}},
+    "feh6": {"dir": "07_fragments", "tp": "README.md", "file": "FeH6.xyz", "format": "xyz",
+        "title": ["[FeH₆]⁴⁻ octaédrique (Oₕ)", "Octahedral [FeH₆]⁴⁻ (Oₕ)"], "system": ["molécule, charge −4", "molecule, charge −4"],
+        "learn": ["éclatement t₂g / e_g du champ octaédrique ; d⁶ bas spin : t₂g pleine, e_g* vide", "octahedral t₂g / e_g splitting; low-spin d⁶: t₂g full, e_g* empty"],
+        "time": "30 min", "options": {"charge": -4, "cohp": True}},
+    "feh6f": {"dir": "07_fragments", "tp": "README.md", "file": "FeH6.xyz", "format": "xyz",
+        "title": ["[FeH₆]⁴⁻ = Fe²⁺ + (H₆)⁶⁻", "[FeH₆]⁴⁻ = Fe²⁺ + (H₆)⁶⁻"], "system": ["fragments Fe²⁺ (atome 1) et octaèdre (H₆)⁶⁻ (atomes 2–7)", "fragments Fe²⁺ (atom 1) and (H₆)⁶⁻ octahedron (atoms 2–7)"],
+        "learn": ["OF de H₆ : a₁g, t₁ᵤ, e_g ; aucune de symétrie t₂g, d'où les d non liantes", "FOs of H₆: a₁g, t₁ᵤ, e_g; none of t₂g symmetry, hence nonbonding d"],
+        "time": "30 min", "options": {"charge": -4, "fragments": "1;2,3,4,5,6,7", "fragment_charges": "2,-6", "cohp": True}},
+    "nih4": {"dir": "07_fragments", "tp": "README.md", "file": "NiH4.xyz", "format": "xyz",
+        "title": ["[NiH₄]⁴⁻ tétraédrique (T_d)", "Tetrahedral [NiH₄]⁴⁻ (T_d)"], "system": ["molécule, charge −4", "molecule, charge −4"],
+        "learn": ["champ tétraédrique : e sous t₂ ; d¹⁰", "tetrahedral field: e below t₂; d¹⁰"],
+        "time": "30 min", "options": {"charge": -4, "cohp": True}},
+    "nih4f": {"dir": "07_fragments", "tp": "README.md", "file": "NiH4.xyz", "format": "xyz",
+        "title": ["[NiH₄]⁴⁻ = Ni + (H₄)⁴⁻", "[NiH₄]⁴⁻ = Ni + (H₄)⁴⁻"], "system": ["fragments Ni (atome 1) et tétraèdre (H₄)⁴⁻ (atomes 2–5)", "fragments Ni (atom 1) and (H₄)⁴⁻ tetrahedron (atoms 2–5)"],
+        "learn": ["OF de H₄ : a₁ et t₂ ; les d e restent non liantes", "FOs of H₄: a₁ and t₂; the e d orbitals stay nonbonding"],
+        "time": "30 min", "options": {"charge": -4, "fragments": "1;2,3,4,5", "fragment_charges": "0,-4", "cohp": True}},
+    "co3f": {"dir": "07_fragments", "tp": "README.md", "file": "CO3.xyz", "format": "xyz",
+        "title": ["CO₃²⁻ = C⁴⁺ + (O₃)⁶⁻", "CO₃²⁻ = C⁴⁺ + (O₃)⁶⁻"], "system": ["carbonate D₃ₕ : fragments C⁴⁺ (atome 1) et (O₃)⁶⁻ (atomes 2–4)", "D₃ₕ carbonate: fragments C⁴⁺ (atom 1) and (O₃)⁶⁻ (atoms 2–4)"],
+        "learn": ["système π : 2p_z de C (a₂″) et combinaison a₂″ des O ; HO a₂′ non liante sur les O", "π system: C 2p_z (a₂″) and the a₂″ combination of O; nonbonding a₂′ HOMO on the O"],
+        "time": "30 min", "options": {"charge": -2, "fragments": "1;2,3,4", "fragment_charges": "4,-6", "cohp": True}},
+    "coh5f": {"dir": "07_fragments", "tp": "README.md", "file": "CoH5.xyz", "format": "xyz",
+        "title": ["[CoH₅]⁴⁻ = Co⁺ + (H₅)⁵⁻", "[CoH₅]⁴⁻ = Co⁺ + (H₅)⁵⁻"], "system": ["pyramide à base carrée C₄ᵥ : fragments Co⁺ (atome 1) et (H₅)⁵⁻ (atomes 2–6)", "C₄ᵥ square pyramid: fragments Co⁺ (atom 1) and (H₅)⁵⁻ (atoms 2–6)"],
+        "learn": ["d⁸ en pyramide : HO d_{z²} (a₁), BV d_{x²−y²} (b₁)", "d⁸ square pyramid: HOMO d_{z²} (a₁), LUMO d_{x²−y²} (b₁)"],
+        "time": "30 min", "options": {"charge": -4, "fragments": "1;2,3,4,5,6", "fragment_charges": "1,-5", "cohp": True}},
+    "co-ni": {"dir": "07_fragments", "tp": "README_surface.md", "file": "CO_Ni100.POSCAR",
+              "title": ["CO sur Ni(100)", "CO on Ni(100)"],
+              "system": ["surface 2D, CO adsorbé, c(2×2)", "2D surface, adsorbed CO, c(2×2)"],
+              "learn": ["donation 5σ, rétrodonation 2π* ; DOS projetée sur les orbitales de CO ; diagramme FCO",
+                        "5σ donation, 2π* back-donation; DOS projected on the CO orbitals; FCO diagram"],
+              "time": "45 min", "options": {**_MESH(10, 10, 1), "fragments": "auto", "cohp": True}},
+}
+DOCS = {"readme": (ROOT / "README.md", ["Documentation d'ehtview", "ehtview documentation"]),
+        "exemples": (EX / "README.md", ["Les exemples", "The examples"]),
+        "huckel": (EX / "09_huckel" / "TP_Huckel.md", ["TP Hückel : systèmes π et réactivité", "Hückel lab: π systems and reactivity"])}
+for _k, _e in EXAMPLES.items():
+    DOCS[_k] = (EX / _e["dir"] / _e["tp"],
+                (["Molécules en surface : CO sur Ni(100)", "Molecules at surfaces: CO on Ni(100)"] if _e["tp"] == "README_surface.md"
+                 else ["Méthode des orbitales de fragments : molécules", "Fragment orbital method: molecules"])
+                if _e["dir"] == "07_fragments" else _e["title"])
 MAX_UPLOAD = 5 * 1024 * 1024        # 5 Mo pour un fichier de structure : largement assez
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
@@ -74,9 +234,31 @@ def _num(o, key, lo, hi, cast=float):
 
 def poscar2bind_args(o):
     """Options de poscar2bind.py à partir du dictionnaire envoyé par la page."""
-    a = ["--format", "cif" if o.get("format") == "cif" else "vasp"]
+    fmt = o.get("format") if o.get("format") in ("cif", "xyz") else "vasp"
+    a = ["--format", fmt]
+    dim = str(o.get("dim") or "auto")
+    if dim not in ("auto", "0", "1", "2", "3"):
+        raise BadInput("périodicité : auto, 0, 1, 2 ou 3", "periodicity: auto, 0, 1, 2 or 3")
+    per = str(o.get("periodic") or "").strip().lower()
+    vec = str(o.get("vectors") or "").strip() if fmt == "xyz" else ""
+    if vec:                       # chaîne ou couche sans vide : atomes du motif + vecteurs de répétition
+        if not re.fullmatch(r"[-+0-9.eE ,;]{1,300}", vec):
+            raise BadInput("vecteurs de répétition : 3 nombres par vecteur (Å), vecteurs séparés par « ; »",
+                           "repetition vectors: 3 numbers per vector (Å), vectors separated by “;”")
+        a += ["--vectors", vec]
+    elif per:
+        if not re.fullmatch(r"none|[abc]{1,3}", per) or len(set(per)) != len(per):
+            raise BadInput("directions périodiques : lettres a, b, c (ex. ab) ou none",
+                           "periodic directions: letters a, b, c (e.g. ab) or none")
+        a += ["--periodic", per]
+    elif dim != "auto":
+        a += ["--dim", dim]
     if o.get("kmode") == "mesh":
-        a += ["--kmesh"] + [str(_num(o, f"kmesh{i}", 1, 60, int)) for i in (1, 2, 3)]
+        mesh = [_num(o, f"kmesh{i}", 1, 2000, int) for i in (1, 2, 3)]
+        if mesh[0] * mesh[1] * mesh[2] > 20000:   # une chaîne peut avoir 1000 points, un cristal ~27 x 27 x 27
+            raise BadInput("grille de k : 20 000 points au plus (produit des trois nombres)",
+                           "k mesh: 20,000 points at most (product of the three numbers)")
+        a += ["--kmesh"] + [str(n) for n in mesh]
     else:
         a += ["--kspacing", str(_num(o, "kspacing", 0.05, 2.0))]
     if o.get("mp_shift"):
@@ -110,11 +292,27 @@ def poscar2bind_args(o):
     else:
         a.append("--no-coop")
     a += ["--rcut-overlap", str(_num(o, "rcut_overlap", 4.0, 30.0))]
+    frag = str(o.get("fragments") or "").strip()
+    if frag:
+        if not re.fullmatch(r"auto|[0-9A-Za-z,;\- ]{1,400}", frag):
+            raise BadInput("fragments : auto, ou numéros d'atomes / éléments séparés par des virgules, fragments par « ; »",
+                           "fragments: auto, or atom numbers / elements separated by commas, fragments by “;”")
+        a += ["--fragments", frag]
+        q = str(o.get("fragment_charges") or "").strip()
+        if q:
+            if not re.fullmatch(r"[-+0-9., ]{1,200}", q):
+                raise BadInput("charges des fragments : nombres séparés par des virgules",
+                               "fragment charges: numbers separated by commas")
+            a += ["--fragment-charges", q.replace(" ", "")]
     return a
 
 
 def ehtview_opts(o):
-    v = ["-sigma", str(_num(o, "sigma", 0.01, 2.0))]
+    v = ["-sigma", str(_num(o, "sigma", 0.0, 2.0))]
+    smear = o.get("smear", "tetra")
+    if smear not in ("tetra", "gauss"):
+        raise BadInput("DOS : tetra ou gauss", "DOS: tetra or gauss")
+    v += ["-smear", smear]
     for key, flag in (("nomid", "-nomid"), ("nofat", "-nofat"), ("noorb", "-noorb")):
         if o.get(key):
             v.append(flag)
@@ -124,7 +322,7 @@ def ehtview_opts(o):
 
 
 def structure_filename(o):
-    return "structure.cif" if o.get("format") == "cif" else "POSCAR"
+    return {"cif": "structure.cif", "xyz": "structure.xyz"}.get(o.get("format"), "POSCAR")
 
 
 # ---------------------------------------------------------------------------
@@ -140,12 +338,14 @@ class Jobs:
         self.busy = set()
         self.lock = threading.Lock()
 
-    def start(self, name, structure, fname, p2b, vopts, csv, params=None):
+    def start(self, login, name, structure, fname, p2b, vopts, csv, params=None):
+        """Lance un calcul dans l'espace de l'utilisateur : USERS/<login>/calculs/<nom>/."""
+        key = (login, name)
         with self.lock:
-            if name in self.busy:
+            if key in self.busy:
                 raise BadInput(f"un calcul « {name} » est déjà en cours", f"a run named “{name}” is already in progress")
-            self.busy.add(name)
-        d = self.workdir / name
+            self.busy.add(key)
+        d = user_runs_dir(login) / name
         d.mkdir(parents=True, exist_ok=True)
         (d / fname).write_text(structure)
         shown = list(p2b)
@@ -158,8 +358,8 @@ class Jobs:
             cmd.append("--csv")
         cmd += [str(d / fname)] + p2b
         jid = uuid.uuid4().hex[:12]
-        job = {"id": jid, "name": name, "state": "running", "log": "", "t0": time.time(),
-               "cmd": command_line(name, fname, shown, vopts, csv)}
+        job = {"id": jid, "name": name, "login": login, "state": "running", "log": "", "t0": time.time(),
+               "base": f"/files/u-{login}/{name}/", "cmd": command_line(name, fname, shown, vopts, csv)}
         self.jobs[jid] = job
         threading.Thread(target=self._run, args=(job, cmd), daemon=True).start()
         return job
@@ -178,13 +378,13 @@ class Jobs:
         finally:
             job["seconds"] = round(time.time() - job["t0"], 1)
             with self.lock:
-                self.busy.discard(job["name"])
+                self.busy.discard((job["login"], job["name"]))
 
-    def list_runs(self):
-        """Tous les calculs des dossiers parcourus (SCAN_ROOTS), du plus récent au plus ancien.
+    def list_runs(self, roots):
+        """Calculs des dossiers roots [(clé, dossier)], du plus récent au plus ancien.
         Un calcul = un fichier NOM.bind accompagné de NOM.bind.out (ou de NOM_view.html)."""
         out = []
-        for key, root in SCAN_ROOTS:
+        for key, root in roots:
             for bind in find_runs(root):
                 d, name = bind.parent, bind.name[:-5]
                 own = d.name in (name, name + "_eht")              # dossier propre au calcul (eht-run, eht-gui)
@@ -200,7 +400,7 @@ class Jobs:
                             "page": page if page in files else None, "files": files, "t": mt,
                             "mtime": time.strftime("%d/%m/%Y %H:%M", time.localtime(mt)),
                             "day": time.strftime("%Y-%m-%d", time.localtime(mt)),
-                            "running": key == "calculs" and name in self.busy,
+                            "running": key.startswith("u-") and (key[2:], name) in self.busy,
                             "summary": run_summary(bind)})
         out.sort(key=lambda r: r["t"], reverse=True)
         return out
@@ -508,6 +708,535 @@ def preview(workdir, env, structure, fname, p2b, params=None):
 
 
 # ---------------------------------------------------------------------------
+# Espaces des utilisateurs : comptes, sessions, fichiers personnels
+# ---------------------------------------------------------------------------
+# Un compte = nom, prénom, promotion, login, mot de passe (haché : PBKDF2-SHA256, sel aléatoire, jamais en clair).
+# Fichiers de l'utilisateur dans USERS/<login>/ ; comptes dans USERS/comptes.json (droits 600).
+# Session : jeton aléatoire en mémoire, cookie HttpOnly SameSite=Strict (perdue si le serveur redémarre).
+USERS = None                                    # dossier des espaces, fixé dans main()
+LOGIN_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
+PROMOS = ("L3", "M1", "M2")
+PBKDF2_ITER = 200_000
+SESSIONS = {}                                   # jeton -> login
+ACCOUNTS_LOCK = threading.Lock()
+STRUCT_EXT = {".poscar": "vasp", ".vasp": "vasp", ".contcar": "vasp", ".cif": "cif", ".xyz": "xyz"}
+PARAM_EXT = (".parms", ".dat")
+MAX_TEXT = 2 * 1024 * 1024
+
+
+def _pw_hash(password, salt_hex):
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), PBKDF2_ITER).hex()
+
+
+def load_accounts():
+    f = USERS / "comptes.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def save_accounts(acc):
+    f = USERS / "comptes.json"
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(acc, ensure_ascii=False, indent=1))
+    os.chmod(tmp, 0o600)
+    tmp.replace(f)
+
+
+def admins():
+    """Logins administrateurs : USERS/admins.txt, un login par ligne (# : commentaire), relu à chaque appel."""
+    f = USERS / "admins.txt"
+    if not f.exists():
+        return set()
+    return {l.split("#")[0].strip().lower() for l in f.read_text().splitlines() if l.split("#")[0].strip()}
+
+
+def is_admin(login):
+    return bool(login) and login in admins()
+
+
+def is_instructor(login):
+    """Enseignant : statut validé par un administrateur (rôle « enseignant » du compte) ; un administrateur l'est aussi."""
+    if not login:
+        return False
+    if is_admin(login):
+        return True
+    return load_accounts().get(login, {}).get("role") == "enseignant"
+
+
+# ---- administration pédagogique : exemples visibles des étudiants, corrigés -------------------------------
+PEDAGO_LOCK = threading.Lock()
+EMAIL_RE = re.compile(r"^[^@\s<>\"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$")
+# module de chaque exemple (pour « un exemple type par module ») ; les autres : orbitales cristallines
+EXAMPLE_MODULE = {"h2": "fragments", "hcl": "fragments", "h3m": "fragments", "nh3": "fragments", "bh3": "fragments", "ni8c6": "fragments", "benzene": "fragments", "pth4": "fragments", "pth4f": "fragments", "feh6": "fragments", "feh6f": "fragments", "nih4": "fragments", "nih4f": "fragments", "co3f": "fragments", "coh5f": "fragments", "ethylene": "fragments", "co-ni": "surfaces"}
+PEDAGO_DEFAULT = {"hidden_examples": [], "hidden_huckel": [], "huckel_templates": True, "hide_answers": False,
+                  "updated": None, "by": None}
+
+
+def pedago_file():
+    return USERS / "pedagogie.json"
+
+
+def read_pedago():
+    f = pedago_file()
+    d = dict(PEDAGO_DEFAULT)
+    if f.exists():
+        try:
+            d.update(json.loads(f.read_text()))
+        except (OSError, json.JSONDecodeError):
+            pass
+    return d
+
+
+def save_pedago(b, login):
+    hx = b.get("hidden_examples") or []
+    hh = b.get("hidden_huckel") or []
+    if not isinstance(hx, list) or not all(isinstance(k, str) and k in EXAMPLES for k in hx):
+        raise BadInput("exemples inconnus", "unknown examples")
+    if not isinstance(hh, list) or len(hh) > 500 or not all(isinstance(k, str) and re.fullmatch(r"[a-z0-9_]{1,40}", k) for k in hh):
+        raise BadInput("molécules du TP Hückel invalides", "invalid Hückel lab molecules")
+    d = {"hidden_examples": sorted(set(hx)), "hidden_huckel": sorted(set(hh)),
+         "huckel_templates": bool(b.get("huckel_templates", True)), "hide_answers": bool(b.get("hide_answers", False)),
+         "updated": time.strftime("%Y-%m-%d %H:%M"), "by": login}
+    with PEDAGO_LOCK:
+        tmp = pedago_file().with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1))
+        os.replace(tmp, pedago_file())
+    return d
+
+
+def hidden_examples_for(login):
+    """Exemples masqués pour cet utilisateur : aucun pour un enseignant ou un administrateur."""
+    return set() if is_instructor(login) else set(read_pedago()["hidden_examples"])
+
+
+def hidden_example_files(login):
+    """(dossier, fichier) des structures et paramètres des exemples masqués (éditeur)."""
+    out = set()
+    for k in hidden_examples_for(login):
+        e = EXAMPLES[k]
+        for key in ("file", "params"):
+            if e.get(key):
+                out.add((e["dir"], e[key]))
+    return out
+
+
+def strip_answers(text):
+    """Fiche sans ses éléments de corrigé : du titre ou paragraphe « Éléments de corrigé » / « Corrigé » jusqu'au titre
+    suivant (## ou ###), et les paragraphes qui commencent par « Corrigé »."""
+    out, skip, para_skip = [], False, False
+    for line in text.split("\n"):
+        st = line.strip()
+        if st.startswith("#"):
+            skip = para_skip = False
+        low = st.lower().lstrip("*# ")
+        if low.startswith("éléments de corrigé") or low.startswith("elements de corrigé"):
+            skip = True
+            out.append("*Éléments de corrigé masqués par l'enseignant.*")
+            continue
+        if low.startswith("corrigé"):
+            para_skip = True
+            out.append("*Corrigé masqué par l'enseignant.*")
+            continue
+        if para_skip and not st:
+            para_skip = False
+        if skip or para_skip:
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def huckel_catalogue():
+    f = EX / "09_huckel" / "molecules.json"
+    try:
+        m = json.loads(f.read_text())
+    except (OSError, json.JSONDecodeError):
+        return []
+    return [{"key": k, "title": [v.get("titre", k), v.get("title", k)], "group": v.get("sujet", 0)} for k, v in m.items()]
+
+
+def user_runs_dir(login):
+    return USERS / login / "calculs"
+
+
+def roots_for(login):
+    """Dossiers de calculs visibles : les exemples et ses propres calculs ; un administrateur voit tout
+    (dossier commun des calculs, dossiers --scan, calculs de chaque utilisateur)."""
+    roots = [("exemples", EX)]
+    if not login:
+        return roots
+    if is_admin(login):
+        return list(SCAN_ROOTS) + [("u-" + u, user_runs_dir(u)) for u in sorted(load_accounts())]
+    return roots + [("u-" + login, user_runs_dir(login))]
+
+
+def root_dir(key, login):
+    """Dossier désigné par la clé de /files/<clé>/..., si la session y a droit (sinon None)."""
+    if key == "exemples":
+        return EX
+    if key.startswith("u-") and LOGIN_RE.match(key[2:]):
+        return user_runs_dir(key[2:]) if login and (login == key[2:] or is_admin(login)) else None
+    return dict(SCAN_ROOTS).get(key) if is_admin(login) else None
+
+
+def to_trash(path, login):
+    """Suppression par un administrateur = déplacement dans USERS/.corbeille/<login>/<date>_<nom>.
+    Rien n'est détruit : on récupère à la main si besoin."""
+    d = USERS / ".corbeille" / login
+    d.mkdir(parents=True, exist_ok=True)
+    dest = d / (time.strftime("%Y%m%d-%H%M%S_") + path.name)
+    shutil.move(str(path), str(dest))
+    return dest
+
+
+def public_account(login, a):
+    return {"login": login, "nom": a["nom"], "prenom": a["prenom"], "promotion": a["promotion"],
+            "admin": is_admin(login), "instructor": is_admin(login) or a.get("role") == "enseignant",
+            "role": a.get("role", "etudiant"), "request": a.get("instructor_request")}
+
+
+def instructor_request(b, login):
+    """Demande du statut d'enseignant : enregistrée dans le compte, traitée sur la page d'administration."""
+    email, message = str(b.get("email") or "").strip(), str(b.get("message") or "").strip()
+    if not EMAIL_RE.match(email):
+        raise BadInput("adresse électronique invalide", "invalid email address")
+    if len(message) > 1000:
+        raise BadInput("message trop long (1000 caractères au plus)", "message too long (1000 characters max)")
+    with ACCOUNTS_LOCK:
+        acc = load_accounts()
+        if login not in acc:
+            raise BadInput("compte inconnu", "unknown account")
+        if is_instructor(login):
+            raise BadInput("vous êtes déjà enseignant", "you are already an instructor")
+        acc[login]["instructor_request"] = {"email": email, "message": message, "date": time.strftime("%Y-%m-%d %H:%M")}
+        save_accounts(acc)
+        return public_account(login, acc[login])
+
+
+def create_account(b):
+    nom, prenom = str(b.get("nom") or "").strip(), str(b.get("prenom") or "").strip()
+    promo, autre = str(b.get("promotion") or ""), str(b.get("promotion_autre") or "").strip()
+    login, pw = str(b.get("login") or "").strip().lower(), str(b.get("password") or "")
+    if not (0 < len(nom) <= 60 and 0 < len(prenom) <= 60):
+        raise BadInput("nom et prénom obligatoires (60 caractères au plus)", "last and first name required (60 characters max)")
+    if promo == "autre":
+        if not 0 < len(autre) <= 40:
+            raise BadInput("précisez la promotion (40 caractères au plus)", "specify the class (40 characters max)")
+        promo = autre
+    elif promo not in PROMOS:
+        raise BadInput("promotion : L3, M1, M2 ou autre", "class: L3, M1, M2 or other")
+    if not LOGIN_RE.match(login):
+        raise BadInput("login : 3 à 32 caractères, minuscules, chiffres, . _ -", "login: 3 to 32 characters, lowercase, digits, . _ -")
+    if len(pw) < 8:
+        raise BadInput("mot de passe : 8 caractères au moins", "password: at least 8 characters")
+    with ACCOUNTS_LOCK:
+        acc = load_accounts()
+        if login in acc or (USERS / login).exists():
+            raise BadInput("ce login existe déjà", "this login already exists")
+        salt = secrets.token_hex(16)
+        acc[login] = {"nom": nom, "prenom": prenom, "promotion": promo, "salt": salt, "hash": _pw_hash(pw, salt),
+                      "cree": time.strftime("%Y-%m-%d %H:%M")}
+        (USERS / login).mkdir(parents=True)
+        save_accounts(acc)
+    return login, acc[login]
+
+
+def check_login(b):
+    login, pw = str(b.get("login") or "").strip().lower(), str(b.get("password") or "")
+    with ACCOUNTS_LOCK:
+        a = load_accounts().get(login)
+    if not a or not hmac.compare_digest(_pw_hash(pw, a["salt"]), a["hash"]):
+        time.sleep(0.5)                          # ralentit les essais
+        raise BadInput("login ou mot de passe incorrect", "wrong login or password")
+    return login, a
+
+
+def file_kind(name):
+    n = name.lower()
+    suf = Path(n).suffix
+    if suf in PARAM_EXT:
+        return "params"
+    if suf in STRUCT_EXT or n.startswith(("poscar", "contcar")):
+        return "structure"
+    return None
+
+
+def struct_format(name):
+    return STRUCT_EXT.get(Path(name.lower()).suffix, "vasp")
+
+
+def list_files(login):
+    """Fichiers qu'on peut ouvrir dans l'éditeur : exemples, paramètres standard, fichiers de l'utilisateur."""
+    ex, hidden = [], hidden_example_files(login)
+    for d in sorted(p for p in EX.iterdir() if p.is_dir()):
+        for f in sorted(d.iterdir()):
+            k = file_kind(f.name)
+            if f.is_file() and k and not f.name.startswith(".") and (d.name, f.name) not in hidden:
+                ex.append({"src": "exemples", "path": f"{d.name}/{f.name}", "name": f.name, "kind": k, "dir": d.name})
+    out = {"exemples": ex, "standard": [], "moi": None}
+    if STD_PARMS.exists():
+        out["standard"] = [{"src": "standard", "path": "eht_parms.dat", "name": "eht_parms.dat", "kind": "params"}]
+    if login:
+        d = USERS / login
+        out["moi"] = [{"src": "moi", "path": f.name, "name": f.name, "kind": file_kind(f.name),
+                       "mtime": time.strftime("%d/%m/%Y %H:%M", time.localtime(f.stat().st_mtime))}
+                      for f in sorted(d.iterdir(), key=lambda x: -x.stat().st_mtime)
+                      if f.is_file() and file_kind(f.name)] if d.exists() else []
+    return out
+
+
+def resolve_file(src, path, login):
+    """Chemin d'un fichier ouvrable (contrôle strict : pas de sortie des dossiers autorisés)."""
+    parts = path.split("/")
+    if not parts or not all(NAME_RE.match(x) and x not in (".", "..") for x in parts):
+        raise BadInput("fichier introuvable", "file not found")
+    if src == "exemples" and len(parts) == 2:
+        if tuple(parts) in hidden_example_files(login):
+            raise BadInput("exemple désactivé par l'enseignant", "example disabled by the instructor")
+        base = EX
+    elif src == "standard" and path == "eht_parms.dat":
+        return STD_PARMS
+    elif src == "moi" and len(parts) == 1:
+        if not login:
+            raise BadInput("connectez-vous d'abord", "log in first")
+        base = USERS / login
+    else:
+        raise BadInput("fichier introuvable", "file not found")
+    f = (base / Path(*parts)).resolve()
+    if not f.is_file() or base.resolve() not in f.parents or not file_kind(f.name):
+        raise BadInput("fichier introuvable", "file not found")
+    return f
+
+
+def std_parms_subset(elements):
+    """Lignes d'eht_parms.dat des éléments demandés (avec l'en-tête des colonnes) : un .parms utilisable."""
+    want = {e.strip().upper() for e in elements.split(",") if e.strip()}
+    if not want or not all(re.fullmatch(r"[A-Z]{1,2}", e) for e in want):
+        raise BadInput("éléments : symboles séparés par des virgules (ex. Na, Cl)", "elements: symbols separated by commas (e.g. Na, Cl)")
+    lines, found = [], set()
+    for line in STD_PARMS.read_text().splitlines():
+        tok = line.split()
+        if line.startswith(";Atomlab"):
+            lines.append(line)
+        elif tok and not line.startswith(";") and tok[0].upper() in want:
+            lines.append(line)
+            found.add(tok[0].upper())
+    missing = sorted(want - found)
+    if missing:
+        raise BadInput(f"absents d'eht_parms.dat : {', '.join(missing)}", f"not in eht_parms.dat: {', '.join(missing)}")
+    head = f"; extrait de eht_parms.dat (paramètres standard de YAeHMOP) : {', '.join(sorted(found))}"
+    return "\n".join([head] + lines) + "\n"
+
+
+VALIDATE = r"""
+import sys
+kind, fmt, path, here = sys.argv[1:5]
+if kind == "structure":
+    from ase.io import read
+    a = read(path, format=fmt)
+    print(f"{a.get_chemical_formula()}|{len(a)}")
+else:
+    sys.path.insert(0, here)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("p2b", here + "/poscar2bind.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    p = m.read_custom_parms(path)
+    if not p:
+        sys.exit("aucun élément lu : 11 colonnes par ligne (Atomlab AtNo Nvalen Nzeta Nquant Ang IP exp1 exp2 coeff1 coeff2)")
+    print(", ".join(s.capitalize() for s in p))
+"""
+
+
+def save_user_file(b, login, env):
+    """Enregistre le texte édité SOUS UN AUTRE NOM dans l'espace de l'utilisateur, après vérification."""
+    if not login:
+        raise BadInput("connectez-vous ou créez votre espace pour enregistrer", "log in or create your space to save")
+    src, opath = str(b.get("src") or ""), str(b.get("path") or "")
+    orig = resolve_file(src, opath, login)
+    kind = file_kind(orig.name)
+    text = b.get("text")
+    if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
+        raise BadInput("fichier vide ou trop gros", "empty or too large file")
+    name = Path(str(b.get("name") or "").strip()).name
+    # extension imposée par le type du fichier d'origine
+    if kind == "params":
+        if Path(name.lower()).suffix not in PARAM_EXT:
+            name += ".parms"
+    else:
+        ext = Path(orig.name).suffix if Path(orig.name.lower()).suffix in STRUCT_EXT else ".POSCAR"
+        if Path(name.lower()).suffix not in STRUCT_EXT:
+            name += ext
+    if not NAME_RE.match(name) or name.startswith("."):
+        raise BadInput("nom : lettres, chiffres, _ . + - (64 caractères au plus)", "name: letters, digits, _ . + - (64 characters max)")
+    if name.lower() == orig.name.lower():
+        raise BadInput("enregistrez sous un autre nom que le fichier ouvert", "save under a name other than the opened file")
+    dest = USERS / login / name
+    if dest.exists():
+        raise BadInput(f"« {name} » existe déjà dans votre espace : choisissez un autre nom",
+                       f"“{name}” already exists in your space: choose another name")
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td) / name
+        tmp.write_text(text)
+        r = subprocess.run([env["EHT_PYTHON"], "-c", VALIDATE, kind, struct_format(name), str(tmp), str(HERE)],
+                           env=env, capture_output=True, text=True, timeout=60)
+        if r.returncode:
+            msg = (r.stderr.strip().splitlines() or ["?"])[-1][-300:]
+            if kind == "structure":
+                fmt = struct_format(name)
+                raise BadInput(f"fichier non enregistré : ASE ne lit pas cette structure (format {fmt}) ; vérifiez les "
+                               f"lignes du fichier ({msg})",
+                               f"file not saved: ASE cannot read this structure ({fmt} format); check the file's lines ({msg})")
+            raise BadInput(f"fichier non enregistré, contenu illisible : {msg}", f"file not saved, unreadable content: {msg}")
+        dest.write_text(text)
+    return {"name": name, "kind": kind, "check": r.stdout.strip()}
+
+
+# ---------------------------------------------------------------------------
+# Administration : comptes, fichiers et calculs de chaque utilisateur
+# ---------------------------------------------------------------------------
+def user_files(login):
+    d = USERS / login
+    if not d.exists():
+        return []
+    return [{"name": f.name, "kind": file_kind(f.name), "size": f.stat().st_size, "t": f.stat().st_mtime,
+             "mtime": time.strftime("%d/%m/%Y %H:%M", time.localtime(f.stat().st_mtime))}
+            for f in sorted(d.iterdir(), key=lambda x: -x.stat().st_mtime) if f.is_file() and file_kind(f.name)]
+
+
+def admin_users(jobs):
+    acc, adm, out = load_accounts(), admins(), []
+    for login, a in sorted(acc.items(), key=lambda x: (x[1]["promotion"], x[1]["nom"].lower(), x[1]["prenom"].lower())):
+        files = user_files(login)
+        runs = jobs.list_runs([("u-" + login, user_runs_dir(login))])
+        last = max([f["t"] for f in files] + [r["t"] for r in runs] + [0])
+        out.append({**public_account(login, a), "admin": login in adm, "cree": a.get("cree", ""),
+                    "nfiles": len(files), "nruns": len(runs),
+                    "last": time.strftime("%d/%m/%Y %H:%M", time.localtime(last)) if last else ""})
+    return out
+
+
+def admin_detail(login, jobs):
+    if login not in load_accounts():
+        raise BadInput("compte inconnu", "unknown account")
+    return {"login": login, "files": user_files(login), "runs": jobs.list_runs([("u-" + login, user_runs_dir(login))])}
+
+
+# ---------------------------------------------------------------------------
+# Remerciements de la page /auteur : lus par tous, modifiés par les administrateurs
+# ---------------------------------------------------------------------------
+THANKS_CATS = ("institutions", "collegues", "etudiants", "logiciels", "autres")
+THANKS_LOCK = threading.Lock()
+
+
+def thanks_file():
+    return USERS / "remerciements.json"
+
+
+def read_thanks():
+    f = thanks_file()
+    if f.exists():
+        try:
+            return json.loads(f.read_text())
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {"intro": "", "entries": [], "updated": None, "by": None}
+
+
+def save_thanks(b, login):
+    """Remplace les remerciements (texte d'introduction et entrées dans l'ordre voulu), après contrôle."""
+    intro = str(b.get("intro") or "").strip()
+    if len(intro) > 3000:
+        raise BadInput("introduction trop longue (3000 caractères au plus)", "introduction too long (3000 characters max)")
+    entries = b.get("entries")
+    if not isinstance(entries, list) or len(entries) > 300:
+        raise BadInput("liste d'entrées invalide (300 au plus)", "invalid entry list (300 max)")
+    clean = []
+    for e in entries:
+        if not isinstance(e, dict):
+            raise BadInput("entrée invalide", "invalid entry")
+        cat = str(e.get("cat") or "autres")
+        name, text, url = (str(e.get(k) or "").strip() for k in ("name", "text", "url"))
+        if cat not in THANKS_CATS:
+            raise BadInput("rubrique inconnue", "unknown section")
+        if not 0 < len(name) <= 200 or len(text) > 2000:
+            raise BadInput("chaque entrée : un nom (200 caractères au plus) et un texte (2000 au plus)",
+                           "each entry: a name (200 characters max) and a text (2000 max)")
+        if url and (len(url) > 400 or not re.match(r"^https?://[^\s<>\"']+$", url)):
+            raise BadInput(f"lien invalide pour « {name} » (http:// ou https://)", f"invalid link for “{name}” (http:// or https://)")
+        clean.append({"cat": cat, "name": name, "text": text, "url": url})
+    data = {"intro": intro, "entries": clean, "updated": time.strftime("%Y-%m-%d %H:%M"), "by": login}
+    with THANKS_LOCK:
+        f = thanks_file()
+        tmp = f.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+        os.replace(tmp, f)                        # écriture atomique
+    return data
+
+
+def admin_action(b, admin_login):
+    """Gestion : nouveau mot de passe ; fichier, calcul ou compte mis à la corbeille (jamais détruit)."""
+    act, login = str(b.get("action") or ""), str(b.get("login") or "").strip().lower()
+    with ACCOUNTS_LOCK:
+        acc = load_accounts()
+        if login not in acc:
+            raise BadInput("compte inconnu", "unknown account")
+        if act == "password":
+            pw = str(b.get("password") or "")
+            if len(pw) < 8:
+                raise BadInput("mot de passe : 8 caractères au moins", "password: at least 8 characters")
+            acc[login]["salt"] = secrets.token_hex(16)
+            acc[login]["hash"] = _pw_hash(pw, acc[login]["salt"])
+            save_accounts(acc)
+            for t in [t for t, u in SESSIONS.items() if u == login]:
+                SESSIONS.pop(t, None)                      # l'utilisateur devra se reconnecter
+            return {"message": ["mot de passe changé", "password changed"]}
+        if act in ("instructor-accept", "instructor-refuse", "instructor-revoke"):
+            a = acc[login]
+            req = a.pop("instructor_request", None) or {}
+            if act == "instructor-accept":
+                a["role"] = "enseignant"
+            elif act == "instructor-revoke":
+                a.pop("role", None)
+            save_accounts(acc)
+            email = req.get("email") or a.get("email", "")
+            if act == "instructor-accept" and email:
+                a["email"] = email
+                save_accounts(acc)
+            msgs = {"instructor-accept": ["statut d'enseignant validé", "instructor status granted"],
+                    "instructor-refuse": ["demande refusée", "request refused"],
+                    "instructor-revoke": ["statut d'enseignant retiré", "instructor status removed"]}
+            return {"message": msgs[act], "email": email, "prenom": a.get("prenom", ""), "nom": a.get("nom", ""), "login": login}
+        if act == "delete-account":
+            if login == admin_login:
+                raise BadInput("vous ne pouvez pas supprimer votre propre compte", "you cannot delete your own account")
+            rec = acc.pop(login)
+            d = USERS / login
+            d.mkdir(exist_ok=True)
+            # la fiche du compte part avec ses données : on peut le rétablir à la main
+            (d / "compte_supprime.json").write_text(json.dumps({login: rec}, ensure_ascii=False, indent=1))
+            os.chmod(d / "compte_supprime.json", 0o600)
+            dest = to_trash(d, login)
+            save_accounts(acc)
+            for t in [t for t, u in SESSIONS.items() if u == login]:
+                SESSIONS.pop(t, None)
+            return {"message": [f"compte supprimé ; données dans la corbeille : {dest.name}",
+                                f"account deleted; data in the trash: {dest.name}"]}
+    name = Path(str(b.get("name") or "")).name
+    if not NAME_RE.match(name) or name.startswith("."):
+        raise BadInput("nom invalide", "invalid name")
+    if act == "delete-file":
+        target = USERS / login / name
+        if not target.is_file() or not file_kind(name):
+            raise BadInput("fichier introuvable", "file not found")
+    elif act == "delete-run":
+        target = user_runs_dir(login) / name
+        if not target.is_dir():
+            raise BadInput("calcul introuvable", "run not found")
+    else:
+        raise BadInput("action inconnue", "unknown action")
+    dest = to_trash(target, login)
+    return {"message": [f"mis à la corbeille : {dest.name}", f"moved to the trash: {dest.name}"]}
+
+
+# ---------------------------------------------------------------------------
 # Serveur HTTP
 # ---------------------------------------------------------------------------
 class Handler(BaseHTTPRequestHandler):
@@ -518,7 +1247,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):            # pas de journal à chaque requête
         pass
 
-    def _send(self, code, body, ctype="application/json"):
+    def _send(self, code, body, ctype="application/json", headers=()):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False)
         if isinstance(body, str):
@@ -527,6 +1256,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for k, v in headers:
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -539,6 +1270,20 @@ class Handler(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, json.JSONDecodeError):
             raise BadInput("requête illisible", "unreadable request")
 
+    def _session(self):
+        """(jeton, login) de la session en cours, ou (None, None)."""
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == "eht_session" and v in SESSIONS:
+                return v, SESSIONS[v]
+        return None, None
+
+    def _start_session(self, login, a):
+        tok = secrets.token_urlsafe(32)
+        SESSIONS[tok] = login
+        cookie = f"eht_session={tok}; Path=/; HttpOnly; SameSite=Strict"
+        return self._send(200, public_account(login, a), headers=[("Set-Cookie", cookie)])
+
     def _same_origin(self):
         # refuse les requêtes envoyées par une autre page web (protection CSRF)
         origin = self.headers.get("Origin")
@@ -547,21 +1292,127 @@ class Handler(BaseHTTPRequestHandler):
     # ---- GET ----
     def do_GET(self):
         path = unquote(urlparse(self.path).path)
-        if path in ("/", "/index.html"):
-            return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        if path in ("/", "/index.html", "/accueil"):
+            return self._send(200, HOME.read_bytes(), "text/html; charset=utf-8")
+        _, login = self._session()
+        if path in ("/calcul", "/calcul/", "/espace", "/espace/", "/admin", "/admin/"):
+            if not login:                       # pages réservées : retour à l'accueil, où l'on se connecte
+                q = urlparse(self.path).query
+                return self._send(302, b"", headers=[("Location", "/?connexion" + ("&" + q if q else ""))])
+            if path.startswith("/admin") and not is_admin(login):
+                return self._send(302, b"", headers=[("Location", "/espace")])
+            page = {"c": PAGE, "e": SPACE, "a": ADMIN}[path[1]]
+            return self._send(200, page.read_bytes(), "text/html; charset=utf-8")
+        if path == "/i18n.js":                          # langues : moteur et dictionnaires (es, ar, zh)
+            return self._send(200, (ROOT / "share" / "i18n.js").read_bytes(), "text/javascript; charset=utf-8")
+        m = re.match(r"^/i18n/(es|ar|zh)\.json$", path)
+        if m:
+            f = ROOT / "share" / "i18n" / f"{m.group(1)}.json"
+            return self._send(200, f.read_bytes() if f.exists() else b"{}", "application/json; charset=utf-8")
+        if path in ("/enseignant", "/enseignant/"):
+            if not login:
+                return self._send(302, b"", headers=[("Location", "/?connexion")])
+            if not is_instructor(login):
+                return self._send(302, b"", headers=[("Location", "/espace")])
+            return self._send(200, TEACHER.read_bytes(), "text/html; charset=utf-8")
+        if path == "/api/pedagogie":
+            ex = [{"key": k, "title": e["title"], "module": EXAMPLE_MODULE.get(k, "solides"), "form": "file" in e}
+                  for k, e in EXAMPLES.items()]
+            return self._send(200, {**read_pedago(), "can_edit": is_instructor(login), "examples": ex,
+                                    "huckel": huckel_catalogue() if is_instructor(login) else []})
+        if path in ("/auteur", "/auteur/"):
+            return self._send(200, AUTHOR.read_bytes(), "text/html; charset=utf-8")
+        if path == "/api/remerciements":                # lecture publique ; « admin » : l'éditeur s'affiche
+            return self._send(200, {**read_thanks(), "admin": bool(login and is_admin(login))})
+        if path in ("/huckel", "/huckel/"):              # ouvert à tous, comme l'accueil
+            return self._send(200, HUCKEL.read_bytes(), "text/html; charset=utf-8")
+        if path in ("/walsh", "/walsh/"):                # diagramme de Walsh : calculs bind, donc réservé aux comptes
+            if not login:
+                return self._send(302, b"", headers=[("Location", "/?connexion")])
+            return self._send(200, WALSH.read_bytes(), "text/html; charset=utf-8")
+        if path in ("/editeur", "/editeur/"):
+            return self._send(200, EDITOR.read_bytes(), "text/html; charset=utf-8")
+        if path.startswith("/api/admin/"):
+            if not is_admin(login):
+                return self._send(403, err("réservé aux administrateurs", "administrators only"))
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                if path == "/api/admin/users":
+                    return self._send(200, admin_users(self.jobs))
+                if path == "/api/admin/user":
+                    return self._send(200, admin_detail(q.get("login", [""])[0], self.jobs))
+                if path == "/api/admin/file":
+                    u, n = q.get("login", [""])[0], Path(q.get("name", [""])[0]).name
+                    f = USERS / u / n
+                    if not (LOGIN_RE.match(u) and NAME_RE.match(n) and f.is_file() and file_kind(n)):
+                        raise BadInput("fichier introuvable", "file not found")
+                    return self._send(200, {"login": u, "name": n, "kind": file_kind(n),
+                                            "text": f.read_text(errors="replace")})
+            except BadInput as e:
+                return self._send(400, err(str(e), e.en))
+            return self._send(404, err("introuvable", "not found"))
+        if path == "/api/account":
+            if not login:
+                return self._send(200, {"login": None})
+            a = load_accounts().get(login)
+            return self._send(200, public_account(login, a) if a else {"login": None})
+        if path == "/api/userfiles":
+            return self._send(200, list_files(login))
+        if path == "/api/userfile":
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                src, fpath = q.get("src", [""])[0], q.get("path", [""])[0]
+                f = resolve_file(src, fpath, login)
+                if src == "standard" and q.get("elements", [""])[0].strip():
+                    text = std_parms_subset(q["elements"][0])
+                else:
+                    if f.stat().st_size > MAX_TEXT:
+                        raise BadInput("fichier trop gros", "file too large")
+                    text = f.read_text(errors="replace")
+                return self._send(200, {"src": src, "path": fpath, "name": f.name, "kind": file_kind(f.name),
+                                        "format": struct_format(f.name), "text": text})
+            except BadInput as e:
+                return self._send(400, err(str(e), e.en))
+        if path == "/api/examples":
+            out, hidden = [], hidden_examples_for(login)
+            for k, e in EXAMPLES.items():
+                if k in hidden:
+                    continue
+                d = {x: e[x] for x in ("title", "system", "learn", "time")}
+                d.update(key=k, form="file" in e, doc=k, dir=e["dir"], tp=e["tp"],
+                         page=f"/files/exemples/{e['dir']}/{e['page']}" if e.get("page") else None)
+                out.append(d)
+            return self._send(200, out)
+        m = re.match(r"^/api/doc/([a-z0-9-]+)$", path)
+        if m and m.group(1) in DOCS:
+            f, title = DOCS[m.group(1)]
+            text = f.read_text(encoding="utf-8")
+            if read_pedago()["hide_answers"] and not is_instructor(login):
+                text = strip_answers(text)
+            return self._send(200, {"title": title, "text": text})
         if path == "/api/runs":
-            return self._send(200, self.jobs.list_runs())
+            return self._send(200, self.jobs.list_runs(roots_for(login)))
         m = re.match(r"^/api/job/([0-9a-f]{12})$", path)
         if m:
             job = self.jobs.jobs.get(m.group(1))
-            return self._send(200, job) if job else self._send(404, err("calcul inconnu", "unknown run"))
-        m = re.match(r"^/api/example/([a-z]+)$", path)
-        if m and m.group(1) in EXAMPLES:
-            return self._send(200, {"content": EXAMPLES[m.group(1)].read_text(), "format": "vasp",
-                                    "name": m.group(1)})
+            if job and login and (job["login"] == login or is_admin(login)):
+                return self._send(200, job)
+            return self._send(404, err("calcul inconnu", "unknown run"))
+        m = re.match(r"^/api/example/([a-z0-9-]+)$", path)
+        if m and m.group(1) in hidden_examples_for(login):
+            return self._send(403, err("exemple désactivé par l'enseignant", "example disabled by the instructor"))
+        if m and m.group(1) in EXAMPLES and "file" in EXAMPLES[m.group(1)]:
+            e = EXAMPLES[m.group(1)]
+            d = EX / e["dir"]
+            r = {"content": (d / e["file"]).read_text(), "format": e.get("format", "vasp"),
+                 "name": e.get("name", Path(e["file"]).stem.replace(".", "_")), "options": e.get("options", {}),
+                 "title": e["title"]}
+            if e.get("params"):
+                r["params"] = {"name": e["params"], "text": (d / e["params"]).read_text()}
+            return self._send(200, r)
         m = re.match(r"^/files/([^/]+)/(.+)$", path)
         if m:
-            root = dict(SCAN_ROOTS).get(m.group(1))
+            root = root_dir(m.group(1), login)
             parts = m.group(2).split("/")
             if root and all(NAME_RE.match(x) and x not in (".", "..") for x in parts):
                 f = (root / Path(*parts)).resolve()
@@ -569,12 +1420,6 @@ class Handler(BaseHTTPRequestHandler):
                         and (f.suffix in TYPES or f.suffix in TEXT_FILES)):
                     return self._send(200, f.read_bytes(), TYPES.get(f.suffix, "text/plain; charset=utf-8"))
             return self._send(404, err("introuvable", "not found"))
-        m = re.match(r"^/runs/([^/]+)/([^/]+)$", path)
-        if m and NAME_RE.match(m.group(1)) and NAME_RE.match(m.group(2)):
-            f = (self.jobs.workdir / m.group(1) / m.group(2)).resolve()
-            if f.is_file() and self.jobs.workdir.resolve() in f.parents:
-                ctype = TYPES.get(f.suffix, "text/plain; charset=utf-8")
-                return self._send(200, f.read_bytes(), ctype)
         self._send(404, err("introuvable", "not found"))
 
     # ---- POST ----
@@ -584,6 +1429,39 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             body = self._json_body()
+            tok, login = self._session()
+            if path == "/api/account/create":
+                return self._start_session(*create_account(body))
+            if path == "/api/account/login":
+                return self._start_session(*check_login(body))
+            if path == "/api/account/logout":
+                SESSIONS.pop(tok, None)
+                return self._send(200, {"login": None},
+                                  headers=[("Set-Cookie", "eht_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")])
+            if path == "/api/userfile/save":
+                return self._send(200, save_user_file(body, login, self.env))
+            if path == "/api/pedagogie":
+                if not is_instructor(login):
+                    return self._send(403, err("réservé aux enseignants", "instructors only"))
+                return self._send(200, {**save_pedago(body, login), "can_edit": True})
+            if path == "/api/enseignant/demande":
+                if not login:
+                    return self._send(403, err("connectez-vous d'abord", "log in first"))
+                return self._send(200, instructor_request(body, login))
+            if path == "/api/remerciements":
+                if not (login and is_admin(login)):
+                    return self._send(403, err("réservé aux administrateurs", "administrators only"))
+                return self._send(200, {**save_thanks(body, login), "admin": True})
+            if path == "/api/admin/action":
+                if not is_admin(login):
+                    return self._send(403, err("réservé aux administrateurs", "administrators only"))
+                return self._send(200, admin_action(body, login))
+            if path == "/api/walsh":
+                if not login:
+                    raise BadInput("connectez-vous pour lancer un calcul", "log in to run a calculation")
+                return self._send(200, walsh_scan(body, self.env))
+            if path in ("/api/preview", "/api/run") and not login:
+                raise BadInput("connectez-vous pour préparer ou lancer un calcul", "log in to set up or run a calculation")
             structure = body.get("structure", "")
             if not structure.strip():
                 raise BadInput("aucune structure : choisissez un fichier POSCAR ou CIF",
@@ -602,11 +1480,38 @@ class Handler(BaseHTTPRequestHandler):
                 if not NAME_RE.match(name) or name in (".", ".."):
                     raise BadInput("nom du calcul : lettres, chiffres, _ . + - (64 caractères au plus)",
                                "run name: letters, digits, _ . + - (64 characters max)")
-                job = self.jobs.start(name, structure, fname, p2b, ehtview_opts(o), bool(o.get("csv")), params)
+                job = self.jobs.start(login, name, structure, fname, p2b, ehtview_opts(o), bool(o.get("csv")), params)
                 return self._send(200, job)
             self._send(404, err("introuvable", "not found"))
         except BadInput as e:
             self._send(400, err(str(e), e.en))
+
+
+def walsh_scan(body, env):
+    """Diagramme de Walsh : contrôle des géométries envoyées par la page, puis scripts/walsh_scan.py."""
+    geoms, charge = body.get("geoms"), body.get("charge", 0)
+    ok = (isinstance(geoms, list) and 2 <= len(geoms) <= 61 and isinstance(charge, (int, float)) and abs(charge) <= 10
+          and all(isinstance(g, list) and 1 <= len(g) <= 40 and len(g) == len(geoms[0]) for g in geoms)
+          and all(isinstance(a, list) and len(a) == 4 and isinstance(a[0], str) and re.match(r"^[A-Z][a-z]?$", a[0])
+                  and all(isinstance(x, (int, float)) and abs(x) < 1e3 for x in a[1:]) for g in geoms for a in g))
+    if not ok:
+        raise BadInput("balayage invalide : de 2 à 61 géométries de 40 atomes au plus",
+                       "invalid scan: 2 to 61 geometries of at most 40 atoms")
+    if not WALSH_SLOTS.acquire(timeout=60):
+        raise BadInput("serveur occupé, réessayez dans un instant", "server busy, try again in a moment")
+    try:
+        hij = "nonweighted" if body.get("hij") == "nonweighted" else "weighted"
+        r = subprocess.run([env["EHT_PYTHON"], str(WALSH_SCAN)], input=json.dumps({"geoms": geoms, "charge": charge, "hij": hij}),
+                           env=env, capture_output=True, text=True, timeout=300)
+    finally:
+        WALSH_SLOTS.release()
+    try:
+        out = json.loads(r.stdout)
+    except ValueError:
+        raise BadInput("calcul impossible : " + (r.stderr or r.stdout)[-300:], "calculation failed")
+    if "error" in out:
+        raise BadInput(out["error"], out.get("error_en", out["error"]))
+    return out
 
 
 def find_python():
@@ -624,6 +1529,7 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--workdir", default="eht_calculs", help="dossier des calculs [./eht_calculs]")
     p.add_argument("--no-browser", action="store_true", help="ne pas ouvrir le navigateur")
+    p.add_argument("--users", help="dossier des espaces des utilisateurs [à côté du dossier des calculs : eht_utilisateurs]")
     p.add_argument("--scan", action="append", default=[], metavar="DOSSIER",
                    help="autre dossier de calculs à lister (répétable) ; les exemples du dépôt sont toujours listés")
     a = p.parse_args()
@@ -632,6 +1538,10 @@ def main():
     workdir = Path(a.workdir).expanduser().resolve()
     workdir.mkdir(parents=True, exist_ok=True)
     SCAN_ROOTS.append(("calculs", workdir))
+    global USERS
+    USERS = Path(a.users).expanduser().resolve() if a.users else workdir.parent / "eht_utilisateurs"
+    USERS.mkdir(parents=True, exist_ok=True)
+    os.chmod(USERS, 0o700)
     SCAN_ROOTS.append(("exemples", ROOT / "examples"))
     for extra in a.scan:
         d = Path(extra).expanduser().resolve()
@@ -645,8 +1555,13 @@ def main():
         srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     except OSError as e:
         sys.exit(f"eht-gui : port {a.port} indisponible ({e}). Essayez --port {a.port + 1}")
+    if not HOME.exists():
+        sys.exit(f"eht-gui : page d'accueil absente ({HOME})")
     url = f"http://127.0.0.1:{a.port}/"
-    print(f"eht-gui : {url}   (calculs dans {workdir})", flush=True)
+    print(f"eht-gui : {url}", flush=True)
+    print(f"          espaces des utilisateurs (et leurs calculs) : {USERS}", flush=True)
+    print(f"          administrateurs : {USERS / 'admins.txt'} ({len(admins())} login(s))", flush=True)
+    print(f"          anciens calculs communs (visibles des administrateurs) : {workdir}", flush=True)
     for key, d in SCAN_ROOTS[1:]:
         print(f"          listés aussi : {d}  [{key}]", flush=True)
     print("Ctrl-C pour arrêter.", flush=True)

@@ -11,9 +11,9 @@ Distinguer gap direct et gap indirect ; voir que la qualité d'un calcul eHT dé
 
 ```bash
 # paramètres ajustés (article)
-../../scripts/eht-run -n Si -v "-sigma 0.3" Si.POSCAR --kmesh 20 20 20 --params Si_HSE06.parms --cohp
+../../scripts/eht-run -n Si -v "-smear gauss -sigma 0.3" Si.POSCAR --kmesh 20 20 20 --params Si_HSE06.parms --cohp
 # paramètres standard, pour comparer
-../../scripts/eht-run -n Si_std -v "-sigma 0.3" Si.POSCAR --kmesh 20 20 20 --cohp
+../../scripts/eht-run -n Si_std -v "-smear gauss -sigma 0.3" Si.POSCAR --kmesh 20 20 20 --cohp
 ```
 
 Dans l'interface `eht-gui` : charger `Si.POSCAR`, puis `Si_HSE06.parms` dans « Paramètres eHT ajustés » ;
@@ -45,4 +45,4 @@ grille 20 × 20 × 20 ; σ = 0,3 eV. Nommer le calcul `Si`, puis le relancer sou
   band gap ») ; le gap reste surestimé (1,84 eV contre 1,17 eV).
 - Les 3d ne sont presque pas occupées (0,02 électron) mais modifient fortement la bande de conduction.
 - PBE sous-estime les gaps ; HSE06 est plus proche de l'expérience pour les semi-conducteurs.
-- COOP Si–Si (2,352 Å) : +0,410 intégré.
+- COOP Si–Si (2,352 Å) : +0,818 intégré.

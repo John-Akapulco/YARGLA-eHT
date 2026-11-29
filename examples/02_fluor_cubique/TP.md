@@ -13,7 +13,7 @@ recouvrement **π**.
 ## Lancer
 
 ```bash
-../../scripts/eht-run -v "-sigma 0.3 -fatorb" F_cubique.POSCAR --kmesh 25 25 25 --pdos orbital --rcut 2.1 --cohp
+../../scripts/eht-run -v "-smear gauss -sigma 0.3 -fatorb" F_cubique.POSCAR --kmesh 25 25 25 --pdos orbital --rcut 2.1 --cohp
 ```
 
 - `--pdos orbital` : DOS projetées sur s, p_x, p_y et p_z séparément ;

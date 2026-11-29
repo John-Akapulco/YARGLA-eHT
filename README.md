@@ -3,6 +3,11 @@
 [![Licence : BSD-2-Clause](https://img.shields.io/badge/licence-BSD--2--Clause-blue.svg)](LICENSE)
 [![Fortran 2018](https://img.shields.io/badge/Fortran-2018-734f96.svg?logo=fortran&logoColor=white)](src/)
 
+> **YARGLA-eHT** : *Y'A des Réseaux, des Gaps, des Liaisons et des Atomes* (*Yet Another Resource for Grasping LCAO
+> Approaches*). Environnement d'enseignement des interactions orbitalaires par la méthode de Hückel étendue,
+> des molécules aux solides : `ehtview` (ci-dessous), l'interface web `eht-gui` et l'outil Hückel π (`/huckel`).
+> Concepteur : Gilles Frapper (IC2MP, UMR 7285 CNRS – Université de Poitiers).
+
 `ehtview` est un petit programme **Fortran 2018** qui lit les sorties du programme `bind` de
 [YAeHMOP](https://github.com/greglandrum/yaehmop) (Hückel étendu pour solides). Il produit **une page HTML
 autonome**, qui s'ouvre par double-clic, sans serveur, sans bibliothèque et sans connexion :
@@ -31,7 +36,7 @@ module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en Ja
 | `src/`, `share/`, `Makefile` | le programme `ehtview` (Fortran) et le modèle de page HTML |
 | `scripts/eht-run` | une commande : structure → entrée → bind → page HTML |
 | `scripts/eht-gui` | interface locale dans le navigateur : préparer, lancer et retrouver les calculs |
-| `scripts/poscar2bind.py` | POSCAR / CIF → entrée bind (k-points, chemin de bandes, PDOS, COOP/HP) |
+| `scripts/poscar2bind.py` | POSCAR / CIF / xyz → entrée bind 0D, 1D, 2D ou 3D (k-points, chemin de bandes, PDOS, COOP/HP, fragments) |
 | `scripts/bind2csv.py` | sorties bind → fichiers CSV et figure matplotlib (sans navigateur) |
 | `examples/` | six TP (chaîne H, fluor cubique, diamant, Na, Si, graphite) avec fiches et résultats attendus |
 
@@ -96,7 +101,49 @@ python3 scripts/eht-gui                # ouvre http://127.0.0.1:8765 ; Ctrl-C po
 python3 scripts/eht-gui --scan ~/mes_tests   # liste aussi les calculs de ce dossier
 ```
 
-On charge un POSCAR ou un CIF (ou l'exemple du diamant), éventuellement un fichier de paramètres eHT ajustés
+La **page d'accueil** (http://127.0.0.1:8765/) présente la méthode, le démarrage rapide, les sept exemples et TP
+(bouton « Fiche » : la fiche affichée dans la page) et la documentation. On s'y connecte **en haut à droite**, ou l'on
+crée son espace (« Créer mon espace » : nom, prénom, promotion L3, M1, M2 ou autre en texte libre, login, mot de passe
+de 8 caractères au moins). Une fois connecté, on arrive sur **sa page** (`/espace`) : « Nouveau calcul » (formulaire
+vide, ou parti d'un exemple ou d'un de ses fichiers), éditeur de fichiers, ses calculs et ses fichiers ; sur
+l'accueil, chaque exemple propose alors « Ouvrir dans le formulaire » (structure, paramètres ajustés et réglages de la
+fiche déjà en place). Le formulaire (`/calcul`, `/calcul?ex=graphite`) et la page de l'utilisateur demandent d'être
+connecté : sinon, retour à l'accueil.
+
+**Calculs et données par utilisateur.** Chaque calcul est rangé dans `eht_utilisateurs/<login>/calculs/<nom>/` ;
+un utilisateur ne voit et n'ouvre que ses calculs et ses fichiers (et les exemples). **Administrateurs** : les logins
+listés dans `eht_utilisateurs/admins.txt` (un par ligne, `#` pour un commentaire, relu à chaque requête ; on crée
+d'abord le compte sur l'accueil, puis on ajoute son login). La page `/admin` leur montre les comptes (promotion, nom,
+prénom, login, date de création, nombre de fichiers et de calculs, dernière activité) et, pour chacun, ses fichiers
+(lecture) et ses calculs (pages) ; ils peuvent changer un mot de passe (l'utilisateur est déconnecté) et supprimer un
+fichier, un calcul ou un compte (sauf le leur). Une suppression **déplace** dans `eht_utilisateurs/.corbeille/<login>/`
+(daté ; la fiche d'un compte supprimé part avec ses données dans `compte_supprime.json`) : rien n'est détruit. Les
+calculs du dossier commun (`--workdir`, d'avant les espaces) et des dossiers `--scan` ne sont visibles que des
+administrateurs.
+
+**Enseignants et administration pédagogique.** Un utilisateur demande le statut d'enseignant depuis « Mon espace »
+(adresse électronique, message) ; la demande apparaît en tête de `/admin`, où un administrateur la valide ou la refuse
+(un courriel rédigé s'ouvre alors dans sa messagerie : le serveur n'envoie pas de courriel) ; il peut aussi donner ou
+retirer le statut depuis la fiche d'un compte. Rôle « enseignant » dans `comptes.json` ; un administrateur est aussi
+enseignant. La page `/enseignant` règle ce que voient les étudiants (et les visiteurs) : exemples tout faits visibles
+(raccourci « un exemple type par module »), molécules du TP Hückel et modèles du constructeur, éléments de corrigé des
+fiches. Réglages dans `eht_utilisateurs/pedagogie.json` ; le serveur les applique (liste et ouverture des exemples,
+éditeur, fiches), la page `/huckel` filtre ses menus. Enseignants et administrateurs voient toujours tout.
+
+**Éditeur et espaces personnels** (http://127.0.0.1:8765/editeur). On ouvre un fichier de structure (POSCAR,
+CIF, xyz) ou de paramètres eHT : ceux des exemples, les paramètres standard d'`eht_parms.dat` (on n'en extrait que les
+éléments voulus, ce qui donne un `.parms` utilisable par `--params`) ou ceux de son espace. On le modifie dans
+l'éditeur de texte, puis on l'enregistre **obligatoirement sous un autre nom** dans son espace personnel :
+l'original n'est jamais modifié, un fichier existant n'est jamais écrasé, et le contenu doit être lisible (ASE pour
+une structure, lecteur de `--params` pour des paramètres). Pour enregistrer, il faut être connecté (voir plus haut).
+Les espaces sont dans
+`eht_utilisateurs/<login>/`, à côté du dossier des calculs (option `--users`). Les comptes sont dans
+`eht_utilisateurs/comptes.json` (droits 600), avec les mots de passe hachés (PBKDF2-SHA256, sel aléatoire, jamais
+en clair). La session tient dans un cookie `HttpOnly` et se perd quand le serveur redémarre. Un fichier de l'espace
+s'utilise dans un calcul par le lien « calculer » (`/calcul?mine=<fichier>`) : une structure va dans la carte 1,
+des paramètres dans « Paramètres eHT ajustés ».
+
+On charge un POSCAR, un CIF ou un xyz (ou un exemple du menu « Exemples (TP)… »), éventuellement un fichier de paramètres eHT ajustés
 (`--params`), on règle les points k, le chemin de bandes, les DOS
 projetées (par élément, par couche s/p/d ou par orbitale p_x, p_y, p_z…), les fat bands par orbitale et les liaisons. L'**aperçu** se met à jour à chaque changement, sans lancer bind : formule, nombre
 d'électrons et d'orbitales, grille de k et nombre de points obtenus, chemin de bandes, liaisons retenues pour le
@@ -153,26 +200,38 @@ Options principales de `poscar2bind.py` (`--help` pour la liste complète) :
 
 | Option | Rôle (défaut) |
 |---|---|
-| `--kspacing 0.30` / `--kmesh N1 N2 N3` | grille de k (KSPACING façon VASP, 2π inclus), réduite par renversement du temps seulement |
+| `--dim auto\|0\|1\|2\|3` | périodicité : cristal 3D, couche 2D, chaîne 1D, molécule 0D. `auto` : une direction de la maille est non périodique si la structure y laisse un vide ≥ `--vacuum` (6 Å) ; un fichier sans maille (xyz…) est une molécule |
+| `--periodic ab` | directions périodiques imposées (`ab`, `c`, `abc`, `none`…), prioritaire sur `--dim` |
+| `--kspacing 0.30` / `--kmesh N1 N2 N3` | grille de k (KSPACING façon VASP, 2π inclus), réduite par renversement du temps seulement. En 1D/2D, `--kmesh` accepte aussi un nombre par direction périodique |
 | `--primitive` | maille primitive standard (spglib ; la version 2.7 est refusée) |
 | `--charge Q` | charge de la maille |
 | `--path 'GXMG,RX'` / `--no-band` / `--band-npts 30` | chemin de bandes (défaut : chemin automatique d'ASE) |
 | `--pdos element-l\|orbital\|element\|atom\|none` | projections de DOS (`orbital` : s, p_x, p_y, p_z… séparés) |
+| `--fragments auto\|7-8\|C,O;Ni`, `--fragment-charges 0,0` | analyse par fragments (section `FMO` de bind), voir plus bas |
 | `--params FICHIER` | paramètres eHT propres à certains éléments, au format `eht_parms.dat` (écrits dans l'entrée bind, section `Parameters`) |
 | `--bond-scale 1.20` / `--rcut R` | liaisons retenues pour le COOP : d < 1,2 × (r_cov A + r_cov B), ou d < R |
 | `--cohp` | ajoute les populations de Hamilton (−HP ≈ −COHP) |
 | `--rcut-overlap 12` | portée (Å) des recouvrements ; garder ≥ 12 Å pour K, Cs… |
 
+**Systèmes 0D, 1D et 2D.** Les vecteurs de réseau de bind sont les directions périodiques, dans l'ordre a, b, c
+(`--periodic bc` : vecteurs 1 = b, 2 = c). Les coordonnées restent celles du fichier, mais la couche, la chaîne ou
+la molécule est « déroulée » le long des directions non périodiques pour ne pas être coupée par le bord de la
+maille. En 0D, l'entrée porte le mot-clé `Molecular`, sans `Lattice`, points k ni bandes ; la page montre alors les
+orbitales moléculaires, la DOS (niveaux élargis) et le COOP. Une couche calculée en 3D avec beaucoup de vide donne
+le même résultat qu'en 2D (vérifié, voir `tests/check_dim.py`) : le 2D évite seulement les points k inutiles selon c.
+
 Pièges de l'entrée bind à connaître si on l'écrit à la main : les extrémités des vecteurs de réseau (`&`) doivent
 être les atomes de plus grand numéro ; dans les PDOS, la continuation `\` doit finir la ligne sans virgule avant ;
 les lignes sont limitées à 2048 caractères.
 
-`ehtview` lance lui-même deux petits calculs bind supplémentaires et les garde pour les fois suivantes :
+`ehtview` lance lui-même deux à quatre petits calculs bind supplémentaires et les garde pour les fois suivantes :
 
 | Fichier créé | Contenu | Relancé si… |
 |---|---|---|
 | `phase.korb.bind(.out)` | coefficients et matrice de charge aux points k de la galerie | l'entrée a changé |
 | `phase.fat.bind(.out)` | matrice de charge le long du chemin de bandes (fat bands) | l'entrée a changé |
+| `phase.frag.bind(.out, .FMO)` | orbitales des fragments isolés (si l'entrée a une section FMO) | l'entrée a changé |
+| `phase.fco.bind(.out)` | orbitales cristallines de fragments aux points k de la galerie (solide) | l'entrée a changé |
 
 Options :
 
@@ -185,11 +244,44 @@ Options :
 -noorb, -nofat    pas d'orbitales / pas de fat bands
 -fatorb           fat bands par orbitale (C-px, C-py, C-pz…) au lieu de par couche (C-s, C-p)
 -lobster F        ajoute COHPCAR.lobster ;  -lobcoop F : COOPCAR.lobster ;  -lobcobi F : COBICAR.lobster
+-nofrag           pas d'analyse par fragments, même si l'entrée a une section FMO/FCO
 -bind EXE  -template F  -o page.html
 ```
 
 L'entrée bind doit contenir `orbital mapping` dans le bloc `Print` et la section `Average Properties` avec des
 `K Points` explicites. Les fichiers écrits par `scripts/poscar2bind.py` respectent déjà ces conditions.
+
+### Analyse par fragments (méthode des orbitales de fragments)
+
+```bash
+eht-run ethylene.xyz --fragments "1,3,4;2,5,6"          # molécule : CH2 + CH2
+eht-run CO_Ni100.POSCAR --fragments auto --kmesh 10 10   # solide : Ni(100) | CO
+```
+
+`--fragments` découpe la structure en fragments. Avec `auto`, ce sont des groupes d'atomes liés, les liaisons
+métal–non-métal étant coupées (molécule | surface, ligands | métal), et les atomes isolés d'un même élément forment un
+seul fragment. Sinon, on donne des numéros d'atomes (`7-8`) ou des éléments (`C,O`), avec les fragments séparés par
+`;` ; les atomes restants forment le dernier fragment. `--fragment-charges` fixe la charge de chaque fragment (0 par
+défaut), d'où le nombre d'électrons qu'on lui attribue. `poscar2bind.py` écrit alors la section `FMO` de bind et une
+DOS projetée sur chaque orbitale des fragments finis (`--fmo-pdos-max`, 40 orbitales au plus par fragment). Un
+fragment fini coupé par le bord de la maille est d'abord recollé (translation de ses atomes par des vecteurs de
+réseau, le cristal ne change pas).
+
+`ehtview` lance deux petits calculs bind de plus (`.frag.bind` : orbitales des fragments isolés et leurs
+coefficients ; pour un solide, `.fco.bind` : orbitales cristallines de fragments aux points k de la galerie). La
+page ajoute un panneau selon le cas :
+
+- **molécule** : diagramme d'interaction à la CACAO. Les orbitales des fragments isolés sont à gauche et à droite,
+  celles de la molécule au centre, et un trait relie une OM à chaque orbitale de fragment qui y contribue au-delà
+  d'un seuil réglable (part de Mulliken). Un tableau compare l'occupation de chaque orbitale de fragment, isolé et
+  dans la molécule (donation, rétrodonation), et un clic sur une OM la dessine dans la galerie ;
+- **solide** : DOS projetée sur les orbitales des fragments finis isolés (méthode de Hoffmann, *Solids and
+  Surfaces*), avec occupations isolé → solide moyennées sur la zone de Brillouin, et diagramme d'interaction des
+  orbitales cristallines de fragments (FCO) au point k choisi. Ce diagramme vaut aussi pour les fragments étendus.
+
+Vérifié (`tests/check_frag.py`) : sommes des DOS projetées et des occupations, lignes des matrices de charge,
+recollage d'une molécule coupée par le bord, et calcul inchangé par l'ajout des fragments. Exemple commenté :
+[`examples/07_fragments`](examples/07_fragments/README.md).
 
 ## Exemples pédagogiques
 
@@ -215,7 +307,13 @@ cas d'écart. À lancer après toute modification du code ou des paramètres :
 
 ```bash
 EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
+python tests/check_dim.py                        # 0D, 1D, 2D et orientation des liaisons du COOP (~10 s)
+python tests/check_frag.py                       # analyse par fragments : molécule, surface, cristal moléculaire
 ```
+
+`tests/check_dim.py` compare des calculs qui doivent coïncider : graphène 2D dans le plan (a, b) et dans le plan
+(b, c), et en 3D avec du vide ; chaîne H 1D écrite par `poscar2bind.py` et chaîne écrite à la main ; benzène 0D
+(`Molecular`) et benzène dans une boîte 3D au point Γ ; COOP moyen du diamant et COOP de chaque liaison seule.
 
 ## Lire la page
 
@@ -227,7 +325,121 @@ EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
   sur une vignette affiche ses coefficients dans le tableau.
 - **Zone de Brillouin** : première zone (cellule de Wigner-Seitz du réseau réciproque, calculée dans la page),
   points spéciaux, chemin des bandes en orange et tableau des coordonnées réduites. Le survol de la structure
-  de bandes place un cercle bleu sur le point k correspondant. Absente pour les systèmes 1D et 2D.
+  de bandes place un cercle bleu sur le point k correspondant. Chaîne : segment [−π/a, π/a] ; couche : polygone
+  plan (cellule de Wigner-Seitz du réseau réciproque b₁, b₂).
+- **Bande interdite et masses effectives** (solides) : VBM et CBM le long du chemin (▲ ▼ sur les bandes), gap
+  direct ou indirect, masse effective m* = ħ²/(2a) par ajustement E − E₀ = aΔk² + bΔk³ dans chaque direction du
+  chemin qui part de l'extremum (comme VASPKIT, tâches 912-913). Un extremum hors du chemin peut échapper.
+- **Molécule** : page propre (pas de bandes ni de zone de Brillouin). Diagramme d'OM (un trait par niveau,
+  électrons ↑↓, HO, BV, écart), OM dessinées, étiquettes de symétrie numérotées (1a_g, 1b_3u…) dans le plus grand
+  sous-groupe de D2h compatible avec les axes du fichier (conventions de Mulliken : z = axe C2 unique ; molécule
+  plane : x perpendiculaire au plan). Avec des fragments : diagramme d'interaction en tête (trait plein :
+  contribution majoritaire ; pointillés : minoritaire), dessins des fragments et de la molécule sous les colonnes ;
+  glisser sur un dessin fait tourner tous les dessins, double-clic : vue initiale.
+
+## Chaînes et couches sans vide
+
+Une chaîne (1D) ou une couche (2D) se décrit par les atomes du motif et ses vecteurs de répétition, sans maille 3D ni
+vide : fichier XYZ avec `vectors="ax ay az"` (1D) ou `vectors="ax ay az; bx by bz"` (2D) sur la ligne de
+commentaire, ou option `--vectors` de `poscar2bind.py` (champs « vecteurs de répétition » du formulaire). bind
+reçoit `Lattice 1` ou `2` et ces seuls vecteurs ; les points k ont 1 ou 2 composantes. Exemples :
+`examples/01_chaine_H/H_chaine_2A.xyz`, `examples/08_graphene/graphene.xyz`. Un POSCAR avec du vide reste accepté
+(détection automatique, `--dim`, `--periodic`).
+
+## DOS et COOP : tétraèdres ou gaussiennes
+
+- `-smear tetra` (défaut pour une chaîne, une couche ou un cristal) : méthode des tétraèdres (`src/m_tetra.f90`).
+  Bandes et poids de chaque état (orbitale, liaison) interpolés linéairement entre les points k (segments en 1D,
+  triangles en 2D, 6 tétraèdres par maille en 3D), puis intégrés exactement sur chaque intervalle d'énergie
+  (Lehmann et Taut 1972, Blöchl 1994, sans correction). Les courbes sont nulles hors des bandes et les pics de van
+  Hove restent aux bords. bind imprime les niveaux à chaque point k (`Print levels`, ajouté par `poscar2bind.py` ;
+  sinon ehtview lance un calcul `.lev.bind`). Les bâtons de bind fusionnent les états de même énergie : chaque état
+  reçoit la part de son bâton au prorata de son poids k. Un léger lissage gaussien (`-sigma`, 0,02 eV pour une
+  chaîne, 0,1 eV sinon ; 0 = courbe brute) efface le hachage de l'interpolation, à aire constante.
+- `-smear gauss` : DOS et COOP d'origine de YAeHMOP, bâtons de bind élargis par des gaussiennes (σ = 0,15 eV par
+  défaut). Les pics de bord de bande sont tirés vers l'intérieur des bandes et les courbes débordent. Les fiches de
+  TP l'utilisent (σ = 0,3 eV).
+- Vérifié : ∫ DOS jusqu'à E_F = nombre d'électrons (chaîne H : 1,0001 ; graphène, diamant : 8,0000) et COOP
+  intégrées identiques à celles de bind (diamant : 0,7846).
+- Grilles de k minimales en mode KSPACING : 400 points pour une chaîne, 48 × 48 pour une couche.
+
+## Hückel π (`/huckel`)
+
+Page autonome (tout le calcul dans le navigateur, sans connexion) pour les systèmes π plans : constructeur au clic
+(atomes à 120°, cycles à 5 et 6 accolés, fusion de deux molécules dessinées séparément par une liaison commune,
+hétéroatomes N, N:, O, O:, O⁻, S, S:, F, Cl, B, 29 modèles), deux méthodes :
+
+- **eHT π** : Hückel étendu restreint aux orbitales p_π (paramètres de `eht_parms.dat`), recouvrements de Slater
+  calculés à la géométrie dessinée (intégration en coordonnées sphéroïdales ; C–C à 1,40 Å : S = 0,24430, formule
+  analytique 0,24430), H_ij = 1,75 S_ij (H_ii + H_jj)/2, HC = SCE ;
+- **Hückel simple** : α, β, hétéroatomes α_X = α + h_X β, β_CX = k_CX β (Streitwieser 1961, tableau modifiable).
+
+Résultats : niveaux et électrons, OM dessinées, charges π, indices de liaison de Coulson, énergie π et énergie de
+délocalisation (référence : n/2 éthylènes), écart HO–BV, densités des orbitales frontières, valence libre.
+Vérifié sur les valeurs de manuel (benzène 2β, butadiène 0,472β, naphtalène 3,683β, azulène 3,364β ; valence
+libre du butadiène 0,838).
+
+Aussi : énergie de résonance de Hückel d'un monocycle (comparé à la chaîne ouverte), moment dipolaire π, indices de
+superdélocalisabilité de Fukui S<sup>élec</sup> et S<sup>nuc</sup>, onglet Woodward–Hoffmann (électrocyclisation d'une
+chaîne ouverte ; orbitales frontières, règles de sélection et régiosélectivité de deux molécules séparées), OM en 3D
+que l'on fait tourner. Le menu « TP Hückel » contient les 51 molécules du TP (`examples/09_huckel/TP_Huckel.md` :
+séquences pédagogiques des quatre sujets du polycopié de L3 PC et exercices complémentaires, avec corrigé) ; une
+adresse `/huckel?tp=fulvene&tab=fukui` ouvre une molécule et un onglet. `tests/check_huckel.js` (Node et jsdom)
+recalcule le corrigé et écrit `examples/09_huckel/resultats.json`.
+
+## Diagrammes de Walsh (`/walsh`)
+
+Module « Diagrammes de Walsh : OM et géométrie moléculaire » (compte requis : chaque géométrie est un calcul bind).
+On choisit une molécule (exemples : H₂O, AH₂, H₃⁺ (pliage 180° → 40°), CO₂, éthylène, H₂O₂, H₂, N₂, ou un fichier XYZ), on clique 2, 3 ou 4
+atomes (distance, angle de valence, angle dièdre), puis on donne la valeur de départ, la valeur d'arrivée et le nombre
+de points (61 au plus).
+
+- **Géométries.** Les deux parties de la molécule bougent chacune de la moitié : écartement le long de la liaison,
+  rotation des deux bras autour du sommet, ou rotation des deux moitiés autour de la liaison centrale. Ce déplacement
+  symétrique garde les éléments de symétrie qui échangent les deux parties. Un atome d'un cycle bouge seul ; une
+  torsion autour d'une liaison de cycle est refusée.
+- **Repère.** Toutes les géométries sont tournées dans un repère commun : les axes C₂ et les plans miroirs d'une
+  géométrie quelconque du chemin tombent sur x, y et z.
+- **Calcul.** `scripts/walsh_scan.py` enchaîne poscar2bind, bind et ehtview pour chaque géométrie, avec un gabarit
+  réduit aux données. Il ajoute le groupe ponctuel complet (pymatgen `PointGroupAnalyzer`, sans spglib). Pour H₂O
+  sur 19 points, le calcul prend environ 1 s.
+- **Courbes.** Les OM sont classées dans le groupe du chemin, c'est-à-dire le plus grand sous-groupe de D2h de la
+  géométrie quelconque. Un niveau dégénéré est projeté sur chaque représentation. Dans chaque représentation, la
+  n-ième OM d'un point est reliée à la n-ième du point suivant (règle de non-croisement).
+- **Étiquettes.** Aux extrémités, et pour l'OM choisie à chaque point, les étiquettes sont données dans le groupe
+  propre de la géométrie. Les molécules linéaires reçoivent les noms D∞h ou C∞v (σg⁺, πu…). Pour un groupe non
+  abélien (D3h, D2d…), les étiquettes sont dans son plus grand sous-groupe de D2h.
+- **Énergie totale.** La courbe du bas trace, pour le nombre d'électrons choisi, la somme des énergies des OM
+  occupées. Elle peut aussi tracer l'énergie de la HO (règle de Walsh).
+- **Pyramidalisation.** On clique l'atome central puis les trois atomes liés. Les trois liaisons s'inclinent ensemble
+  hors du plan des trois atomes, d'un angle compté depuis ce plan (0° : plan), en gardant leurs longueurs et leurs
+  azimuts. Exemples : NH₃ et BH₃, de 0° à 40°.
+- **Groupe complet.** Quand le chemin entier a un groupe non abélien reconnu (C3v, D3h, D3, D3d, D2d, Td), les courbes
+  sont classées dans ce groupe, et un niveau e ou t compte pour 4 ou 6 électrons. Aux extrémités et aux points
+  particuliers (triangle équilatéral de H₃⁺ à 60°), les étiquettes de ce groupe s'affichent entre parenthèses.
+- **Limites de l'eHT.** La méthode n'a ni répulsion entre noyaux ni répulsion électronique explicite. Elle ne donne
+  donc pas de longueurs de liaison (la somme des énergies de H₂ diminue jusqu'aux courtes distances). Avec les
+  paramètres de bind (Hij pondérés), la somme des énergies de H₂O (8 électrons) est minimale à 180° et presque plate
+  entre 140° et 180°. Avec les Hij non pondérés de Hoffmann (1963), le minimum est vers 150°. NH₃ reste plan avec les
+  deux formules : la stabilisation de la HO 2a₁ (−0,37 eV à 20°) ne compense pas la montée du niveau 1e. L'argument
+  de Walsh se lit donc sur la HO (choix « énergie de la HO »). Les tendances des OM
+  restent la matière de l'analyse.
+
+## Langues de l'interface
+
+Les pages du serveur (`eht-gui`) existent en français, anglais, espagnol, arabe (de droite à gauche) et chinois
+simplifié ; le choix (boutons FR · EN · ES · AR · 中文) est gardé dans le navigateur. Le français et l'anglais sont
+écrits dans les pages ; les trois autres langues viennent de `share/i18n/{es,ar,zh}.json`, dont la clé est le texte
+anglais. `share/i18n.js` applique la langue (blocs `data-l="en"`, fonction `tr()`, titre d'onglet). Un texte absent
+d'un dictionnaire s'affiche en anglais. Les fiches de cours (markdown) restent en français.
+
+Après une modification des textes anglais d'une page :
+
+```sh
+python3 scripts/i18n_extract.py --check es    # réécrit share/i18n/source.json et liste les clés à traduire
+```
+
+Une page de résultats ouverte comme fichier, hors du serveur, ne propose que le français et l'anglais.
 
 ## Conventions
 
@@ -236,9 +448,12 @@ EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
 - Sur chaque atome de la maille n, on dessine Re[c_μ e^{2iπ k·n}], après avoir fixé la phase globale pour que le
   plus grand coefficient soit réel et positif. Pour les niveaux dégénérés, le mélange entre partenaires est
   arbitraire.
-- DOS : bâtons de bind ×2 (spin), élargis par des gaussiennes normalisées. ∫ jusqu'à E_F = nombre d'électrons
-  (contrôle affiché dans « Données et conventions »).
-- COOP : convention de bind, par liaison, égale à la **moitié** de la population de recouvrement de Mulliken.
+- DOS : bâtons de bind ×2 (spin), intégrés par tétraèdres ou élargis par des gaussiennes normalisées (voir plus
+  haut). ∫ jusqu'à E_F = nombre d'électrons (contrôle affiché dans « Données et conventions »).
+- COOP : valeur moyenne par liaison, égale à la population de recouvrement de Mulliken de la liaison (diamant :
+  0,7846). `poscar2bind.py` écrit chaque liaison avec le vecteur de maille orienté comme bind l'attend : sinon bind
+  compte pour zéro les liaisons d'un même groupe (`which`) dont le vecteur est « négatif », à part la première
+  (défaut de `gen_avg_COOPs` dans `COOP_stuff.c`). Les entrées écrites avant le 29/11/2026 sont concernées.
   HP < 0 pour une interaction liante : on trace −HP.
 - LOBSTER : E_F de LOBSTER aligné sur E_F de l'eHT. Les échelles d'énergie diffèrent, donc on ne compare que
   les tendances. Par fichier, la page garde la courbe « Average » et les 7 liaisons de plus grande |intégrale à
@@ -257,13 +472,18 @@ EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
 | `src/m_util.f90` | précision, chaînes, lecture de fichiers, inverse 3×3 |
 | `src/m_bindout.f90` | lecture de `.out` (structure, orbitales, DOS, COOP, E_F) et de `.band` |
 | `src/m_kruns.f90` | entrée bind « points k choisis », lancement de bind, lecture des coefficients |
+| `src/m_frag.f90` | analyse par fragments : section FMO/FCO de l'entrée, orbitales de fragments (énergies, coefficients), occupations, fichier `.FMO`, matrices FCO |
+| `src/m_tetra.f90` | méthode des tétraèdres : niveaux par point k, grille complète, simplexes, poids d'intégration exacts |
+| `share/eht_huckel.html` | page `/huckel` : constructeur de systèmes π, eHT π et Hückel simple (calcul dans la page) |
 | `src/m_lobster.f90` | lecture de `COHPCAR.lobster` / `COOPCAR.lobster` / `COBICAR.lobster` |
 | `src/m_json.f90` | écriture JSON minimale |
 | `src/ehtview.F90` | programme principal : options, axe des k, élargissement, écriture de la page |
 | `share/ehtview_template.html` | page (HTML + CSS + JS), les données sont insérées à la place de `/*__EHTVIEW_DATA__*/` |
 | `scripts/eht-run` | enchaînement poscar2bind.py → bind → ehtview (bash) |
-| `scripts/eht-gui`, `share/eht_gui.html` | serveur local (Python, bibliothèque standard) et sa page |
+| `scripts/eht-gui`, `share/eht_home.html`, `share/eht_gui.html`, `share/eht_editor.html` | serveur local (Python, bibliothèque standard), page d'accueil, formulaire, éditeur et espaces personnels |
 | `tests/run_tp.sh`, `tests/check_tp.py` | test de non-régression : calculs des fiches TP comparés aux corrigés |
+| `tests/check_dim.py` | test 0D / 1D / 2D de `poscar2bind.py` et de l'orientation des liaisons du COOP |
+| `tests/check_frag.py` | test de l'analyse par fragments (éthylène, CO/Ni(100), cristal de N₂) |
 
 ## Limites connues
 
@@ -274,10 +494,20 @@ EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
 - COBI à plusieurs centres (`cobiBetween` avec 3 atomes ou plus) : étiquettes lues d'après le lecteur de pymatgen,
   **non vérifié** sur un vrai fichier ; COBI des orbitales de fragments (LCFO) : non pris en charge.
 - `K points auto` et calculs de Walsh de bind : non pris en charge.
-- Calculs moléculaires (`Molecular`) : non testés.
+- Fragments : le diagramme d'interaction place le premier fragment à gauche et tous les autres à droite. La
+  composition des orbitales de fragments affichée est approchée (c² normés, sans recouvrement). En mode `FMO`, les
+  orbitales d'un fragment **étendu** sont celles des seuls atomes de la maille : la DOS n'est pas projetée dessus, et
+  seul le diagramme FCO a un sens pour lui. Les COOP entre orbitales de fragments (`FMO` dans la section `COOP` de
+  bind) ne sont pas encore écrits par `poscar2bind.py`.
+- 0D (`Molecular`) : testé sur H₂O et le benzène. La zone de Brillouin n'est dessinée qu'en 3D.
 - `eht-run` est un script bash : macOS et Linux (sous Windows, passer par WSL).
 - `eht-gui` : testé par ses requêtes et sous jsdom, **pas encore dans un vrai navigateur**. Un seul utilisateur à
   la fois est prévu (un poste par étudiant) ; deux calculs du même nom ne peuvent pas tourner ensemble.
+- Espaces personnels : le serveur n'écoute que sur 127.0.0.1 (la machine elle-même). Les comptes protègent
+  l'organisation des fichiers entre étudiants d'un même poste ; ils ne remplacent pas les comptes du système. Un
+  étudiant ne peut ni supprimer ni renommer ses fichiers, ni changer lui-même son mot de passe : c'est un
+  administrateur qui le fait (page `/admin`). Les sessions sont en mémoire : un redémarrage du serveur déconnecte
+  tout le monde.
 
 ## Licence
 

@@ -10,7 +10,7 @@ d'électrons ; relier la PDOS à l'hybridation sp³ ; lire un COOP de liaison co
 ## Lancer
 
 ```bash
-../../scripts/eht-run -v "-sigma 0.3" diamant.POSCAR --kmesh 20 20 20 --cohp
+../../scripts/eht-run -v "-smear gauss -sigma 0.3" diamant.POSCAR --kmesh 20 20 20 --cohp
 ```
 
 Le POSCAR est déjà la **maille primitive** (2 atomes). Avec la maille conventionnelle cubique (8 atomes), les
@@ -37,5 +37,5 @@ bandes seraient « repliées » : essayez avec `--primitive` sur un CIF conventi
 - DOS intégrée : 8,00 électrons à E_F (2 × 4), 16 en haut des bandes (2 × 8 orbitales).
 - PDOS à E_F : s 2,29, p 5,71, soit s^1,14 p^2,86 par C : la promotion s → p traduit l'hybridation sp³.
 - COOP C–C (1,545 Å, 4 liaisons par C) : positif dans toute la valence, négatif dans la conduction. Valeur
-  intégrée jusqu'à E_F : 0,393 (moitié de la population de recouvrement de Mulliken). −HP intégré :
-  +10,2 eV (liant).
+  intégrée jusqu'à E_F : 0,785 par liaison (égale à la population de recouvrement de Mulliken). −HP intégré :
+  +20,4 eV (liant).

@@ -14,6 +14,10 @@ publient servent donc de **référence** : chaque fiche les compare à ce que do
 | [`04_sodium`](04_sodium/TP.md) | Na cubique centré | métal : bande à moitié remplie, DOS finie à E_F | 30 min |
 | [`05_silicium`](05_silicium/TP.md) | Si | semi-conducteur à gap indirect ; poids des paramètres eHT | 45 min |
 | [`06_graphite`](06_graphite/TP.md) | graphite AB | semi-métal ; bandes σ (sp²) et π (p_z) ; PDOS par orbitale | 1 h |
+| [`07_fragments`](07_fragments/README.md) | H₂, HCl, H₃⁻, NH₃ = N + H₃, BH₃ = B + H₃, Ni₈C₆ octaédrique, benzène, [PtH₄]²⁻, [FeH₆]⁴⁻, [NiH₄]⁴⁻, CO₃²⁻, [CoH₅]⁴⁻, éthylène = 2 CH₂ | méthode des orbitales de fragments (molécules) : diagramme d'interaction, diagramme d'OM | 1 h |
+| [`07_fragments` (surface)](07_fragments/README_surface.md) | CO sur Ni(100) | molécules en surface : donation / rétrodonation, DOS projetée sur les orbitales de CO, FCO | 45 min |
+| [`08_graphene`](08_graphene/README.md) | graphène décrit par ses deux vecteurs de répétition (sans vide) | calcul 2D : k à deux composantes, zone de Brillouin hexagonale ; bandes σ et π, cône de Dirac | 45 min |
+| [`09_huckel`](09_huckel/TP_Huckel.md) | systèmes π (polyènes, annulènes, hétérocycles, imidazoles, aromatiques) | Hückel simple et eHT π dans la page `/huckel` : délocalisation, aromaticité, charges, indices de Fukui, Woodward–Hoffmann, cycloadditions | 3 h (2 sujets sur 4) |
 
 ## Lancer un exemple
 

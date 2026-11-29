@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : éditer un fichier</title>
+<meta name="title-en" content="YARGLA-eHT: edit a file">
+<!--
+  Éditeur de fichiers servi par scripts/eht-gui : ouvrir un fichier de structure (POSCAR, CIF, xyz) ou de
+  paramètres eHT (eht_parms.dat, *.parms), le modifier, l'enregistrer SOUS UN AUTRE NOM dans l'espace de
+  l'utilisateur (compte : nom, prénom, promotion, login, mot de passe). L'original n'est jamais modifié.
+  Aucune bibliothèque. Licence BSD 2-clauses.
+-->
+<style>
+  :root {
+    --surface: #ffffff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f;
+    --grid: #e3e3e0; --accent: #257de0; --accent-d: #1a5fae; --err: #c62f30; --ok: #0f7a2a;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 12px 22px;
+           position: relative; padding-right: 90px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--text2); font-size: 13px; }
+  header a.home { font-size: 12.5px; color: var(--accent); text-decoration: none; margin-right: 12px; }
+  main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 18px; padding: 18px 22px;
+         align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px;
+          margin-bottom: 14px; }
+  h2 { font-size: 14px; font-weight: 600; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+  h2 .hint { font-weight: 400; color: var(--text2); font-size: 12px; margin-left: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 7px 0; }
+  .help { color: var(--text2); font-size: 12px; margin: 4px 0; }
+  input, select, button, textarea { font: inherit; color: inherit; }
+  input[type=text], input[type=password], select { border: 1px solid #c9c9c5; border-radius: 4px; padding: 3px 6px; }
+  label.f { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--text2); flex: 1; min-width: 130px; }
+  label.f input, label.f select { color: var(--text); font-size: 14px; }
+  button { border: 1px solid #c9c9c5; background: #fff; border-radius: 5px; padding: 4px 11px; cursor: pointer; }
+  button:hover { background: #f1f1ee; }
+  button.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.main:hover { background: var(--accent-d); }
+  button:disabled { opacity: .5; cursor: default; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+  .tabs button.on { background: #eef5fd; border-color: var(--accent); color: var(--accent-d); }
+  .msg { font-size: 12.5px; padding: 5px 8px; border-radius: 4px; margin: 6px 0 0; }
+  .msg.err { background: #fdecec; color: var(--err); }
+  .msg.ok { background: #e9f6ec; color: var(--ok); }
+  .muted { color: var(--text2); }
+  a { color: var(--accent); }
+  #editor { width: 100%; height: 520px; font: 12.5px/1.45 var(--mono); border: 1px solid #c9c9c5; border-radius: 6px;
+            padding: 8px 10px; white-space: pre; overflow: auto; tab-size: 8; resize: vertical; }
+  #editor:disabled { background: #fafaf8; }
+  .filehead { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-bottom: 6px; }
+  .filehead b { font-family: var(--mono); font-weight: 600; }
+  .badge { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 6px; background: #eef5fd; color: var(--accent-d); }
+  .badge.mod { background: #fff4e0; color: #9a5b00; }
+  ul.files { list-style: none; margin: 4px 0 0; padding: 0; max-height: 220px; overflow: auto; font-size: 13px; }
+  ul.files li { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; }
+  ul.files li .n { font-family: var(--mono); font-size: 12.5px; }
+  /* langue */
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  #lang { position: absolute; top: 10px; right: 16px; display: flex; gap: 4px; }
+  #lang button { border: 1px solid transparent; background: none; padding: 3px; border-radius: 4px; line-height: 0;
+                 opacity: .45; cursor: pointer; }
+  #lang button:hover { opacity: .8; background: none; }
+  #lang button.on { opacity: 1; border-color: #b5b5b5; }
+  #lang svg { display: block; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
+</style>
+</head>
+<body>
+<header>
+  <div id="lang"></div>
+  <a href="/" class="home"><span data-l="fr">← Accueil</span><span data-l="en">← Home</span></a>
+  <a href="/espace" class="home"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
+  <a href="/calcul" class="home"><span data-l="fr">Nouveau calcul</span><span data-l="en">New calculation</span></a>
+  <h1><span data-l="fr">Éditer un fichier de structure ou de paramètres eHT</span><span data-l="en">Edit a structure or eHT parameter file</span></h1>
+  <p><span data-l="fr">On ouvre un fichier, on le modifie, on l'enregistre <b>sous un autre nom</b> dans son espace personnel :
+    l'original n'est jamais modifié.</span><span data-l="en">Open a file, edit it, save it <b>under another name</b> in your personal space:
+    the original is never modified.</span></p>
+</header>
+
+<main>
+<div>
+  <!-- ======================= espace personnel ======================= -->
+  <div class="card" id="acct">
+    <h2><span data-l="fr">Mon espace</span><span data-l="en">My space</span></h2>
+    <div id="acct-in" hidden>
+      <div id="acct-who"></div>
+      <div class="row"><button type="button" id="btn-logout"><span data-l="fr">Se déconnecter</span><span data-l="en">Log out</span></button></div>
+    </div>
+    <div id="acct-out">
+      <p style="margin:0"><span data-l="fr">Vous n'êtes pas connecté. Pour enregistrer vos fichiers, connectez-vous ou créez votre
+        espace sur la <a href="/">page d'accueil</a> (en haut à droite).</span><span data-l="en">You are not logged in. To save your
+        files, log in or create your space on the <a href="/">home page</a> (top right).</span></p>
+      <p style="margin:6px 0 0"><span data-l="fr">On peut déjà ouvrir et modifier un fichier ; seul l'enregistrement demande un espace.</span><span data-l="en">You can already open and edit a file; only saving requires a space.</span></p>
+    </div>
+    <div id="acct-msg"></div>
+  </div>
+
+  <!-- ======================= choix du fichier ======================= -->
+  <div class="card">
+    <h2><span data-l="fr">Ouvrir un fichier</span><span data-l="en">Open a file</span></h2>
+    <div class="row"><select id="file-sel" style="flex:1;min-width:0"></select></div>
+    <div class="row" id="elements-box" hidden>
+      <label class="f"><span data-l="fr">Éléments à extraire d'eht_parms.dat</span><span data-l="en">Elements to extract from eht_parms.dat</span>
+        <input type="text" id="elements" placeholder="Na, Cl"></label>
+    </div>
+    <div class="row"><button type="button" class="main" id="btn-open"><span data-l="fr">Ouvrir</span><span data-l="en">Open</span></button></div>
+    <p class="help"><span data-l="fr">Fichiers de structure (POSCAR, CIF, xyz) et de paramètres eHT : ceux des exemples, les paramètres
+      standard de YAeHMOP (<code>eht_parms.dat</code>, dont on extrait les éléments voulus) et ceux de votre espace.</span><span data-l="en">Structure files (POSCAR, CIF, xyz) and eHT parameter files: those of the examples, YAeHMOP's standard
+      parameters (<code>eht_parms.dat</code>, from which the wanted elements are extracted) and those of your space.</span></p>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">Mes fichiers</span><span data-l="en">My files</span></h2>
+    <div id="mine"><p class="muted"><span data-l="fr">Connectez-vous pour voir vos fichiers.</span><span data-l="en">Log in to see your files.</span></p></div>
+  </div>
+</div>
+
+<div>
+  <div class="card">
+    <div class="filehead">
+      <h2 style="margin:0"><span data-l="fr">Éditeur</span><span data-l="en">Editor</span></h2>
+      <b id="cur-name"></b><span id="cur-kind"></span><span id="cur-mod"></span>
+      <span class="muted" id="cur-src" style="font-size:12.5px"></span>
+    </div>
+    <textarea id="editor" spellcheck="false" disabled></textarea>
+    <div id="fmt-help" class="help"></div>
+    <div class="row" style="margin-top:10px">
+      <label class="f" style="max-width:380px"><span data-l="fr">Enregistrer sous (nouveau nom, dans mon espace)</span><span data-l="en">Save as (new name, in my space)</span>
+        <input type="text" id="save-name" maxlength="64" disabled></label>
+      <button type="button" class="main" id="btn-save" disabled style="align-self:flex-end"><span data-l="fr">Enregistrer sous…</span><span data-l="en">Save as…</span></button>
+      <button type="button" id="btn-revert" disabled style="align-self:flex-end"><span data-l="fr">Annuler les modifications</span><span data-l="en">Undo changes</span></button>
+    </div>
+    <div id="save-msg"></div>
+  </div>
+</div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+// ---------------------------------------------------------------- langue (comme eht_gui.html)
+let LANG = I18N.lang;
+const tr = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : I18N.t(en);
+const FLAGS = {
+  fr: '<svg width="22" height="15" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002654"/>' +
+      '<rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg>',
+  en: '<svg width="22" height="15" viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#b22234"/>' +
+      '<path d="M0 1.5h19M0 3.5h19M0 5.5h19M0 7.5h19M0 9.5h19M0 11.5h19" stroke="#fff"/>' +
+      '<rect width="7.6" height="7" fill="#3c3b6e"/><g fill="#fff">' +
+      [1, 3, 5].map(y => [1.3, 3.8, 6.3].map(x => `<circle cx="${x}" cy="${y + 0.2}" r="0.45"/>`).join("")).join("") +
+      '</g></svg>',
+};
+function applyLang() {
+  I18N.apply(LANG);
+  for (const [attr, prop] of [["en", "textContent"], ["enPlaceholder", "placeholder"], ["enTitle", "title"]]) {
+    const sel = "[data-" + attr.replace(/[A-Z]/g, c => "-" + c.toLowerCase()) + "]";
+    document.querySelectorAll(sel).forEach(e => {
+      const keep = "fr" + attr.slice(2);
+      if (e.dataset[keep] === undefined) e.dataset[keep] = e[prop];
+      e[prop] = tr(e.dataset[keep], e.dataset[attr]);
+    });
+  }
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+}
+function initLang(onChange) {
+  $("lang").innerHTML = I18N.buttons();
+  $("lang").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.lang === LANG) return;
+    LANG = b.dataset.lang;
+    try { localStorage.setItem("eht-lang", LANG); } catch (e) {}
+    applyLang(); onChange();
+  }));
+  applyLang();
+}
+
+// ---------------------------------------------------------------- appels au serveur
+async function api(url, body) {
+  const r = await fetch(url, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" },
+                                                       body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ error: "réponse illisible du serveur", error_en: "unreadable server response" }));
+  if (!r.ok) throw new Error((LANG !== "fr" && j.error_en && I18N.t(j.error_en)) || j.error || r.statusText);
+  return j;
+}
+const msg = (where, text, ok) => { $(where).innerHTML = text ? `<div class="msg ${ok ? "ok" : "err"}">${text}</div>` : ""; };
+
+// ---------------------------------------------------------------- état
+let ME = null, FILES = null, CUR = null;          // compte, fichiers ouvrables, fichier ouvert {src, path, name, kind, text}
+const dirty = () => CUR && $("editor").value !== CUR.text;
+
+// ---------------------------------------------------------------- compte
+function renderAccount() {
+  $("acct-in").hidden = !ME; $("acct-out").hidden = !!ME;
+  if (ME) $("acct-who").innerHTML = `<b>${esc(ME.prenom)} ${esc(ME.nom)}</b> · ${esc(ME.promotion)}<br>
+    <span class="muted">${tr("login : ", "login: ")}${esc(ME.login)}</span>`;
+  syncSave();
+}
+$("btn-logout").onclick = async () => { await api("/api/account/logout", {}); ME = null; renderAccount(); await loadFiles(); };
+// la connexion se fait sur la page d'accueil : on relit l'état du compte quand on revient sur cet onglet
+window.addEventListener("focus", async () => {
+  const was = ME && ME.login;
+  try { const a = await api("/api/account"); ME = a.login ? a : null; } catch (e) { ME = null; }
+  if ((ME && ME.login) !== was) { renderAccount(); await loadFiles(); }
+});
+
+// ---------------------------------------------------------------- fichiers
+const kindLabel = k => k === "params" ? tr("paramètres eHT", "eHT parameters") : tr("structure", "structure");
+async function loadFiles() {
+  FILES = await api("/api/userfiles");
+  const sel = $("file-sel"), keep = sel.value;
+  const opt = f => `<option value="${esc(f.src + "|" + f.path)}">${esc(f.src === "exemples" ? f.path : f.name)} — ${kindLabel(f.kind)}</option>`;
+  let h = `<option value="">${tr("Choisir un fichier…", "Choose a file…")}</option>`;
+  if (FILES.moi && FILES.moi.length) h += `<optgroup label="${tr("Mes fichiers", "My files")}">${FILES.moi.map(opt).join("")}</optgroup>`;
+  if (FILES.standard.length) h += `<optgroup label="${tr("Paramètres standard (YAeHMOP)", "Standard parameters (YAeHMOP)")}">${FILES.standard.map(opt).join("")}</optgroup>`;
+  h += `<optgroup label="${tr("Exemples", "Examples")}">${FILES.exemples.map(opt).join("")}</optgroup>`;
+  sel.innerHTML = h;
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  syncElements();
+  // liste de mes fichiers
+  if (!FILES.moi) $("mine").innerHTML = `<p class="muted">${tr("Connectez-vous pour voir vos fichiers.", "Log in to see your files.")}</p>`;
+  else if (!FILES.moi.length) $("mine").innerHTML = `<p class="muted">${tr("Aucun fichier pour l'instant : ouvrez un fichier, modifiez-le et enregistrez-le sous un nouveau nom.", "No file yet: open a file, edit it and save it under a new name.")}</p>`;
+  else $("mine").innerHTML = `<ul class="files">${FILES.moi.map(f => `<li><span class="n">${esc(f.name)}</span>
+      <span class="badge">${kindLabel(f.kind)}</span><span class="muted" style="font-size:11.5px">${esc(f.mtime)}</span>
+      <a href="/calcul?mine=${encodeURIComponent(f.name)}" style="margin-left:auto">${tr("calculer", "compute")}</a>
+      <a href="#" data-open="${esc(f.name)}">${tr("ouvrir", "open")}</a></li>`).join("")}</ul>`;
+  $("mine").querySelectorAll("a[data-open]").forEach(a => a.onclick = ev => {
+    ev.preventDefault(); $("file-sel").value = "moi|" + a.dataset.open; syncElements(); openFile();
+  });
+}
+function syncElements() { $("elements-box").hidden = !$("file-sel").value.startsWith("standard|"); }
+$("file-sel").onchange = syncElements;
+
+function fmtHelp(kind) {
+  return kind === "params"
+    ? tr("Format d'eht_parms.dat, une ligne par couche : <code>Atomlab AtNo Nvalen Nzeta Nquant Ang IP exp1 exp2 coeff1 coeff2</code> (IP = H<sub>ii</sub> en eV, exp = exposants ζ de Slater ; double ζ pour les d). Les lignes commençant par ; sont des commentaires. Dans le formulaire de calcul, ce fichier remplace les paramètres standard des éléments qu'il contient.",
+         "eht_parms.dat format, one line per shell: <code>Atomlab AtNo Nvalen Nzeta Nquant Ang IP exp1 exp2 coeff1 coeff2</code> (IP = H<sub>ii</sub> in eV, exp = Slater ζ exponents; double ζ for d). Lines starting with ; are comments. In the calculation form, this file replaces the standard parameters of the elements it contains.")
+    : tr("POSCAR : titre, facteur d'échelle, 3 vecteurs de maille (Å), éléments, nombres d'atomes, Direct/Cartesian, positions. CIF et xyz : formats habituels (un xyz n'a pas de maille : molécule).",
+         "POSCAR: title, scale factor, 3 lattice vectors (Å), elements, atom counts, Direct/Cartesian, positions. CIF and xyz: usual formats (an xyz has no cell: molecule).");
+}
+async function openFile() {
+  const v = $("file-sel").value;
+  if (!v) return;
+  if (dirty() && !confirm(tr("Abandonner les modifications non enregistrées ?", "Discard unsaved changes?"))) return;
+  const [src, path] = v.split("|");
+  let url = `/api/userfile?src=${encodeURIComponent(src)}&path=${encodeURIComponent(path)}`;
+  if (src === "standard") {
+    const el = $("elements").value.trim();
+    if (!el) return msg("save-msg", tr("Indiquez les éléments à extraire d'eht_parms.dat (ex. Na, Cl).", "Give the elements to extract from eht_parms.dat (e.g. Na, Cl)."));
+    url += "&elements=" + encodeURIComponent(el);
+  }
+  try {
+    const j = await api(url);
+    CUR = j;
+    $("editor").value = j.text; $("editor").disabled = false;
+    $("cur-name").textContent = j.name;
+    $("cur-kind").innerHTML = `<span class="badge">${kindLabel(j.kind)}</span>`;
+    $("cur-src").textContent = src === "moi" ? tr("mon espace", "my space") : src === "standard" ? tr("YAeHMOP (extrait)", "YAeHMOP (extract)") : tr("exemple ", "example ") + path.split("/")[0];
+    $("fmt-help").innerHTML = fmtHelp(j.kind);
+    // nom proposé : nom d'origine + « _modif »
+    const m = j.name.match(/^(.*?)(\.[A-Za-z]+)?$/);
+    const base = src === "standard" ? $("elements").value.replace(/[^A-Za-z]+/g, "_").replace(/^_|_$/g, "") + "_parms" : m[1];
+    $("save-name").value = (base || "fichier") + "_modif" + (src === "standard" ? ".parms" : (m[2] || ""));
+    msg("save-msg", ""); syncDirty(); syncSave();
+  } catch (e) { msg("save-msg", esc(e.message)); }
+}
+$("btn-open").onclick = openFile;
+
+// ---------------------------------------------------------------- enregistrement
+function syncDirty() { $("cur-mod").innerHTML = dirty() ? `<span class="badge mod">${tr("modifié", "modified")}</span>` : ""; $("btn-revert").disabled = !dirty(); }
+function syncSave() {
+  const ok = !!(CUR && ME);
+  $("save-name").disabled = !CUR; $("btn-save").disabled = !ok;
+  $("btn-save").title = !CUR ? "" : ME ? "" : tr("Connectez-vous ou créez votre espace pour enregistrer", "Log in or create your space to save");
+}
+$("editor").addEventListener("input", syncDirty);
+$("btn-revert").onclick = () => { if (CUR) { $("editor").value = CUR.text; syncDirty(); } };
+$("btn-save").onclick = async () => {
+  if (!CUR) return;
+  const name = $("save-name").value.trim();
+  if (!name) return msg("save-msg", tr("Donnez un nom au fichier.", "Give the file a name."));
+  if (name.toLowerCase() === CUR.name.toLowerCase())
+    return msg("save-msg", tr("Enregistrez sous un autre nom que le fichier ouvert.", "Save under a name other than the opened file."));
+  try {
+    const j = await api("/api/userfile/save", { src: CUR.src, path: CUR.path, name, text: $("editor").value });
+    // le fichier enregistré devient le fichier ouvert (dans mon espace)
+    CUR = { src: "moi", path: j.name, name: j.name, kind: j.kind, text: $("editor").value };
+    $("cur-name").textContent = j.name; $("cur-src").textContent = tr("mon espace", "my space");
+    const m = j.name.match(/^(.*?)(\.[A-Za-z]+)?$/);
+    $("save-name").value = m[1] + "_v2" + (m[2] || "");
+    const ck = j.kind === "params" ? tr("éléments : ", "elements: ") + j.check
+      : (([f, n]) => `${f}, ${n} ${tr("atomes", "atoms")}`)(j.check.split("|"));
+    msg("save-msg", `${tr("Enregistré : ", "Saved: ")}<b>${esc(j.name)}</b> (${esc(ck)}). ` +
+      `<a href="/calcul?mine=${encodeURIComponent(j.name)}">${tr("Utiliser dans un calcul", "Use in a calculation")}</a>`, true);
+    syncDirty(); await loadFiles(); $("file-sel").value = "moi|" + j.name;
+  } catch (e) { msg("save-msg", esc(e.message)); }
+};
+window.addEventListener("beforeunload", ev => { if (dirty()) { ev.preventDefault(); ev.returnValue = ""; } });
+
+// ---------------------------------------------------------------- démarrage
+(async () => {
+  initLang(() => { renderAccount(); loadFiles(); if (CUR) $("fmt-help").innerHTML = fmtHelp(CUR.kind); });
+  try { const a = await api("/api/account"); ME = a.login ? a : null; } catch (e) { ME = null; }
+  renderAccount();
+  await loadFiles();
+  const q = new URLSearchParams(location.search);       // /editeur?src=exemples&path=04_sodium/Na_PBE.parms
+  if (q.get("src") && q.get("path")) { $("file-sel").value = q.get("src") + "|" + q.get("path"); syncElements(); openFile(); }
+})();
+</script>
+</body>
+</html>
