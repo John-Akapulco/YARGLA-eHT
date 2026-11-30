@@ -42,6 +42,12 @@ module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en Ja
 
 ## Installation
 
+**Isosurfaces des orbitales** : dans la section des orbitales de la page, la case « isosurfaces (Slater) » trace ψ = ±t
+(bleu +, rouge −) avec les orbitales de Slater de `eht_parms.dat` (s, p, d double zêta), pour les molécules et les
+cristaux (supermaille et phase de Bloch). L'isovaleur est une fraction de max|ψ|. La table des paramètres est
+regénérée avec `python3 scripts/gen_sto_table.py eht_parms.dat`. La case « orbitales hybrides (s+p) » donne une
+représentation schématique plus rapide.
+
 **Installation automatique (macOS, Linux Debian/Ubuntu/Fedora)** : `./install.sh` installe les outils manquants,
 compile `bind` (YAeHMOP) et `ehtview`, crée un environnement Python `.venv` et écrit `eht-env.sh`
 (`source eht-env.sh` pour utiliser `eht-run` et `eht-gui`). Les étapes manuelles ci-dessous détaillent la même chose.

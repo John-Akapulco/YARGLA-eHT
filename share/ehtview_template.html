@@ -257,6 +257,8 @@ if (!window.I18N) (function () {
     <span><label><span data-l="fr">Taille des lobes</span><span data-l="en">Lobe size</span> </label><input type="range" id="lobe" min="0.2" max="2.5" step="0.05" value="1"></span>
     <label class="cryst"><input type="checkbox" id="showcell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
     <label title="Combine s et p de chaque atome en une seule orbitale hybride (fonction angulaire c_s + √3·c_p·cosθ) / Combines the s and p of each atom into one hybrid orbital"><input type="checkbox" id="hyb"> <span data-l="fr">orbitales hybrides (s+p)</span><span data-l="en">hybrid orbitals (s+p)</span></label>
+    <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
+    <span><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></span>
   </div>
   <div class="gallery" id="gallery"></div>
   <div class="flex" style="margin-top:12px">
@@ -1553,6 +1555,233 @@ function minDist() {
 }
 const DMIN = minDist();
 
+/*ISO-BEGIN*/
+// Paramètres de Slater (n, zêta, coefficients) lus dans eht_parms.dat de YAeHMOP (scripts/gen_sto_table.py)
+const STO = {
+  "AL":{p:[3,1.167,0,1,0],s:[3,1.167,0,1,0]},
+  "AS":{p:[4,1.89,0,1,0],s:[4,2.23,0,1,0]},
+  "AU":{d:[5,6.163,2.794,0.6851,0.5696],p:[6,2.584,0,1,0],s:[6,2.602,0,1,0]},
+  "B":{p:[2,1.3,0,1,0],s:[2,1.3,0,1,0]},
+  "BE":{p:[2,0.975,0,1,0],s:[2,0.975,0,1,0]},
+  "BI":{p:[6,2.072,0,1,0],s:[6,2.56,0,1,0]},
+  "BR":{p:[4,2.131,0,1,0],s:[4,2.588,0,1,0]},
+  "C":{p:[2,1.625,0,1,0],s:[2,1.625,0,1,0]},
+  "CA":{p:[4,1.2,0,1,0],s:[4,1.2,0,1,0]},
+  "CD":{p:[5,1.6,0,1,0],s:[5,1.64,0,1,0]},
+  "CE":{d:[5,2.747,0,1,0],p:[6,1.799,0,1,0],s:[6,1.799,0,1,0]},
+  "CL":{p:[3,1.733,0,1,0],s:[3,2.183,0,1,0]},
+  "CO":{d:[3,5.55,2.1,0.568,0.606],p:[4,2,0,1,0],s:[4,2,0,1,0]},
+  "CR":{d:[3,4.95,1.8,0.506,0.675],p:[4,1.7,0,1,0],s:[4,1.7,0,1,0]},
+  "CS":{p:[6,1.06,0,1,0],s:[6,1.06,0,1,0]},
+  "CU":{d:[3,5.95,2.3,0.5933,0.5744],p:[4,2.2,0,1,0],s:[4,2.2,0,1,0]},
+  "F":{p:[2,2.425,0,1,0],s:[2,2.425,0,1,0]},
+  "FE":{d:[3,5.35,2,0.5505,0.626],p:[4,1.9,0,1,0],s:[4,1.9,0,1,0]},
+  "GA":{p:[4,1.55,0,1,0],s:[4,1.77,0,1,0]},
+  "GD":{d:[5,2.747,1.267,0.7184,0.4447],s:[6,1.369,0,1,0]},
+  "GE":{p:[4,1.85,0,1,0],s:[4,2.16,0,1,0]},
+  "H":{s:[1,1.3,0,1,0]},
+  "HE":{s:[1,1.688,0,1,0]},
+  "HF":{s:[6,1.527,0,1,0]},
+  "HG":{d:[5,6.436,3.032,0.6438,0.5215],p:[6,2.631,0,1,0],s:[6,2.649,0,1,0]},
+  "I":{p:[5,2.322,0,1,0],s:[5,2.679,0,1,0]},
+  "IN":{p:[5,1.677,0,1,0],s:[5,1.903,0,1,0]},
+  "IR":{d:[5,5.796,2.557,0.6698,0.586],p:[6,2.2,0,1,0],s:[6,2.5,0,1,0]},
+  "K":{p:[4,0.874,0,1,0],s:[4,0.874,0,1,0]},
+  "LA":{d:[5,3.78,1.381,0.7765,0.4586],p:[6,2.08,0,1,0],s:[6,2.14,0,1,0]},
+  "LI":{p:[2,0.65,0,1,0],s:[2,0.65,0,1,0]},
+  "LU":{d:[5,2.813,1.21,0.7044,0.488],p:[6,1.666,0,1,0],s:[6,1.666,0,1,0]},
+  "MG":{p:[3,1.1,0,1,0],s:[3,1.1,0,1,0]},
+  "MN":{d:[3,5.15,1.7,0.5139,0.6929],p:[4,0.97,0,1,0],s:[4,0.97,0,1,0]},
+  "MO":{d:[4,4.54,1.9,0.6097,0.6097],p:[5,1.9,0,1,0],s:[5,1.96,0,1,0]},
+  "N":{p:[2,1.95,0,1,0],s:[2,1.95,0,1,0]},
+  "NA":{p:[3,0.733,0,1,0],s:[3,0.733,0,1,0]},
+  "NB":{d:[4,4.08,1.64,0.6401,0.5516],p:[5,1.85,0,1,0],s:[5,1.89,0,1,0]},
+  "NE":{p:[2,2.879,0,1,0],s:[2,2.879,0,1,0]},
+  "NI":{d:[3,5.75,2.3,0.5683,0.6292],p:[4,2.1,0,1,0],s:[4,2.1,0,1,0]},
+  "O":{p:[2,2.275,0,1,0],s:[2,2.275,0,1,0]},
+  "OS":{d:[5,5.571,2.416,0.6372,0.5598],p:[6,2.429,0,1,0],s:[6,2.452,0,1,0]},
+  "P":{p:[3,1.3,0,1,0],s:[3,1.75,0,1,0]},
+  "PB":{p:[6,2.06,0,1,0],s:[6,2.35,0,1,0]},
+  "PD":{d:[4,5.983,2.613,0.5535,0.6701],p:[5,2.152,0,1,0],s:[5,2.19,0,1,0]},
+  "PT":{d:[5,6.013,2.696,0.6334,0.5513],p:[6,2.554,0,1,0],s:[6,2.554,0,1,0]},
+  "RB":{p:[5,0.997,0,1,0],s:[5,0.997,0,1,0]},
+  "RE":{d:[5,5.343,2.277,0.6662,0.591],p:[6,2.372,0,1,0],s:[6,2.398,0,1,0]},
+  "RH":{d:[4,4.29,1.97,0.5807,0.5685],p:[5,2.1,0,1,0],s:[5,2.135,0,1,0]},
+  "RU":{d:[4,5.38,2.3,0.534,0.6365],p:[5,2.04,0,1,0],s:[5,2.08,0,1,0]},
+  "S":{p:[3,1.827,0,1,0],s:[3,2.122,0,1,0]},
+  "SB":{p:[5,1.999,0,1,0],s:[5,2.323,0,1,0]},
+  "SC":{d:[3,4.35,1.7,0.4228,0.7276],p:[4,1.3,0,1,0],s:[4,1.3,0,1,0]},
+  "SE":{p:[4,2.07,0,1,0],s:[4,2.44,0,1,0]},
+  "SI":{p:[3,1.383,0,1,0],s:[3,1.383,0,1,0]},
+  "SM":{d:[5,2.747,1.267,0.7184,0.4447],p:[6,1.4,0,1,0],s:[6,1.4,0,1,0]},
+  "SN":{p:[5,1.82,0,1,0],s:[5,2.12,0,1,0]},
+  "SR":{p:[5,1.214,0,1,0],s:[5,1.214,0,1,0]},
+  "TA":{d:[5,4.762,1.938,0.6815,0.6815],p:[6,2.241,0,1,0],s:[6,2.28,0,1,0]},
+  "TC":{d:[4,4.9,2.094,0.5715,0.6012],p:[5,1.984,0,1,0],s:[5,2.018,0,1,0]},
+  "TE":{p:[5,2.16,0,1,0],s:[5,2.51,0,1,0]},
+  "TH":{d:[6,2.461,1.165,0.7612,0.4071],p:[7,1.834,0,1,0],s:[7,1.834,0,1,0]},
+  "TI":{d:[3,4.55,1.4,0.4206,0.7839],p:[4,1.075,0,1,0],s:[4,1.075,0,1,0]},
+  "TL":{p:[6,1.6,0,1,0],s:[6,2.3,0,1,0]},
+  "U":{d:[6,2.581,1.207,0.7608,0.4126],p:[7,1.914,0,1,0],s:[7,1.914,0,1,0]},
+  "V":{d:[3,4.75,1.7,0.4755,0.7052],p:[4,1.3,0,1,0],s:[4,1.3,0,1,0]},
+  "W":{d:[5,4.982,2.068,0.694,0.5631],p:[6,2.309,0,1,0],s:[6,2.341,0,1,0]},
+  "YB":{d:[5,2.81,1.216,0.7063,0.4834],p:[6,1.54,0,1,0],s:[6,1.54,0,1,0]},
+  "ZN":{p:[4,1.7,0,1,0],s:[4,2.01,0,1,0]},
+  "ZR":{d:[4,3.835,1.505,0.621,0.5769],p:[5,1.776,0,1,0],s:[5,1.817,0,1,0]},
+};
+
+// ---- Isosurfaces de la fonction d'onde (orbitales de Slater de YAeHMOP) ----------------------------------------
+// psi(r) = somme sur atomes et orbitales de c_mu * R_n,z(r) * Y_lm(r), avec R = r^(n-1) exp(-z r) normalisée
+// (d : double zêta c1*R(z1) + c2*R(z2)). Surface psi = +t (bleu) et psi = -t (rouge), t = fraction de max|psi|.
+// Calcul sur une grille, surfaces par tétraèdres marchants, rendu par l'algorithme du peintre sur un canvas.
+const A0_BOHR = 0.529177210903;
+const ISO_FACT = n => { let f = 1; for (let i = 2; i <= n; i++) f *= i; return f; };
+const stoN = (n, z) => Math.pow(2 * z, n + 0.5) / Math.sqrt(ISO_FACT(2 * n));
+const D_ANG = { dz2: 0.31539157, dxz: 1.09254843, dyz: 1.09254843, dxy: 1.09254843, dx2y2: 0.54627422 };
+const ISO_BAD = new Set();
+
+function stoRadial(par) {            // par = [n, z1, z2, c1, c2] -> {n, zs:[z], cs:[c*N]}
+  const [n, z1, z2, c1, c2] = par, zs = [z1], cs = [c1 * stoN(n, z1)];
+  if (z2 > 0 && c2 !== 0) { zs.push(z2); cs.push(c2 * stoN(n, z2)); }
+  return { n, zs, cs };
+}
+function isoParams(sym) {
+  const t = STO[(sym || "").toUpperCase()];
+  if (!t) { ISO_BAD.add(sym); return null; }
+  const o = {};
+  for (const l of ["s", "p", "d"]) if (t[l]) o[l] = stoRadial(t[l]);
+  return o;
+}
+
+// items : copies d'atomes { R:[x,y,z] (Å), sym, s, p:[3], d:{nom: coef} } -> { tri: Float32Array, sg: Int8Array, nt }
+function isoMesh(items, frac) {
+  const margin = 3.6, MAXV = 170000;
+  let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (const it of items) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], it.R[k]); hi[k] = Math.max(hi[k], it.R[k]); }
+  lo = lo.map(v => v - margin); hi = hi.map(v => v + margin);
+  const ext = hi.map((v, k) => v - lo[k]);
+  const h = Math.max(0.12, Math.cbrt(ext[0] * ext[1] * ext[2] / MAXV));
+  const nx = Math.ceil(ext[0] / h) + 1, ny = Math.ceil(ext[1] / h) + 1, nz = Math.ceil(ext[2] / h) + 1;
+  const F = new Float32Array(nx * ny * nz);
+  const idx = (i, j, k) => (i * ny + j) * nz + k;
+  const cache = {};
+  for (const it of items) {
+    const P = cache[it.sym] || (cache[it.sym] = isoParams(it.sym));
+    if (!P) continue;
+    const hasD = it.d && Object.keys(it.d).length && P.d;
+    const rad = (par, r) => { let g = 0; for (let q = 0; q < par.zs.length; q++) g += par.cs[q] * Math.pow(r, par.n - 1) * Math.exp(-par.zs[q] * r); return g; };
+    // rayon de coupure (bohr) : là où la fonction la plus diffuse est négligeable
+    let zmin = 1e9, nmax = 1;
+    for (const l of ["s", "p", "d"]) if (P[l]) { zmin = Math.min(zmin, ...P[l].zs); nmax = Math.max(nmax, P[l].n); }
+    const rc = Math.min(14, (nmax + 9) / zmin) * A0_BOHR;       // en Å
+    const i0 = Math.max(0, Math.floor((it.R[0] - rc - lo[0]) / h)), i1 = Math.min(nx - 1, Math.ceil((it.R[0] + rc - lo[0]) / h));
+    const j0 = Math.max(0, Math.floor((it.R[1] - rc - lo[1]) / h)), j1 = Math.min(ny - 1, Math.ceil((it.R[1] + rc - lo[1]) / h));
+    const k0 = Math.max(0, Math.floor((it.R[2] - rc - lo[2]) / h)), k1 = Math.min(nz - 1, Math.ceil((it.R[2] + rc - lo[2]) / h));
+    const cs = it.s || 0, cp = it.p || [0, 0, 0];
+    const useS = P.s && Math.abs(cs) > 1e-9, useP = P.p && (Math.abs(cp[0]) + Math.abs(cp[1]) + Math.abs(cp[2]) > 1e-9);
+    for (let i = i0; i <= i1; i++) {
+      const dx = (lo[0] + i * h - it.R[0]) / A0_BOHR;
+      for (let j = j0; j <= j1; j++) {
+        const dy = (lo[1] + j * h - it.R[1]) / A0_BOHR;
+        for (let k = k0; k <= k1; k++) {
+          const dz = (lo[2] + k * h - it.R[2]) / A0_BOHR;
+          const r2 = dx * dx + dy * dy + dz * dz, r = Math.sqrt(r2);
+          let v = 0;
+          if (useS) v += cs * 0.28209479 * rad(P.s, r);
+          if (useP && r > 1e-8) v += (cp[0] * dx + cp[1] * dy + cp[2] * dz) / r * 0.48860251 * rad(P.p, r);
+          if (hasD && r > 1e-8) {
+            const gd = rad(P.d, r) / r2, c = it.d;
+            if (c.dz2) v += c.dz2 * D_ANG.dz2 * (3 * dz * dz - r2) * gd;
+            if (c.dxz) v += c.dxz * D_ANG.dxz * dx * dz * gd;
+            if (c.dyz) v += c.dyz * D_ANG.dyz * dy * dz * gd;
+            if (c.dxy) v += c.dxy * D_ANG.dxy * dx * dy * gd;
+            if (c.dx2y2) v += c.dx2y2 * D_ANG.dx2y2 * (dx * dx - dy * dy) * gd;
+          }
+          F[idx(i, j, k)] += v;
+        }
+      }
+    }
+  }
+  let fmax = 0; for (let q = 0; q < F.length; q++) fmax = Math.max(fmax, Math.abs(F[q]));
+  const lvl = frac * fmax, tri = [], sg = [];
+  if (fmax > 0) {
+    const CORN = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]];
+    const TETS = [[0, 5, 1, 6], [0, 1, 2, 6], [0, 2, 3, 6], [0, 3, 7, 6], [0, 7, 4, 6], [0, 4, 5, 6]];
+    const cv = new Float64Array(8);
+    const pt = [new Float64Array(3), new Float64Array(3), new Float64Array(3), new Float64Array(3)];
+    for (let i = 0; i < nx - 1; i++) for (let j = 0; j < ny - 1; j++) for (let k = 0; k < nz - 1; k++) {
+      let mn = 1e30, mx = -1e30;
+      for (let c = 0; c < 8; c++) { const v = F[idx(i + CORN[c][0], j + CORN[c][1], k + CORN[c][2])]; cv[c] = v; if (v < mn) mn = v; if (v > mx) mx = v; }
+      if (mx < lvl && mn > -lvl) continue;
+      for (const sgn of [1, -1]) {
+        if (sgn > 0 ? mx < lvl : mn > -lvl) continue;
+        for (const T of TETS) {
+          const ins = [], outs = [];
+          for (const c of T) (sgn * cv[c] > lvl ? ins : outs).push(c);
+          if (!ins.length || !outs.length) continue;
+          const E = (a, b) => {                       // point d'intersection sur l'arête a-b
+            const va = sgn * cv[a] - lvl, vb = sgn * cv[b] - lvl, t = va / (va - vb);
+            return [lo[0] + h * (i + CORN[a][0] + t * (CORN[b][0] - CORN[a][0])),
+                    lo[1] + h * (j + CORN[a][1] + t * (CORN[b][1] - CORN[a][1])),
+                    lo[2] + h * (k + CORN[a][2] + t * (CORN[b][2] - CORN[a][2]))];
+          };
+          const push = (A, B, C) => { tri.push(...A, ...B, ...C); sg.push(sgn); };
+          if (ins.length === 1) push(E(ins[0], outs[0]), E(ins[0], outs[1]), E(ins[0], outs[2]));
+          else if (ins.length === 3) push(E(outs[0], ins[0]), E(outs[0], ins[1]), E(outs[0], ins[2]));
+          else {
+            const a = ins[0], b = ins[1], c = outs[0], d2 = outs[1];
+            const p1 = E(a, c), p2 = E(a, d2), p3 = E(b, d2), p4 = E(b, c);
+            push(p1, p2, p3); push(p1, p3, p4);
+          }
+        }
+      }
+    }
+  }
+  return { tri: Float32Array.from(tri), sg: Int8Array.from(sg), nt: sg.length, fmax };
+}
+
+// dessine le maillage dans svg (image embarquée) : base {d,u,w}, PX : coordonnées projetées -> pixels svg
+function isoPaint(svg, mesh, d, u, w, PX, size) {
+  const K = 2, cv = document.createElement("canvas");
+  cv.width = cv.height = size * K;
+  const g = cv.getContext("2d");
+  const n = mesh.nt, T = mesh.tri, order = new Array(n), depth = new Float32Array(n);
+  for (let t = 0; t < n; t++) {
+    const o = 9 * t;
+    depth[t] = ((T[o] + T[o + 3] + T[o + 6]) * d[0] + (T[o + 1] + T[o + 4] + T[o + 7]) * d[1] + (T[o + 2] + T[o + 5] + T[o + 8]) * d[2]) / 3;
+    order[t] = t;
+  }
+  order.sort((a, b) => depth[a] - depth[b]);
+  g.lineWidth = 0.6; g.lineJoin = "round";
+  for (const t of order) {
+    const o = 9 * t;
+    const ax = T[o + 3] - T[o], ay = T[o + 4] - T[o + 1], az = T[o + 5] - T[o + 2];
+    const bx = T[o + 6] - T[o], by = T[o + 7] - T[o + 1], bz = T[o + 8] - T[o + 2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    const lam = Math.abs((nx * d[0] + ny * d[1] + nz * d[2]) / nl);       // face tournée vers l'observateur = claire
+    const lum = 0.42 + 0.58 * lam;
+    const base = mesh.sg[t] > 0 ? [47, 111, 220] : [214, 57, 47];
+    const col = `rgba(${Math.round(base[0] * lum + 40 * (1 - lum))},${Math.round(base[1] * lum + 40 * (1 - lum))},${Math.round(base[2] * lum + 40 * (1 - lum))},0.93)`;
+    g.fillStyle = col; g.strokeStyle = col;
+    g.beginPath();
+    for (let v = 0; v < 3; v++) {
+      const x = T[o + 3 * v], y = T[o + 3 * v + 1], z = T[o + 3 * v + 2];
+      const p = PX([x * u[0] + y * u[1] + z * u[2], x * w[0] + y * w[1] + z * w[2]]);
+      if (v === 0) g.moveTo(p[0] * K, p[1] * K); else g.lineTo(p[0] * K, p[1] * K);
+    }
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const img = document.createElementNS("http://www.w3.org/2000/svg", "image");
+  img.setAttribute("x", 0); img.setAttribute("y", 0); img.setAttribute("width", size); img.setAttribute("height", size);
+  const url = cv.toDataURL("image/png");
+  img.setAttribute("href", url); img.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url);
+  svg.appendChild(img);
+}
+// ---- fin des isosurfaces ----------------------------------------------------------------------------------------
+
+/*ISO-END*/
+
 function drawOrbital(svg, ko, nb, size) {
   const { d, u, w } = viewBasis();
   const N = [+$("n1").value || 1, +$("n2").value || 1, +$("n3").value || 1];
@@ -1639,6 +1868,17 @@ function drawOrbital(svg, ko, nb, size) {
     el("path", { d: `M0,0 C${L * 0.25},${-wdt} ${L},${-wdt} ${L},0 C${L},${wdt} ${L * 0.25},${wdt} 0,0 Z`,
                  transform: `translate(${C[0]},${C[1]}) rotate(${ang})`, ...style }, g);
   };
+  const isoOn = $("iso") && $("iso").checked;
+  if (isoOn) {
+    const fr = (+$("isoval").value || 25) / 100;
+    const key = [nb, ko.k.join(","), N.join("x"), fr].join("|");
+    if (!svg._iso || svg._iso.key !== key) {
+      svg._iso = { key, mesh: isoMesh(items, fr) };
+    }
+    const sw = ISO_BAD.size ? tr("Éléments sans orbitale de Slater : ", "Elements without Slater parameters: ") + [...ISO_BAD].join(", ") : "";
+    isoPaint(svg, svg._iso.mesh, d, u, w, PX, size);
+    if (sw) { const tt = el("text", { x: 4, y: size - 4, "font-size": 9, fill: "#a00" }, svg); tt.textContent = sw; }
+  }
   items.sort((a, b) => a.depth - b.depth);
   const g = el("g", {}, svg);
   for (const it of items) {
@@ -1646,7 +1886,7 @@ function drawOrbital(svg, ko, nb, size) {
     const ga = el("g", {}, g);
     // mode hybride : s et p de l'atome réunies en une seule fonction angulaire f(θ) = c_s + √3·|c_p|·cosθ
     // (figure de révolution autour de l'axe du vecteur p ; parties radiales supposées égales)
-    const hybOn = $("hyb") && $("hyb").checked, pn0 = norm(it.p);
+    const hybOn = !isoOn && $("hyb") && $("hyb").checked, pn0 = norm(it.p);
     if (hybOn && pn0 > 1e-9) {
       const ax = unit(it.p);
       let ev = crossp(d, ax); if (norm(ev) < 1e-6) ev = u; ev = unit(ev);   // dans le plan de l'écran, ⟂ à l'axe
@@ -1675,7 +1915,7 @@ function drawOrbital(svg, ko, nb, size) {
       }
     }
     // s : disque
-    const ls = hybOn && pn0 > 1e-9 ? 0 : Math.abs(it.s) / cmax * L0 * 0.75;
+    const ls = isoOn || (hybOn && pn0 > 1e-9) ? 0 : Math.abs(it.s) / cmax * L0 * 0.75;
     if (ls > 1.2) {
       const st = it.s > 0 ? { fill: "var(--pos)", "fill-opacity": 0.8, stroke: "var(--pos)" }
                           : { fill: "#fff", "fill-opacity": 0.9, stroke: "var(--neg)", "stroke-width": 1.8 };
@@ -1683,13 +1923,13 @@ function drawOrbital(svg, ko, nb, size) {
     }
     // p : une orbitale p orientée selon (cx, cy, cz)
     const pv = it.p, pn = norm(pv);
-    if (pn > 1e-9 && !hybOn) {                          // lobe arrière d'abord, lobe avant par-dessus
+    if (pn > 1e-9 && !hybOn && !isoOn) {                          // lobe arrière d'abord, lobe avant par-dessus
       const dir = unit(pv), L = [[dir, pn], [mul(dir, -1), -pn]].sort((a, b) => dot(a[0], d) - dot(b[0], d));
       for (const [v, val] of L) lobe(C, v, val, ga);
     }
     // d : lobes schématiques
     const dl = [];
-    for (const [name, val] of Object.entries(it.d))
+    if (!isoOn) for (const [name, val] of Object.entries(it.d))
       for (const [dir, sg] of LOBES[name]) dl.push([unit(dir), sg * val * norm(dir) * 0.8]);
     dl.sort((a, b) => dot(a[0], d) - dot(b[0], d));
     for (const [v, val] of dl) lobe(C, v, val, ga);
@@ -2405,7 +2645,7 @@ function init() {
   $("band").onchange = () => setBand(+$("band").value);
   $("bprev").onclick = () => setBand(S.band - 1);
   $("bnext").onclick = () => setBand(S.band + 1);
-  for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell", "hyb"]) $(id).oninput = () => { if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
+  for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell", "hyb", "iso", "isoval"]) $(id).oninput = () => { if (id === "isoval") $("isoval_t").textContent = $("isoval").value + " %"; if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
   initFrag();
   initLang(() => { texts(); drawPlots(); drawGallery(); if (BZV) { BZV.draw(); bzTable(BZS); bzNote(); } });
   drawPlots(); drawGallery(); setupBZ();
