@@ -31,3 +31,8 @@ __pycache__/
 eht_calculs/
 .venv/
 eht-env.sh
+
+# comptes et espaces créés par eht-gui (mots de passe hachés : ne pas publier)
+eht_utilisateurs/
+# copies de pages écrites par tests/check_pages.py
+*.test.html

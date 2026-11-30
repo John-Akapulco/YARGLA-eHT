@@ -67,6 +67,17 @@ jobs:
       - name: Analyse par fragments
         run: python tests/check_frag.py
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Isosurfaces des orbitales (normalisation, signes, surfaces fermées)
+        run: node tests/check_iso.js
+
+      # Chrome est préinstallé sur les machines ubuntu de GitHub
+      - name: Affichage des pages dans Chrome (lobes et isosurfaces)
+        run: CHROME="$(command -v google-chrome)" python tests/check_pages.py
+
   huckel:
     name: page Hückel π (jsdom)
     runs-on: ubuntu-24.04

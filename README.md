@@ -43,7 +43,7 @@ module par tâche, un Makefile d'une quarantaine de lignes, et une page HTML en 
 | `scripts/bind2csv.py` | sorties bind → fichiers CSV et figure matplotlib (sans navigateur) |
 | `scripts/walsh_scan.py`, `scripts/gen_sto_table.py`, `scripts/i18n_extract.py` | diagrammes de Walsh, table des orbitales de Slater, textes à traduire |
 | `examples/` | six TP sur les solides (chaîne H, fluor cubique, diamant, Na, Si, graphite), fragments (molécules et CO/Ni(100)), graphène 2D et TP Hückel π, avec fiches et résultats attendus |
-| `tests/` | tests de non-régression (fiches TP, 0D/1D/2D, fragments, Hückel π) |
+| `tests/` | tests de non-régression (fiches TP, 0D/1D/2D, fragments, Hückel π, isosurfaces, affichage dans Chrome) |
 | `deploy/` | mise en ligne sur un serveur (systemd, nginx/Apache, sauvegardes) |
 
 ## Installation
@@ -334,7 +334,15 @@ cas d'écart. À lancer après toute modification du code ou des paramètres :
 EHT_PYTHON=$(which python) tests/run_tp.sh       # un Python avec ASE et numpy
 python tests/check_dim.py                        # 0D, 1D, 2D et orientation des liaisons du COOP (~10 s)
 python tests/check_frag.py                       # analyse par fragments : molécule, surface, cristal moléculaire
+node tests/check_iso.js                          # isosurfaces : normalisation des Slater, signes, surfaces fermées
+python tests/check_pages.py                      # pages ouvertes dans Chrome : erreurs JS, lobes et isosurfaces
 ```
+
+`tests/check_iso.js` reprend le code des isosurfaces de la page : ∫ψ² = 1 pour chaque orbitale de Slater (s, p et
+d double zêta), lobes + du côté du coefficient positif, et pour H₂O, l'éthylène et [FeH₆]⁴⁻ une surface fermée
+pour chaque OM. `tests/check_pages.py` ouvre la page de H₂O et celle du diamant dans Chrome sans fenêtre (variable
+`CHROME`, sinon Chrome ou Chromium cherché) et vérifie, case « isosurfaces » cochée ou non, qu'il n'y a pas d'erreur
+JavaScript et que chaque vignette est dessinée (surfaces bleues et rouges comptées en pixels).
 
 `tests/check_dim.py` compare des calculs qui doivent coïncider : graphène 2D dans le plan (a, b) et dans le plan
 (b, c), et en 3D avec du vide ; chaîne H 1D écrite par `poscar2bind.py` et chaîne écrite à la main ; benzène 0D
@@ -534,6 +542,8 @@ Une page de résultats ouverte comme fichier, hors du serveur, ne propose que le
 | `tests/check_dim.py` | test 0D / 1D / 2D de `poscar2bind.py` et de l'orientation des liaisons du COOP |
 | `tests/check_frag.py` | test de l'analyse par fragments (éthylène, CO/Ni(100), cristal de N₂) |
 | `tests/check_huckel.js` | recalcul du corrigé du TP Hückel π (Node et jsdom) |
+| `tests/check_iso.js` | test des isosurfaces des orbitales (Node) |
+| `tests/check_pages.py` | test d'affichage des pages de résultats dans Chrome sans fenêtre |
 
 ## Limites connues
 
