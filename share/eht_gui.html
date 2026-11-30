@@ -995,7 +995,7 @@ async function loadExample(key) {
     // module choisi dans « Mon espace » : bandeau, exemples conseillés, réglages de départ
     const mod = new URLSearchParams(location.search).get("module");
     if (MODULES[mod]) showModule(mod, list, !!ex || !!mine);
-  } catch (e) { /* serveur ancien : pas de liste d'exemples */ }
+  } catch (e) { console.error("liste des exemples ou module :", e); }   /* serveur ancien : pas de liste d'exemples */
 })();
 const MODULES = {
   fragments: { title: ["Module : orbitales de fragments (interactions orbitalaires des molécules)", "Module: fragment orbitals (orbital interactions in molecules)"],
@@ -1017,8 +1017,9 @@ function showModule(mod, list, loaded) {
   b.innerHTML = `<b><span data-l="fr">${M.title[0]}</span><span data-l="en">${M.title[1]}</span></b><br>
     <span data-l="fr">${M.text[0]}</span><span data-l="en">${M.text[1]}</span><br>
     <span data-l="fr">Pour commencer :</span><span data-l="en">To start:</span> ` +
-    exs.map(e => `<button type="button" data-ex="${e.key}" style="margin:3px 4px 0 0">${esctr(e.title[0], e.title[1])}</button>`).join("");
+    exs.map(e => `<button type="button" data-ex="${e.key}" style="margin:3px 4px 0 0"><span data-l="fr">${esc(e.title[0])}</span><span data-l="en">${esc(e.title[1])}</span></button>`).join("");
   b.hidden = false;
+  applyLang();                                            // bandeau ajouté après la mise en langue (es, ar, zh)
   b.querySelectorAll("button[data-ex]").forEach(btn => btn.addEventListener("click", () => { $("ex-sel").value = btn.dataset.ex; loadExample(btn.dataset.ex); }));
   if (M.mol) {                                            // molécules seules : notions périodiques masquées
     document.body.classList.add("mod-mol");

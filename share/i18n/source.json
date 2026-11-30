@@ -1,6 +1,7 @@
 [
 "${M.text[1]}",
 "${M.title[1]}",
+"${esc(e.title[1])}",
 "(CACAO, interaction diagrams)",
 "(atom {0} of the bind input) — fractional",
 "(bond index)",
