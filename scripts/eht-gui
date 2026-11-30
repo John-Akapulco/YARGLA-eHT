@@ -212,6 +212,17 @@ TEXT_FILES = (".bind", ".out", ".log", ".band", ".status", ".parms")
 # ---------------------------------------------------------------------------
 # Traduction du formulaire en options de ligne de commande (avec contrôle des valeurs)
 # ---------------------------------------------------------------------------
+
+def iso_script():
+    """Code des isosurfaces de Slater (table STO, isoMesh, isoPaint) pris dans le gabarit de yargla-eht : une seule
+    source pour la page des résultats et le module Walsh."""
+    t = (ROOT / "share" / "yargla_eht_template.html").read_text(encoding="utf-8")
+    a = t.index("const STO = {")
+    sto = t[a:t.index("};", a) + 2]
+    b = t.index("// ---- Isosurfaces de la fonction d'onde")
+    blk = t[b:t.index("// ---- fin des isosurfaces", b)]
+    return (sto + "\n" + blk).encode("utf-8")
+
 class BadInput(ValueError):
     """Entrée refusée ; message en français et en anglais (la page choisit selon la langue affichée)."""
     def __init__(self, fr, en):
@@ -1346,6 +1357,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, page.read_bytes(), "text/html; charset=utf-8")
         if path == "/i18n.js":                          # langues : moteur et dictionnaires (es, ar, zh)
             return self._send(200, (ROOT / "share" / "i18n.js").read_bytes(), "text/javascript; charset=utf-8")
+        if path == "/eht_iso.js":                       # isosurfaces (Walsh) : extraites du gabarit de yargla-eht
+            return self._send(200, iso_script(), "text/javascript; charset=utf-8")
         m = re.match(r"^/i18n/(es|ar|zh)\.json$", path)
         if m:
             f = ROOT / "share" / "i18n" / f"{m.group(1)}.json"

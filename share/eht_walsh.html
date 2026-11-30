@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/i18n.js"></script>
+<script src="/eht_iso.js"></script>
 <script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
 if (!window.I18N) (function () {
   var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
@@ -144,11 +145,17 @@ if (!window.I18N) (function () {
         <button class="b" id="play"><span data-l="fr">▶ animer</span><span data-l="en">▶ animate</span></button>
         <input type="range" id="ptr" min="0" max="18" value="0" style="flex:1;min-width:140px">
       </div>
+      <div class="bar" id="isobar">
+        <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
+        <label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> <input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></label>
+      </div>
       <div class="sum" id="moinfo"><span class="muted"><span data-l="fr">Cliquez un point d'une courbe du diagramme.</span><span data-l="en">Click a point on a curve of the diagram.</span></span></div>
       <svg id="movw" height="300" viewBox="0 0 600 300" style="width:100%;border:1px solid var(--grid);border-radius:6px;cursor:grab;touch-action:none"></svg>
       <p class="help"><span data-l="fr">Lobes pleins : coefficient positif ; lobes vides : négatif. La taille est proportionnelle au coefficient.
+        Isosurfaces : ψ = +t en bleu, ψ = −t en rouge, calculées avec les orbitales de Slater de bind (t : fraction de max|ψ|).
         Glisser pour tourner (la vue est la même que celle de la molécule).</span>
         <span data-l="en">Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient.
+        Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|).
         Drag to rotate (the view is the same as the molecule's).</span></p>
     </div>
   </div>
@@ -1157,6 +1164,7 @@ const LOBES = (() => { const R2 = Math.SQRT1_2; return {
   dxz: [[[R2, 0, R2], 1], [[-R2, 0, -R2], 1], [[R2, 0, -R2], -1], [[-R2, 0, R2], -1]],
   dyz: [[[0, R2, R2], 1], [[0, -R2, -R2], 1], [[0, R2, -R2], -1], [[0, -R2, R2], -1]],
   dz2: [[[0, 0, 1], 1], [[0, 0, -1], 1], [[0.5, 0, 0], -1], [[-0.5, 0, 0], -1], [[0, 0.5, 0], -1], [[0, -0.5, 0], -1]] }; })();
+const ISO_CACHE = new WeakMap();                // SCAN -> Map(clé -> maillage)
 function drawOrbital() {
   const svg = $("movw"), W = 600, H = 300;
   $("ptr").max = SCAN ? SCAN.values.length - 1 : 0; $("ptr").value = S.pt;
@@ -1187,6 +1195,22 @@ function drawOrbital() {
     else if (LOBES[o.name]) A.d[o.name] = v;
   });
   const cmax = Math.max(...st.c.map(Math.abs)) || 1, sc = fit([0, 0, 0])[2], L0 = 0.62 * sc;
+  // isosurfaces de ψ (orbitales de Slater) : maillage gardé par point, courbe et isovaleur ; liaisons redessinées par-dessus
+  const isoOn = typeof isoMesh === "function" && $("iso").checked;
+  if (isoOn) {
+    const fr = (+$("isoval").value || 25) / 100, key = [S.pt, S.cur, fr].join("|");
+    if (!ISO_CACHE.has(SCAN)) ISO_CACHE.set(SCAN, new Map());
+    const cache = ISO_CACHE.get(SCAN);
+    if (!cache.has(key)) cache.set(key, isoMesh(atoms.map((a, i) => ({ R: a.r, sym: a.s, s: per[i].s, p: per[i].p, d: per[i].d })), fr));
+    isoPaint(svg, cache.get(key), ROT[2], ROT[0], ROT[1], q => fit([q[0], q[1], 0]), W, H);
+    const gb = el("g", { stroke: "#333", "stroke-width": 1.4, "stroke-opacity": 0.75, "stroke-linecap": "round" }, svg);
+    for (const [a, b] of bondList(atoms)) {
+      const p = fit(project(atoms[a].r)), q = fit(project(atoms[b].r));
+      el("line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1] }, gb);
+    }
+    if (ISO_BAD.size) el("text", { x: 6, y: H - 6, "font-size": 11, fill: "#a00" }, svg).textContent =
+      tr("Éléments sans orbitale de Slater : ", "Elements without Slater parameters: ") + [...ISO_BAD].join(", ");
+  }
   const lobe = (g, C, dir, val) => {
     const len = Math.abs(val) / cmax * L0; if (len < 1.2) return;
     const dx = dot(ROT[0], dir), dy = -dot(ROT[1], dir), dz = dot(ROT[2], dir), pl = Math.hypot(dx, dy);
@@ -1201,16 +1225,16 @@ function drawOrbital() {
   const g = el("g", {}, svg);
   for (const i of order) {
     const C = fit(project(atoms[i].r)), A = per[i], ga = el("g", {}, g);
-    const ls = Math.abs(A.s) / cmax * L0 * 0.75;
+    const ls = isoOn ? 0 : Math.abs(A.s) / cmax * L0 * 0.75;
     if (ls > 1.2) el("circle", { cx: C[0], cy: C[1], r: ls, ...(A.s > 0 ? { fill: "var(--pos)", "fill-opacity": 0.75, stroke: "var(--pos)" }
                                                                   : { fill: "#fff", "fill-opacity": 0.85, stroke: "var(--neg)", "stroke-width": 1.8 }) }, ga);
-    const pn = norm(A.p);
+    const pn = isoOn ? 0 : norm(A.p);
     if (pn > 1e-9) {
       const u = unit(A.p);
       [[u, pn], [mul(u, -1), -pn]].sort((a, b) => dot(ROT[2], a[0]) - dot(ROT[2], b[0])).forEach(([v, val]) => lobe(ga, C, v, val));
     }
     const dl = [];
-    for (const [name, val] of Object.entries(A.d)) for (const [dir, sg] of LOBES[name]) dl.push([unit(dir), sg * val * norm(dir) * 0.8]);
+    if (!isoOn) for (const [name, val] of Object.entries(A.d)) for (const [dir, sg] of LOBES[name]) dl.push([unit(dir), sg * val * norm(dir) * 0.8]);
     dl.sort((a, b) => dot(ROT[2], a[0]) - dot(ROT[2], b[0])).forEach(([v, val]) => lobe(ga, C, v, val));
     el("circle", { cx: C[0], cy: C[1], r: 2.3, fill: "#191919" }, ga);
     const t = el("text", { x: C[0] + 4, y: C[1] - 4, "font-size": 10, fill: "#555" }, ga); t.textContent = atoms[i].s + (i + 1);
@@ -1271,6 +1295,10 @@ $("eauto").onclick = () => { if (SCAN) { S.emin = S.emax = null; drawWalsh(); } 
 const stepPt = d => { if (!SCAN) return; S.pt = Math.max(0, Math.min(SCAN.values.length - 1, S.pt + d)); drawWalsh(); drawOrbital(); };
 $("pm").onclick = () => stepPt(-1); $("pp").onclick = () => stepPt(1);
 $("ptr").addEventListener("input", () => { if (SCAN) { S.pt = +$("ptr").value; drawWalsh(); drawOrbital(); } });
+// isosurfaces : code servi par eht-gui (/eht_iso.js) ; page ouverte hors du serveur : option masquée
+if (typeof isoMesh !== "function") $("isobar").style.display = "none";
+$("iso").addEventListener("change", drawOrbital);
+$("isoval").addEventListener("input", () => { $("isoval_t").textContent = $("isoval").value + " %"; if ($("iso").checked) drawOrbital(); });
 $("play").onclick = () => {
   if (S.play) { clearInterval(S.play); S.play = null; return; }
   if (!SCAN) return;

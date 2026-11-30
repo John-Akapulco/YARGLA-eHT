@@ -936,5 +936,6 @@
  "isolated fragment": "孤立碎片",
  "isosurfaces (Slater)": "等值面 (Slater)",
  "share of this FCO": "该 FCO 的份额",
- "share of this FO": "该 FO 的份额"
+ "share of this FO": "该 FO 的份额",
+ "Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).": "实心瓣：系数为正；空心瓣：系数为负。大小与系数成正比。等值面：ψ = +t 为蓝色，ψ = −t 为红色，用 bind 的 Slater 轨道计算（t：max|ψ| 的分数）。拖动可旋转（视角与分子视图相同）。"
 }

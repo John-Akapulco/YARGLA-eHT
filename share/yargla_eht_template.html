@@ -1748,10 +1748,11 @@ function isoMesh(items, frac) {
   return { tri: Float32Array.from(tri), sg: Int8Array.from(sg), nt: sg.length, fmax };
 }
 
-// dessine le maillage dans svg (image embarquée) : base {d,u,w}, PX : coordonnées projetées -> pixels svg
-function isoPaint(svg, mesh, d, u, w, PX, size) {
+// dessine le maillage dans svg (image embarquée) : base {d,u,w}, PX : coordonnées projetées -> pixels svg ;
+// cadre size x H (carré par défaut)
+function isoPaint(svg, mesh, d, u, w, PX, size, H = size) {
   const K = 2, cv = document.createElement("canvas");
-  cv.width = cv.height = size * K;
+  cv.width = size * K; cv.height = H * K;
   const g = cv.getContext("2d");
   const n = mesh.nt, T = mesh.tri, order = new Array(n), depth = new Float32Array(n);
   for (let t = 0; t < n; t++) {
@@ -1781,7 +1782,7 @@ function isoPaint(svg, mesh, d, u, w, PX, size) {
     g.closePath(); g.fill(); g.stroke();
   }
   const img = document.createElementNS("http://www.w3.org/2000/svg", "image");
-  img.setAttribute("x", 0); img.setAttribute("y", 0); img.setAttribute("width", size); img.setAttribute("height", size);
+  img.setAttribute("x", 0); img.setAttribute("y", 0); img.setAttribute("width", size); img.setAttribute("height", H);
   const url = cv.toDataURL("image/png");
   img.setAttribute("href", url); img.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url);
   svg.appendChild(img);

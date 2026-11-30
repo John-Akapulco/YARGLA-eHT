@@ -439,6 +439,11 @@ de points (61 au plus).
 - **Étiquettes.** Aux extrémités, et pour l'OM choisie à chaque point, les étiquettes sont données dans le groupe
   propre de la géométrie. Les molécules linéaires reçoivent les noms D∞h ou C∞v (σg⁺, πu…). Pour un groupe non
   abélien (D3h, D2d…), les étiquettes sont dans son plus grand sous-groupe de D2h.
+- **Orbitales.** L'OM choisie est dessinée au point courant du chemin, en lobes schématiques ou, case
+  « isosurfaces (Slater) », en surfaces ψ = ±t calculées avec les orbitales de Slater de `eht_parms.dat`
+  (isovaleur réglable). Le code des isosurfaces est celui de la page des résultats : `eht-gui` le sert en
+  `/eht_iso.js`, extrait du gabarit `share/yargla_eht_template.html` (une seule source). Page ouverte hors du
+  serveur : option masquée.
 - **Énergie totale.** La courbe du bas trace, pour le nombre d'électrons choisi, la somme des énergies des OM
   occupées. Elle peut aussi tracer l'énergie de la HO (règle de Walsh).
 - **Pyramidalisation.** On clique l'atome central puis les trois atomes liés. Les trois liaisons s'inclinent ensemble

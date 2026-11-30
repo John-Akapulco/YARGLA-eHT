@@ -936,5 +936,6 @@
  "isolated fragment": "fragmento aislado",
  "isosurfaces (Slater)": "isosuperficies (Slater)",
  "share of this FCO": "parte de este FCO",
- "share of this FO": "parte de este OF"
+ "share of this FO": "parte de este OF",
+ "Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).": "Lóbulos llenos: coeficiente positivo; lóbulos huecos: negativo. El tamaño es proporcional al coeficiente. Isosuperficies: ψ = +t en azul, ψ = −t en rojo, calculadas con los orbitales de Slater de bind (t: fracción de max|ψ|). Arrastrar para girar (la vista es la misma que la de la molécula)."
 }

@@ -210,7 +210,7 @@
 "FOs of the H₄ square: a₁g, eᵤ, b₁g; b₁g overlaps only d_{x²−y²}",
 "File too large (5 MB max).",
 "Files",
-"Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Drag to rotate (the view is the same as the molecule's).",
+"Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).",
 "First Brillouin zone (reciprocal lattice b₁, b₂, b₃, 2π included), special points and the band path in orange; hidden edges are dashed. Drag: rotate; double-click: reset view. The blue circle follows the k-point hovered on the band structure.",
 "First Brillouin zone of the cell sent to bind (reciprocal lattice b₁, b₂, b₃, 2π included), special points and the band path in orange. Hidden edges are dashed. Hover over a point for its coordinates.",
 "First name",

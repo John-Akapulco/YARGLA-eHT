@@ -936,5 +936,6 @@
  "isolated fragment": "شظية معزولة",
  "isosurfaces (Slater)": "أسطح متساوية القيمة (Slater)",
  "share of this FCO": "حصة هذا FCO",
- "share of this FO": "حصة هذا FO"
+ "share of this FO": "حصة هذا FO",
+ "Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).": "الفصوص الممتلئة: معامل موجب؛ الفصوص المفرغة: سالب. الحجم متناسب مع المعامل. الأسطح متساوية القيمة: ψ = +t بالأزرق، ψ = −t بالأحمر، محسوبة بمدارات Slater في bind (t: كسر من max|ψ|). اسحب للتدوير (العرض هو نفسه عرض الجزيء)."
 }
