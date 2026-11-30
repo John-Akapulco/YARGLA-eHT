@@ -256,6 +256,7 @@ if (!window.I18N) (function () {
       <input type="number" id="n3" min="1" max="6" value="1" style="width:46px"></span></span>
     <span><label><span data-l="fr">Taille des lobes</span><span data-l="en">Lobe size</span> </label><input type="range" id="lobe" min="0.2" max="2.5" step="0.05" value="1"></span>
     <label class="cryst"><input type="checkbox" id="showcell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
+    <label title="Combine s et p de chaque atome en une seule orbitale hybride (fonction angulaire c_s + √3·c_p·cosθ) / Combines the s and p of each atom into one hybrid orbital"><input type="checkbox" id="hyb"> <span data-l="fr">orbitales hybrides (s+p)</span><span data-l="en">hybrid orbitals (s+p)</span></label>
   </div>
   <div class="gallery" id="gallery"></div>
   <div class="flex" style="margin-top:12px">
@@ -1643,8 +1644,38 @@ function drawOrbital(svg, ko, nb, size) {
   for (const it of items) {
     const C = PX([dot(it.R, u), dot(it.R, w)]);
     const ga = el("g", {}, g);
+    // mode hybride : s et p de l'atome réunies en une seule fonction angulaire f(θ) = c_s + √3·|c_p|·cosθ
+    // (figure de révolution autour de l'axe du vecteur p ; parties radiales supposées égales)
+    const hybOn = $("hyb") && $("hyb").checked, pn0 = norm(it.p);
+    if (hybOn && pn0 > 1e-9) {
+      const ax = unit(it.p);
+      let ev = crossp(d, ax); if (norm(ev) < 1e-6) ev = u; ev = unit(ev);   // dans le plan de l'écran, ⟂ à l'axe
+      const NS = 90, K = 0.6 * L0 / cmax, pts2 = [];
+      for (let t = 0; t < NS; t++) {
+        const th = 2 * Math.PI * t / NS, n3 = add(mul(ax, Math.cos(th)), mul(ev, Math.sin(th)));
+        const f = it.s + Math.sqrt(3) * pn0 * Math.cos(th);
+        pts2.push({ f, X: C[0] + Math.abs(f) * K * dot(n3, u), Y: C[1] - Math.abs(f) * K * dot(n3, w), z: dot(n3, d) * f });
+      }
+      // découpe en tronçons de même signe (fermés par le centre)
+      let s0 = 0; for (let t = 0; t < NS; t++) if (pts2[t].f * pts2[(t + 1) % NS].f < 0) { s0 = (t + 1) % NS; break; }
+      const runs = []; let cur = [pts2[s0]];
+      for (let k = 1; k < NS; k++) {
+        const P = pts2[(s0 + k) % NS];
+        if (P.f * cur[0].f < 0) { runs.push(cur); cur = []; }
+        cur.push(P);
+      }
+      runs.push(cur);
+      runs.sort((a, b) => a.reduce((s, p) => s + p.z, 0) - b.reduce((s, p) => s + p.z, 0));
+      for (const run of runs) {
+        const pos = run[0].f > 0;
+        const style = pos ? { fill: "var(--pos)", "fill-opacity": 0.85, stroke: "var(--pos)", "stroke-width": 1 }
+                          : { fill: "#fff", "fill-opacity": 0.9, stroke: "var(--neg)", "stroke-width": 1.8 };
+        const dd = "M" + C[0] + "," + C[1] + " " + run.map(p => "L" + p.X.toFixed(1) + "," + p.Y.toFixed(1)).join(" ") + " Z";
+        el("path", { d: dd, ...style }, ga);
+      }
+    }
     // s : disque
-    const ls = Math.abs(it.s) / cmax * L0 * 0.75;
+    const ls = hybOn && pn0 > 1e-9 ? 0 : Math.abs(it.s) / cmax * L0 * 0.75;
     if (ls > 1.2) {
       const st = it.s > 0 ? { fill: "var(--pos)", "fill-opacity": 0.8, stroke: "var(--pos)" }
                           : { fill: "#fff", "fill-opacity": 0.9, stroke: "var(--neg)", "stroke-width": 1.8 };
@@ -1652,7 +1683,7 @@ function drawOrbital(svg, ko, nb, size) {
     }
     // p : une orbitale p orientée selon (cx, cy, cz)
     const pv = it.p, pn = norm(pv);
-    if (pn > 1e-9) {                                    // lobe arrière d'abord, lobe avant par-dessus
+    if (pn > 1e-9 && !hybOn) {                          // lobe arrière d'abord, lobe avant par-dessus
       const dir = unit(pv), L = [[dir, pn], [mul(dir, -1), -pn]].sort((a, b) => dot(a[0], d) - dot(b[0], d));
       for (const [v, val] of L) lobe(C, v, val, ga);
     }
@@ -2374,7 +2405,7 @@ function init() {
   $("band").onchange = () => setBand(+$("band").value);
   $("bprev").onclick = () => setBand(S.band - 1);
   $("bnext").onclick = () => setBand(S.band + 1);
-  for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell"]) $(id).oninput = () => { if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
+  for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell", "hyb"]) $(id).oninput = () => { if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
   initFrag();
   initLang(() => { texts(); drawPlots(); drawGallery(); if (BZV) { BZV.draw(); bzTable(BZS); bzNote(); } });
   drawPlots(); drawGallery(); setupBZ();

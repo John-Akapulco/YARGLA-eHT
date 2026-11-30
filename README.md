@@ -42,6 +42,10 @@ module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en Ja
 
 ## Installation
 
+**Installation automatique (macOS, Linux Debian/Ubuntu/Fedora)** : `./install.sh` installe les outils manquants,
+compile `bind` (YAeHMOP) et `ehtview`, crée un environnement Python `.venv` et écrit `eht-env.sh`
+(`source eht-env.sh` pour utiliser `eht-run` et `eht-gui`). Les étapes manuelles ci-dessous détaillent la même chose.
+
 Trois briques : `bind` (le calcul, en C), `ehtview` (Fortran) et les scripts Python.
 
 ### 1. Compiler `bind` (YAeHMOP)

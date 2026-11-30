@@ -29,3 +29,5 @@ __pycache__/
 # calculs lancés par eht-run / eht-gui
 *_eht/
 eht_calculs/
+.venv/
+eht-env.sh
