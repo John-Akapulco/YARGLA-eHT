@@ -49,13 +49,13 @@ contains
 
   subroutine fatal(msg)
     character(len=*), intent(in) :: msg
-    write(0, '(a)') 'ehtview: ERREUR : '//trim(msg)
+    write(0, '(a)') 'yargla-eht: ERREUR : '//trim(msg)
     error stop 1
   end subroutine fatal
 
   subroutine warn(msg)
     character(len=*), intent(in) :: msg
-    write(0, '(a)') 'ehtview: attention : '//trim(msg)
+    write(0, '(a)') 'yargla-eht: attention : '//trim(msg)
   end subroutine warn
 
   function itoa(i) result(s)

@@ -232,7 +232,7 @@ def vacuum_gaps(cell, frac):
 
 # Minimum de points k par direction en 1D et 2D (mode KSPACING) : la DOS est une somme de gaussiennes centrées sur
 # les niveaux aux points k ; une chaîne de 2 A n'aurait sinon que 11 points (6 après k = -k), espacés de ~0.4 eV au
-# milieu de la bande.  ehtview intègre la DOS par la méthode des tétraèdres (segments, triangles) : bords de bande
+# milieu de la bande.  yargla-eht intègre la DOS par la méthode des tétraèdres (segments, triangles) : bords de bande
 # exacts ; une grille assez fine rend les marches de l'interpolation linéaire invisibles.  Rapide en basse dimension.
 KMIN_LOWDIM = {1: 400, 2: 48}
 
@@ -792,7 +792,7 @@ def main(argv=None):
             pts += [(lab, [float(x) for x in sp[lab]]) for lab in labels]
         w("Band")
         if jump_after:
-            # lu par ehtview : segments (numérotés à partir de 0) qui sont des sauts
+            # lu par yargla-eht : segments (numérotés à partir de 0) qui sont des sauts
             w("; ehtview-jumps: " + " ".join(map(str, jump_after)))
         w(f"{a.band_npts}")
         w(f"{len(pts)}")
@@ -884,7 +884,7 @@ def main(argv=None):
     w("Print")
     w("orbital mapping")
     if dim:
-        w("levels")                     # énergies à chaque point k : DOS et COOP par la méthode des tétraèdres (ehtview)
+        w("levels")                     # énergies à chaque point k : DOS et COOP par la méthode des tétraèdres (yargla-eht)
     w("End_Print")
     for x in a.extra:
         w(x)

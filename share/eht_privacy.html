@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : données personnelles</title>
+<meta name="title-en" content="YARGLA-eHT: personal data">
+<!-- Page de confidentialité (RGPD), servie par scripts/eht-gui à /confidentialite ; contact : option --contact, lu dans /api/config. -->
+<style>
+  :root { --surface: #fff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f; --grid: #e3e3e0; --accent: #257de0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 14px 22px 12px; position: relative; padding-right: 110px; }
+  header a { font-size: 13px; }
+  h1 { font-size: 22px; margin: 6px 0 0; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--text2); }
+  #lang { position: absolute; top: 14px; right: 16px; display: flex; gap: 4px; }
+  #lang button { font: 12px system-ui; border: 1px solid #ccc; background: #fff; border-radius: 4px; padding: 2px 7px; cursor: pointer; opacity: .6; }
+  #lang button.on { opacity: 1; border-color: #888; font-weight: 600; }
+  main { max-width: 900px; margin: 0 auto; padding: 18px 22px 40px; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; margin: 0; }
+  dt { color: var(--text2); } dd { margin: 0; }
+  ul { margin: 4px 0; padding-left: 20px; } li { margin: 3px 0; }
+  .muted { color: var(--text2); font-size: 13px; }
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  </style>
+</head>
+<body>
+<header>
+  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
+  <h1><span data-l="fr">Données personnelles</span><span data-l="en">Personal data</span></h1>
+  <p><span data-l="fr">Ce que YARGLA-eHT conserve sur vous, pourquoi, combien de temps, et comment exercer vos droits.</span>
+     <span data-l="en">What YARGLA-eHT keeps about you, why, for how long, and how to exercise your rights.</span></p>
+  <div id="lang"></div><script>document.getElementById("lang").innerHTML = I18N.buttons();</script>
+</header>
+<main>
+  <div class="card">
+    <h2><span data-l="fr">Finalité</span><span data-l="en">Purpose</span></h2>
+    <p><span data-l="fr">YARGLA-eHT est un environnement d'enseignement de la chimie théorique (méthode de Hückel étendue). Le compte
+      sert uniquement à ranger vos fichiers et vos calculs dans votre espace, et à permettre à l'enseignant de suivre les
+      travaux pratiques.</span>
+      <span data-l="en">YARGLA-eHT is a teaching environment for theoretical chemistry (extended Hückel method). The account is
+      used only to keep your files and calculations in your space, and to let the instructor follow the lab sessions.</span></p>
+  </div>
+  <div class="card">
+    <h2><span data-l="fr">Données conservées</span><span data-l="en">Data kept</span></h2>
+    <ul data-l="fr">
+      <li>nom, prénom, promotion et identifiant (login) donnés à l'inscription, date de création du compte ;</li>
+      <li>mot de passe : seule une empreinte est gardée (PBKDF2-SHA256 avec sel), jamais le mot de passe lui-même ;</li>
+      <li>fichiers de structure et calculs que vous déposez ou lancez ;</li>
+      <li>pour une demande de statut d'enseignant : l'adresse électronique et le message que vous donnez ;</li>
+      <li>un cookie de session technique (<code>eht_session</code>), effacé à la déconnexion ou à la fermeture du navigateur ;
+        le choix de la langue est gardé dans votre navigateur. Aucun cookie publicitaire ni de mesure d'audience.</li>
+    </ul>
+    <ul data-l="en">
+      <li>last name, first name, class and login given at registration, account creation date;</li>
+      <li>password: only a fingerprint is kept (salted PBKDF2-SHA256), never the password itself;</li>
+      <li>structure files and calculations you upload or run;</li>
+      <li>for an instructor-status request: the email address and message you give;</li>
+      <li>a technical session cookie (<code>eht_session</code>), erased at logout or when the browser is closed; the language
+        choice is kept in your browser. No advertising or audience-measurement cookie.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2><span data-l="fr">Qui y a accès, où, combien de temps</span><span data-l="en">Who has access, where, for how long</span></h2>
+    <p><span data-l="fr">Les données restent sur le serveur qui héberge le site ; elles ne sont transmises à personne. Seuls les
+      administrateurs du site y ont accès. Les comptes sont supprimés à la fin de l'année universitaire, ou plus tôt sur
+      demande ; un compte supprimé est d'abord placé dans une corbeille réservée aux administrateurs, puis effacé.</span>
+      <span data-l="en">The data stay on the server hosting the site; they are passed to no one. Only the site administrators
+      can access them. Accounts are deleted at the end of the academic year, or earlier on request; a deleted account is
+      first moved to a bin reserved to administrators, then erased.</span></p>
+  </div>
+  <div class="card">
+    <h2><span data-l="fr">Vos droits et contact</span><span data-l="en">Your rights and contact</span></h2>
+    <p><span data-l="fr">Vous pouvez demander l'accès à vos données, leur correction ou leur suppression (règlement général sur
+      la protection des données, RGPD). Contact : <b class="contact">—</b>. Vous pouvez aussi vous adresser au délégué à la
+      protection des données de l'établissement qui héberge le site.</span>
+      <span data-l="en">You may ask for access to your data, their correction or their deletion (General Data Protection
+      Regulation, GDPR). Contact: <b class="contact">—</b>. You may also contact the data protection officer of the institution
+      hosting the site.</span></p>
+  </div>
+</main>
+<script>
+let LANG = I18N.lang;
+let CONTACT = "";
+const fillContact = () => document.querySelectorAll(".contact").forEach(e => { e.textContent = CONTACT || "—"; });
+function applyLang() { I18N.apply(LANG); fillContact(); document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.v === LANG)); }
+fetch("/api/config").then(r => r.json()).then(c => { CONTACT = c.contact || ""; fillContact(); }).catch(() => {});
+document.querySelectorAll("#lang button").forEach(b => b.onclick = () => { LANG = b.dataset.v; applyLang(); });
+applyLang();
+</script>
+</body>
+</html>

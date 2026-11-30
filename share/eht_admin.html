@@ -89,6 +89,19 @@ if (!window.I18N) (function () {
       email to the requester in your mail application: check it and send it (the local server does not send email).</span></p>
   </div>
 
+  <div class="card" id="signup-card">
+    <h2><span data-l="fr">Inscription des étudiants</span><span data-l="en">Student registration</span></h2>
+    <div class="row">
+      <label><input type="radio" name="su" value="open"> <span data-l="fr">libre</span><span data-l="en">open</span></label>
+      <label><input type="radio" name="su" value="code"> <span data-l="fr">sur code</span><span data-l="en">with a code</span></label>
+      <input type="text" id="su-code" maxlength="64" size="18" placeholder="code" autocomplete="off">
+      <label><input type="radio" name="su" value="closed"> <span data-l="fr">fermée</span><span data-l="en">closed</span></label>
+      <button type="button" id="su-go"><span data-l="fr">Enregistrer</span><span data-l="en">Save</span></button>
+      <span id="su-msg" class="muted"></span>
+    </div>
+    <p class="muted" style="font-size:12.5px"><span data-l="fr">Sur code : donnez le code en séance ; changez-le en fin de période d'inscription.</span><span data-l="en">With a code: give the code in class; change it when registration ends.</span></p>
+  </div>
+
   <div class="card">
     <h2><span data-l="fr">Comptes</span><span data-l="en">Accounts</span> <span class="muted" id="n-users"></span>
       <span class="hint"><input type="text" id="filter" placeholder="filtrer : nom, login, promotion" data-en-placeholder="filter: name, login, class" size="28"></span></h2>
@@ -301,6 +314,20 @@ $("filter").addEventListener("input", renderUsers);
   COMMON = runs.filter(r => !r.root.startsWith("u-") && r.root !== "exemples");
   renderCommon();
 })();
+// inscription des étudiants
+(async () => {
+  try {
+    const c = await (await fetch("/api/admin/signup")).json();
+    const r = document.querySelector(`input[name=su][value="${c.mode}"]`); if (r) r.checked = true;
+    document.getElementById("su-code").value = c.code || "";
+  } catch (e) { /* page ouverte hors serveur */ }
+})();
+document.getElementById("su-go").onclick = async () => {
+  const mode = (document.querySelector("input[name=su]:checked") || {}).value, code = document.getElementById("su-code").value;
+  const r = await fetch("/api/admin/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, code }) });
+  const j = await r.json().catch(() => ({}));
+  document.getElementById("su-msg").textContent = r.ok ? tr("enregistré", "saved") : ((LANG !== "fr" && j.error_en) || j.error || r.statusText);
+};
 </script>
 </body>
 </html>

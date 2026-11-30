@@ -7,7 +7,7 @@
 # Ce que fait le script :
 #   1. installe les outils de compilation (gfortran, cmake, compilateur C, python3, git) s'il en manque ;
 #   2. clone et compile YAeHMOP  (-> bind)           dans  $YAEHMOP_DIR   [~/codes/yaehmop]
-#   3. compile ehtview (Fortran)                      dans  ./bin/ehtview
+#   3. compile yargla-eht (Fortran)                   dans  ./bin/yargla-eht
 #   4. crée un environnement Python ./.venv (ASE, numpy, matplotlib, spglib)
 #   5. écrit ./eht-env.sh : à « sourcer » pour utiliser eht-run et eht-gui
 #
@@ -60,10 +60,10 @@ BIND="$YAEHMOP_DIR/tightbind/build/bind"
 PARMS="$YAEHMOP_DIR/tightbind/eht_parms.dat"
 [[ -f "$PARMS" ]] || die "eht_parms.dat introuvable"
 
-# ---- 3. ehtview -------------------------------------------------------------
-step "3/5  ehtview (Fortran)"
+# ---- 3. yargla-eht ----------------------------------------------------------
+step "3/5  yargla-eht (Fortran)"
 make -C "$here"
-[[ -x "$here/bin/ehtview" ]] || die "ehtview n'a pas été compilé"
+[[ -x "$here/bin/yargla-eht" ]] || die "yargla-eht n'a pas été compilé"
 
 # ---- 4. Python ----------------------------------------------------------------
 step "4/5  environnement Python (.venv)"

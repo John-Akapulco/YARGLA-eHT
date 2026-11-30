@@ -10,10 +10,10 @@ Sortie (JSON sur stdout) :
    "points": [{"E": [...], "C": [[...], ...], "pg": "C2v"}, ...]}   # énergies (eV), coefficients réels, groupe ponctuel
 ou {"error": "...", "error_en": "..."}.
 
-Chaque point : poscar2bind.py (même interpréteur, importé une fois) -> bind -> ehtview avec un gabarit réduit au
+Chaque point : poscar2bind.py (même interpréteur, importé une fois) -> bind -> yargla-eht avec un gabarit réduit au
 marqueur de données, d'où l'on relit les niveaux et les coefficients. Groupe ponctuel complet (notation de
 Schoenflies) par pymatgen (PointGroupAnalyzer, sans spglib), s'il est installé.
-Variables : EHT_BIND (bind), EHT_VIEW (ehtview). Licence BSD 2-clauses.
+Variables : EHT_BIND (bind), EHT_VIEW (yargla-eht). Licence BSD 2-clauses.
 """
 import concurrent.futures as cf
 import contextlib
@@ -55,7 +55,7 @@ def main():
     weighted = req.get("hij", "weighted") != "nonweighted"
     if not (1 <= len(geoms) <= MAX_POINTS) or any(not (1 <= len(g) <= MAX_ATOMS) for g in geoms):
         raise ValueError(f"de 1 à {MAX_POINTS} géométries de 1 à {MAX_ATOMS} atomes")
-    bind, view = find_bind(), os.environ.get("EHT_VIEW", str(HERE.parent / "bin" / "ehtview"))
+    bind, view = find_bind(), os.environ.get("EHT_VIEW", str(HERE.parent / "bin" / "yargla-eht"))
     import poscar2bind
     tmp = Path(tempfile.mkdtemp(prefix="walsh_"))
     try:
@@ -79,7 +79,7 @@ def main():
                                cwd=tmp, capture_output=True, text=True, timeout=120)
             s = (tmp / f"p{n:02d}.js").read_text() if r.returncode == 0 else ""
             if not s:
-                raise RuntimeError(f"ehtview a échoué au point {n + 1} : {(r.stdout + r.stderr)[-300:]}")
+                raise RuntimeError(f"yargla-eht a échoué au point {n + 1} : {(r.stdout + r.stderr)[-300:]}")
             d = json.loads(s[s.index("{"):s.rindex("}") + 1])
             ko = d["korb"][0]
             return d, {"E": ko["E"], "C": ko["re"], "pg": point_group(geoms[n])}

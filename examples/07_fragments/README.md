@@ -1,6 +1,6 @@
 # Méthode des orbitales de fragments : molécules
 
-Molécules (0D) découpées en fragments : diagramme d'interaction et diagramme d'OM de la page `ehtview`. Le calcul est fait par bind (mots-clés `FMO`
+Molécules (0D) découpées en fragments : diagramme d'interaction et diagramme d'OM de la page `yargla-eht`. Le calcul est fait par bind (mots-clés `FMO`
 et `FCO` de YAeHMOP) ; `poscar2bind.py --fragments` écrit la section des fragments.
 
 ## 0. Premiers cas : H₂ = H + H, HCl = H + Cl, H₃⁻ = (H···H) + H⁻

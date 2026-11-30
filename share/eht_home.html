@@ -129,7 +129,7 @@ if (!window.I18N) (function () {
   <p><span data-l="fr">Calculs YAeHMOP (<code>bind</code>) préparés depuis un POSCAR, un CIF ou un fichier xyz, et lus dans une page
     interactive : bandes, DOS, COOP et populations de Hamilton, orbitales cristallines, méthode des fragments.</span><span data-l="en">YAeHMOP (<code>bind</code>) calculations set up from a POSCAR, CIF or xyz file, and read in an interactive page:
     bands, DOS, COOP and Hamilton populations, crystal orbitals, fragment method.</span></p>
-  <p style="font-size:13px"><span data-l="fr">Concepteur :</span><span data-l="en">Designer:</span> <a href="/auteur">Gilles Frapper</a>
+  <p style="font-size:13px"><span data-l="fr">Concepteur :</span><span data-l="en">Designer:</span> <a href="/auteur">Gilles Frapper</a> · <a href="/confidentialite"><span data-l="fr">Données personnelles</span><span data-l="en">Personal data</span></a>
     <span class="muted">· IC2MP, UMR 7285 CNRS – <span data-l="fr">Université de Poitiers</span><span data-l="en">University of Poitiers</span></span></p>
   </div>
   <div id="acct"></div>
@@ -158,6 +158,8 @@ if (!window.I18N) (function () {
         <label><span data-l="fr">Mot de passe (8 caractères au moins)</span><span data-l="en">Password (at least 8 characters)</span><input type="password" id="c-pw" autocomplete="new-password"></label>
         <label><span data-l="fr">Confirmer</span><span data-l="en">Confirm</span><input type="password" id="c-pw2" autocomplete="new-password"></label>
       </div>
+      <div class="row" id="c-code-box" hidden><label><span data-l="fr">Code d'inscription (donné par l'enseignant)</span><span data-l="en">Signup code (given by the instructor)</span><input type="text" id="c-code" maxlength="64" autocomplete="off"></label></div>
+      <p class="muted" id="c-closed" hidden style="font-size:13px"><span data-l="fr">Les inscriptions sont fermées : demandez un compte à votre enseignant.</span><span data-l="en">Registration is closed: ask your instructor for an account.</span></p>
       <div class="row"><button type="submit" class="main" id="c-go"><span data-l="fr">Créer mon espace</span><span data-l="en">Create my space</span></button></div>
       <p class="muted" style="font-size:12.5px;margin:4px 0 0"><span data-l="fr">Votre espace garde les fichiers que vous modifiez dans l'éditeur (structures,
         paramètres eHT). Le mot de passe est conservé haché, jamais en clair.</span><span data-l="en">Your space keeps the files you edit in the editor
@@ -485,7 +487,7 @@ if (!window.I18N) (function () {
     <div class="card">
       <h2><span data-l="fr">Documentation</span><span data-l="en">Documentation</span></h2>
       <ul class="tight">
-        <li><a href="#doc=readme"><span data-l="fr">Documentation d'ehtview</span><span data-l="en">ehtview documentation</span></a>
+        <li><a href="#doc=readme"><span data-l="fr">Documentation de yargla-eht</span><span data-l="en">yargla-eht documentation</span></a>
           <span class="muted"><span data-l="fr">: installation, options, conventions (COOP, HP, DOS), fragments, limites</span><span data-l="en">: installation, options, conventions (COOP, HP, DOS), fragments, limits</span></span></li>
         <li><a href="#doc=exemples"><span data-l="fr">Les exemples</span><span data-l="en">The examples</span></a>
           <span class="muted"><span data-l="fr">: tableau des TP et façon de les lancer</span><span data-l="en">: table of the labs and how to run them</span></span></li>
@@ -648,13 +650,20 @@ function renderAcct(err) {
   $("a-new").onclick = ev => { ev.preventDefault(); $("create").classList.add("on"); window.scrollTo(0, 0); $("c-nom").focus(); };
 }
 $("c-cancel").onclick = () => $("create").classList.remove("on");
+// réglages du site : inscription libre, sur code ou fermée
+fetch("/api/config").then(r => r.ok ? r.json() : null).then(c => {
+  if (!c) return;
+  $("c-code-box").hidden = c.signup !== "code";
+  $("c-closed").hidden = c.signup !== "closed";
+  $("c-go").disabled = c.signup === "closed";
+}).catch(() => {});
 $("c-promo").onchange = () => { $("c-autre-box").hidden = $("c-promo").value !== "autre"; };
 $("c-go").onclick = async () => {
   const v = id => $(id).value;
   if (v("c-pw") !== v("c-pw2")) { $("c-msg").innerHTML = `<div class="msg err">${tr("les deux mots de passe diffèrent", "the two passwords differ")}</div>`; return; }
   try {
     ME = await api("/api/account/create", { nom: v("c-nom"), prenom: v("c-prenom"), promotion: v("c-promo"),
-      promotion_autre: v("c-autre"), login: v("c-login"), password: v("c-pw") });
+      promotion_autre: v("c-autre"), login: v("c-login"), password: v("c-pw"), code: v("c-code") });
     $("c-pw").value = $("c-pw2").value = ""; $("c-msg").innerHTML = "";
     $("create").classList.remove("on"); goSpace();
   } catch (e) { $("c-msg").innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }

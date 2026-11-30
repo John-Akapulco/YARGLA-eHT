@@ -1,14 +1,14 @@
-# ehtview : visualiser bandes, DOS, COOP/COHP et orbitales cristallines (Hückel étendu)
+# yargla-eht : visualiser bandes, DOS, COOP/COHP et orbitales cristallines (Hückel étendu)
 
 [![Licence : BSD-2-Clause](https://img.shields.io/badge/licence-BSD--2--Clause-blue.svg)](LICENSE)
 [![Fortran 2018](https://img.shields.io/badge/Fortran-2018-734f96.svg?logo=fortran&logoColor=white)](src/)
 
 > **YARGLA-eHT** : *Y'A des Réseaux, des Gaps, des Liaisons et des Atomes* (*Yet Another Resource for Grasping LCAO
 > Approaches*). Environnement d'enseignement des interactions orbitalaires par la méthode de Hückel étendue,
-> des molécules aux solides : `ehtview` (ci-dessous), l'interface web `eht-gui` et l'outil Hückel π (`/huckel`).
+> des molécules aux solides : `yargla-eht` (ci-dessous), l'interface web `eht-gui` et l'outil Hückel π (`/huckel`).
 > Concepteur : Gilles Frapper (IC2MP, UMR 7285 CNRS – Université de Poitiers).
 
-`ehtview` est un petit programme **Fortran 2018** qui lit les sorties du programme `bind` de
+`yargla-eht` est un petit programme **Fortran 2018** qui lit les sorties du programme `bind` de
 [YAeHMOP](https://github.com/greglandrum/yaehmop) (Hückel étendu pour solides). Il produit **une page HTML
 autonome**, qui s'ouvre par double-clic, sans serveur, sans bibliothèque et sans connexion :
 
@@ -33,7 +33,7 @@ module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en Ja
 
 | Dossier | Contenu |
 |---|---|
-| `src/`, `share/`, `Makefile` | le programme `ehtview` (Fortran) et le modèle de page HTML |
+| `src/`, `share/`, `Makefile` | le programme `yargla-eht` (Fortran) et le modèle de page HTML |
 | `scripts/eht-run` | une commande : structure → entrée → bind → page HTML |
 | `scripts/eht-gui` | interface locale dans le navigateur : préparer, lancer et retrouver les calculs |
 | `scripts/poscar2bind.py` | POSCAR / CIF / xyz → entrée bind 0D, 1D, 2D ou 3D (k-points, chemin de bandes, PDOS, COOP/HP, fragments) |
@@ -49,10 +49,10 @@ regénérée avec `python3 scripts/gen_sto_table.py eht_parms.dat`. La case « o
 représentation schématique plus rapide.
 
 **Installation automatique (macOS, Linux Debian/Ubuntu/Fedora)** : `./install.sh` installe les outils manquants,
-compile `bind` (YAeHMOP) et `ehtview`, crée un environnement Python `.venv` et écrit `eht-env.sh`
+compile `bind` (YAeHMOP) et `yargla-eht`, crée un environnement Python `.venv` et écrit `eht-env.sh`
 (`source eht-env.sh` pour utiliser `eht-run` et `eht-gui`). Les étapes manuelles ci-dessous détaillent la même chose.
 
-Trois briques : `bind` (le calcul, en C), `ehtview` (Fortran) et les scripts Python.
+Trois briques : `bind` (le calcul, en C), `yargla-eht` (Fortran) et les scripts Python.
 
 ### 1. Compiler `bind` (YAeHMOP)
 
@@ -73,21 +73,21 @@ make -j4                              # -> build/bind
 - `-DUSE_BLAS_LAPACK=ON` accélère les grosses mailles (option **non testée** ici).
 - Sous Linux : `sudo apt install build-essential cmake`, puis les mêmes commandes.
 - Facultatif : les utilitaires historiques `fit_dos`, `fit_coop`… (dans `tightbind/utils`) ne sont pas nécessaires ;
-  ils sont interactifs et `ehtview` / `bind2csv.py` les remplacent.
+  ils sont interactifs et `yargla-eht` / `bind2csv.py` les remplacent.
 
-### 2. Compiler `ehtview`
+### 2. Compiler `yargla-eht`
 
 Il faut `gfortran` (version 9 ou plus).
 
 ```bash
 # gfortran par conda (c'est ce qui a été fait ici : environnement « eht », gfortran 16.2)
 conda create -n eht -c conda-forge gfortran make
-cd ehtview
-conda run -n eht make          # -> bin/ehtview ; le modèle HTML est share/ehtview_template.html
+cd YARGLA-eHT
+conda run -n eht make          # -> bin/yargla-eht ; le modèle HTML est share/yargla_eht_template.html
 ```
 
 Le chemin du modèle HTML est inscrit dans l'exécutable à la compilation. Si on déplace le dossier, il faut
-recompiler, ou définir `EHTVIEW_TEMPLATE=/chemin/ehtview_template.html`.
+recompiler, ou définir `EHTVIEW_TEMPLATE=/chemin/yargla_eht_template.html`.
 
 ### 3. Scripts Python
 
@@ -171,7 +171,7 @@ calcul (0D molécule, 1D chaîne, 2D couche, 3D cristal), par dimensionnalité d
 034003), par caractère électronique (gap le long du chemin des bandes), par système chimique, par paramètres
 (standard ou ajustés), par dossier ou par date, et on les filtre par nom, formule ou élément. La **zone de Brillouin** de la maille s'affiche
 aussi, avec les points spéciaux et le chemin des bandes choisi (automatique ou saisi). « Calculer » lance le calcul en arrière-plan,
-affiche le journal, puis donne le lien vers la page ehtview. Les calculs sont rangés dans `./eht_calculs/NOM/`
+affiche le journal, puis donne le lien vers la page yargla-eht. Les calculs sont rangés dans `./eht_calculs/NOM/`
 (option `--workdir`) et restent accessibles dans la liste « Calculs déjà faits ».
 
 Le serveur n'utilise que la bibliothèque standard de Python et n'écoute que sur `127.0.0.1` : il n'est pas
@@ -185,19 +185,19 @@ scripts/eht-run -n diamant diamond.POSCAR --cohp --kspacing 0.2
 scripts/eht-run -v "-sigma 0.3 -nomid" --csv KC8.cif --primitive --cohp
 ```
 
-Les options d'eht-run se placent **avant** la structure (`-n NOM`, `-d DOSSIER`, `-v "options d'ehtview"`,
+Les options d'eht-run se placent **avant** la structure (`-n NOM`, `-d DOSSIER`, `-v "options de yargla-eht"`,
 `--csv`, `--no-open`) ; tout ce qui suit la structure va à `poscar2bind.py`. Si l'entrée bind n'a pas changé,
 bind n'est pas relancé. Programmes utilisés : `EHT_PYTHON` (défaut `python3`, doit avoir ASE), `EHT_BIND`
-(défaut : `bind` du PATH, sinon `~/codes/yaehmop/tightbind/build/bind`), `EHT_VIEW` (défaut `bin/ehtview`).
+(défaut : `bind` du PATH, sinon `~/codes/yaehmop/tightbind/build/bind`), `EHT_VIEW` (défaut `bin/yargla-eht`).
 
 ### Étape par étape
 
 ```bash
-export EHT_BIND=~/codes/yaehmop/tightbind/build/bind     # sinon ehtview cherche « bind » dans le PATH
+export EHT_BIND=~/codes/yaehmop/tightbind/build/bind     # sinon yargla-eht cherche « bind » dans le PATH
 
 python scripts/poscar2bind.py POSCAR --cohp -o phase.bind   # entrée bind (+ phase.bind.meta.json)
 $EHT_BIND phase.bind                  # le calcul principal (DOS, COOP, bandes)
-bin/ehtview phase.bind                # -> phase_view.html
+bin/yargla-eht phase.bind                # -> phase_view.html
 open phase_view.html                  # macOS ; xdg-open sous Linux
 
 python scripts/bind2csv.py phase.bind --fermi-zero   # facultatif : CSV + phase.png/.pdf
@@ -234,7 +234,7 @@ Pièges de l'entrée bind à connaître si on l'écrit à la main : les extrémi
 être les atomes de plus grand numéro ; dans les PDOS, la continuation `\` doit finir la ligne sans virgule avant ;
 les lignes sont limitées à 2048 caractères.
 
-`ehtview` lance lui-même deux à quatre petits calculs bind supplémentaires et les garde pour les fois suivantes :
+`yargla-eht` lance lui-même deux à quatre petits calculs bind supplémentaires et les garde pour les fois suivantes :
 
 | Fichier créé | Contenu | Relancé si… |
 |---|---|---|
@@ -277,7 +277,7 @@ DOS projetée sur chaque orbitale des fragments finis (`--fmo-pdos-max`, 40 orbi
 fragment fini coupé par le bord de la maille est d'abord recollé (translation de ses atomes par des vecteurs de
 réseau, le cristal ne change pas).
 
-`ehtview` lance deux petits calculs bind de plus (`.frag.bind` : orbitales des fragments isolés et leurs
+`yargla-eht` lance deux petits calculs bind de plus (`.frag.bind` : orbitales des fragments isolés et leurs
 coefficients ; pour un solide, `.fco.bind` : orbitales cristallines de fragments aux points k de la galerie). La
 page ajoute un panneau selon le cas :
 
@@ -363,7 +363,7 @@ reçoit `Lattice 1` ou `2` et ces seuls vecteurs ; les points k ont 1 ou 2 compo
   triangles en 2D, 6 tétraèdres par maille en 3D), puis intégrés exactement sur chaque intervalle d'énergie
   (Lehmann et Taut 1972, Blöchl 1994, sans correction). Les courbes sont nulles hors des bandes et les pics de van
   Hove restent aux bords. bind imprime les niveaux à chaque point k (`Print levels`, ajouté par `poscar2bind.py` ;
-  sinon ehtview lance un calcul `.lev.bind`). Les bâtons de bind fusionnent les états de même énergie : chaque état
+  sinon yargla-eht lance un calcul `.lev.bind`). Les bâtons de bind fusionnent les états de même énergie : chaque état
   reçoit la part de son bâton au prorata de son poids k. Un léger lissage gaussien (`-sigma`, 0,02 eV pour une
   chaîne, 0,1 eV sinon ; 0 = courbe brute) efface le hachage de l'interpolation, à aire constante.
 - `-smear gauss` : DOS et COOP d'origine de YAeHMOP, bâtons de bind élargis par des gaussiennes (σ = 0,15 eV par
@@ -410,7 +410,7 @@ de points (61 au plus).
   torsion autour d'une liaison de cycle est refusée.
 - **Repère.** Toutes les géométries sont tournées dans un repère commun : les axes C₂ et les plans miroirs d'une
   géométrie quelconque du chemin tombent sur x, y et z.
-- **Calcul.** `scripts/walsh_scan.py` enchaîne poscar2bind, bind et ehtview pour chaque géométrie, avec un gabarit
+- **Calcul.** `scripts/walsh_scan.py` enchaîne poscar2bind, bind et yargla-eht pour chaque géométrie, avec un gabarit
   réduit aux données. Il ajoute le groupe ponctuel complet (pymatgen `PointGroupAnalyzer`, sans spglib). Pour H₂O
   sur 19 points, le calcul prend environ 1 s.
 - **Courbes.** Les OM sont classées dans le groupe du chemin, c'est-à-dire le plus grand sous-groupe de D2h de la
@@ -434,6 +434,12 @@ de points (61 au plus).
   deux formules : la stabilisation de la HO 2a₁ (−0,37 eV à 20°) ne compense pas la montée du niveau 1e. L'argument
   de Walsh se lit donc sur la HO (choix « énergie de la HO »). Les tendances des OM
   restent la matière de l'analyse.
+
+## Mise en ligne
+
+Pour ouvrir YARGLA-eHT aux étudiants sur un serveur (HTTPS, inscription sur code, file d'attente des calculs,
+page « Données personnelles »), voir [`deploy/README.md`](deploy/README.md). Le dossier `deploy/` contient le script
+d'installation, le service systemd, les configurations nginx et Apache, la sauvegarde et un modèle de demande à la DSI.
 
 ## Langues de l'interface
 
@@ -487,9 +493,9 @@ Une page de résultats ouverte comme fichier, hors du serveur, ne propose que le
 | `share/eht_huckel.html` | page `/huckel` : constructeur de systèmes π, eHT π et Hückel simple (calcul dans la page) |
 | `src/m_lobster.f90` | lecture de `COHPCAR.lobster` / `COOPCAR.lobster` / `COBICAR.lobster` |
 | `src/m_json.f90` | écriture JSON minimale |
-| `src/ehtview.F90` | programme principal : options, axe des k, élargissement, écriture de la page |
-| `share/ehtview_template.html` | page (HTML + CSS + JS), les données sont insérées à la place de `/*__EHTVIEW_DATA__*/` |
-| `scripts/eht-run` | enchaînement poscar2bind.py → bind → ehtview (bash) |
+| `src/yargla_eht.F90` | programme principal : options, axe des k, élargissement, écriture de la page |
+| `share/yargla_eht_template.html` | page (HTML + CSS + JS), les données sont insérées à la place de `/*__EHTVIEW_DATA__*/` |
+| `scripts/eht-run` | enchaînement poscar2bind.py → bind → yargla-eht (bash) |
 | `scripts/eht-gui`, `share/eht_home.html`, `share/eht_gui.html`, `share/eht_editor.html` | serveur local (Python, bibliothèque standard), page d'accueil, formulaire, éditeur et espaces personnels |
 | `tests/run_tp.sh`, `tests/check_tp.py` | test de non-régression : calculs des fiches TP comparés aux corrigés |
 | `tests/check_dim.py` | test 0D / 1D / 2D de `poscar2bind.py` et de l'orientation des liaisons du COOP |

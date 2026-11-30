@@ -20,7 +20,7 @@ elif type -P bind >/dev/null; then BIND="$(type -P bind)"
 else BIND="$HOME/codes/yaehmop/tightbind/build/bind"; fi
 export EHT_PYTHON="$PY" EHT_BIND="$BIND"
 [[ -x "$BIND" ]] || { echo "bind introuvable ($BIND) : export EHT_BIND=..." >&2; exit 2; }
-[[ -x "$root/bin/ehtview" ]] || { echo "ehtview non compilé : make" >&2; exit 2; }
+[[ -x "$root/bin/yargla-eht" ]] || { echo "yargla-eht non compilé : make" >&2; exit 2; }
 
 # copie des seules entrées des fiches (pas de résultats d'anciens calculs)
 rm -rf "$work/examples"
@@ -39,8 +39,8 @@ run() {   # run ÉTIQUETTE commande... : journal dans ÉTIQUETTE.log
 
 echo "Calculs des fiches :"
 cd "$work/examples/01_chaine_H"
-run TP1_1A  bash -c "'$BIND' H_chaine.bind && ../../bin/ehtview H_chaine.bind -smear gauss -sigma 0.1"
-run TP1_2A  bash -c "'$BIND' H_chaine_2A.bind && ../../bin/ehtview H_chaine_2A.bind -smear gauss -sigma 0.3"
+run TP1_1A  bash -c "'$BIND' H_chaine.bind && ../../bin/yargla-eht H_chaine.bind -smear gauss -sigma 0.1"
+run TP1_2A  bash -c "'$BIND' H_chaine_2A.bind && ../../bin/yargla-eht H_chaine_2A.bind -smear gauss -sigma 0.3"
 cd "$work/examples/02_fluor_cubique"
 run TP2     "${R[@]}" -v "-smear gauss -sigma 0.3 -fatorb" F_cubique.POSCAR --kmesh 25 25 25 --pdos orbital --rcut 2.1 --cohp
 cd "$work/examples/03_diamant"

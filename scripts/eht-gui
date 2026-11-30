@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 eht-gui : petit serveur local pour préparer, lancer et regarder un calcul
-de Hückel étendu (YAeHMOP bind + ehtview) depuis le navigateur.
+de Hückel étendu (YAeHMOP bind + yargla-eht) depuis le navigateur.
 
     python3 scripts/eht-gui                 # ouvre http://127.0.0.1:8765
     python3 scripts/eht-gui --port 8800 --workdir ~/mes_calculs_eht --no-browser
 
 Le serveur n'écoute que sur 127.0.0.1 : il n'est pas joignable depuis un autre
 ordinateur. Il n'utilise que la bibliothèque standard de Python. Les calculs
-sont faits par scripts/eht-run (poscar2bind.py -> bind -> ehtview), un dossier
+sont faits par scripts/eht-run (poscar2bind.py -> bind -> yargla-eht), un dossier
 par calcul dans --workdir (défaut : ./eht_calculs).
 
 Le Python qui exécute poscar2bind.py doit avoir ASE : c'est celui qui lance
@@ -46,6 +46,7 @@ ADMIN = ROOT / "share" / "eht_admin.html"
 AUTHOR = ROOT / "share" / "eht_author.html"
 TEACHER = ROOT / "share" / "eht_teacher.html"      # administration pédagogique (enseignants)        # présentation du concepteur
 HUCKEL = ROOT / "share" / "eht_huckel.html"        # Hückel simple / eHT π : tout se calcule dans la page
+PRIVACY = ROOT / "share" / "eht_privacy.html"   # page de confidentialité (RGPD)
 WALSH = ROOT / "share" / "eht_walsh.html"
 WALSH_SCAN = HERE / "walsh_scan.py"
 WALSH_SLOTS = threading.BoundedSemaphore(2)       # deux balayages de Walsh à la fois au plus
@@ -190,7 +191,7 @@ EXAMPLES = {
                         "5σ donation, 2π* back-donation; DOS projected on the CO orbitals; FCO diagram"],
               "time": "45 min", "options": {**_MESH(10, 10, 1), "fragments": "auto", "cohp": True}},
 }
-DOCS = {"readme": (ROOT / "README.md", ["Documentation d'ehtview", "ehtview documentation"]),
+DOCS = {"readme": (ROOT / "README.md", ["Documentation de yargla-eht", "yargla-eht documentation"]),
         "exemples": (EX / "README.md", ["Les exemples", "The examples"]),
         "huckel": (EX / "09_huckel" / "TP_Huckel.md", ["TP Hückel : systèmes π et réactivité", "Hückel lab: π systems and reactivity"])}
 for _k, _e in EXAMPLES.items():
@@ -307,7 +308,7 @@ def poscar2bind_args(o):
     return a
 
 
-def ehtview_opts(o):
+def view_opts(o):
     v = ["-sigma", str(_num(o, "sigma", 0.0, 2.0))]
     smear = o.get("smear", "tetra")
     if smear not in ("tetra", "gauss"):
@@ -331,12 +332,13 @@ def structure_filename(o):
 class Jobs:
     """Calculs lancés en arrière-plan (un fil par calcul, un seul à la fois par nom)."""
 
-    def __init__(self, workdir, env):
+    def __init__(self, workdir, env, max_jobs=4):
         self.workdir = workdir
         self.env = env
         self.jobs = {}
         self.busy = set()
         self.lock = threading.Lock()
+        self.slots = threading.BoundedSemaphore(max(1, max_jobs))   # calculs simultanés ; les autres attendent
 
     def start(self, login, name, structure, fname, p2b, vopts, csv, params=None):
         """Lance un calcul dans l'espace de l'utilisateur : USERS/<login>/calculs/<nom>/."""
@@ -358,13 +360,15 @@ class Jobs:
             cmd.append("--csv")
         cmd += [str(d / fname)] + p2b
         jid = uuid.uuid4().hex[:12]
-        job = {"id": jid, "name": name, "login": login, "state": "running", "log": "", "t0": time.time(),
+        job = {"id": jid, "name": name, "login": login, "state": "queued", "log": "", "t0": time.time(),
                "base": f"/files/u-{login}/{name}/", "cmd": command_line(name, fname, shown, vopts, csv)}
         self.jobs[jid] = job
         threading.Thread(target=self._run, args=(job, cmd), daemon=True).start()
         return job
 
     def _run(self, job, cmd):
+        self.slots.acquire()                        # file d'attente : « queued » tant qu'aucune place n'est libre
+        job["state"], job["t0"] = "running", time.time()
         try:
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, env=self.env, bufsize=1)
@@ -376,6 +380,7 @@ class Jobs:
             job["log"] += f"\nerreur : {e}\n"
             job["state"] = "error"
         finally:
+            self.slots.release()
             job["seconds"] = round(time.time() - job["t0"], 1)
             with self.lock:
                 self.busy.discard((job["login"], job["name"]))
@@ -408,9 +413,38 @@ class Jobs:
 
 SCAN_ROOTS = []           # [(clé, dossier)] : calculs de l'interface, exemples, dossiers --scan
 
+# Mise en ligne (deploy/README.md) : cookie « Secure » derrière HTTPS, inscription ouverte, sur code ou fermée,
+# contact de la page de confidentialité. L'inscription se règle aussi depuis la page d'administration
+# (fichier USERS/inscription.json, prioritaire sur --signup).
+CONF = {"https": False, "signup": "open", "contact": ""}
+SIGNUP_MODES = ("open", "code", "closed")
+
+
+def signup_conf():
+    f = USERS / "inscription.json"
+    try:
+        c = json.loads(f.read_text())
+        if c.get("mode") in SIGNUP_MODES:
+            return {"mode": c["mode"], "code": str(c.get("code") or "")}
+    except (OSError, ValueError):
+        pass
+    return {"mode": CONF["signup"], "code": os.environ.get("EHT_SIGNUP_CODE", "")}
+
+
+def save_signup(b):
+    mode, code = str(b.get("mode") or ""), str(b.get("code") or "").strip()
+    if mode not in SIGNUP_MODES:
+        raise BadInput("mode d'inscription : open, code ou closed", "signup mode: open, code or closed")
+    if mode == "code" and not 4 <= len(code) <= 64:
+        raise BadInput("code d'inscription : 4 à 64 caractères", "signup code: 4 to 64 characters")
+    f = USERS / "inscription.json"
+    f.write_text(json.dumps({"mode": mode, "code": code}, ensure_ascii=False))
+    os.chmod(f, 0o600)
+    return {"mode": mode, "code": code}
+
 
 def find_runs(root, maxdepth=4):
-    """Entrées bind qui ont une sortie, sous root (dossiers cachés et fichiers internes d'ehtview exclus)."""
+    """Entrées bind qui ont une sortie, sous root (dossiers cachés et fichiers internes de yargla-eht exclus)."""
     root = Path(root)
     if not root.is_dir():
         return []
@@ -912,6 +946,13 @@ def instructor_request(b, login):
 
 
 def create_account(b):
+    sc = signup_conf()
+    if sc["mode"] == "closed":
+        raise BadInput("les inscriptions sont fermées : demandez un compte à l'enseignant",
+                       "registration is closed: ask your instructor for an account")
+    if sc["mode"] == "code" and not hmac.compare_digest(str(b.get("code") or "").strip(), sc["code"]):
+        time.sleep(0.5)
+        raise BadInput("code d'inscription incorrect (donné par l'enseignant)", "wrong signup code (given by the instructor)")
     nom, prenom = str(b.get("nom") or "").strip(), str(b.get("prenom") or "").strip()
     promo, autre = str(b.get("promotion") or ""), str(b.get("promotion_autre") or "").strip()
     login, pw = str(b.get("login") or "").strip().lower(), str(b.get("password") or "")
@@ -1281,7 +1322,7 @@ class Handler(BaseHTTPRequestHandler):
     def _start_session(self, login, a):
         tok = secrets.token_urlsafe(32)
         SESSIONS[tok] = login
-        cookie = f"eht_session={tok}; Path=/; HttpOnly; SameSite=Strict"
+        cookie = f"eht_session={tok}; Path=/; HttpOnly; SameSite=Strict" + ("; Secure" if CONF["https"] else "")
         return self._send(200, public_account(login, a), headers=[("Set-Cookie", cookie)])
 
     def _same_origin(self):
@@ -1320,6 +1361,10 @@ class Handler(BaseHTTPRequestHandler):
                   for k, e in EXAMPLES.items()]
             return self._send(200, {**read_pedago(), "can_edit": is_instructor(login), "examples": ex,
                                     "huckel": huckel_catalogue() if is_instructor(login) else []})
+        if path == "/api/config":                       # réglages publics (jamais le code d'inscription)
+            return self._send(200, {"signup": signup_conf()["mode"], "contact": CONF["contact"]})
+        if path in ("/confidentialite", "/confidentialite/", "/privacy"):
+            return self._send(200, PRIVACY.read_bytes(), "text/html; charset=utf-8")
         if path in ("/auteur", "/auteur/"):
             return self._send(200, AUTHOR.read_bytes(), "text/html; charset=utf-8")
         if path == "/api/remerciements":                # lecture publique ; « admin » : l'éditeur s'affiche
@@ -1337,6 +1382,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(403, err("réservé aux administrateurs", "administrators only"))
             q = parse_qs(urlparse(self.path).query)
             try:
+                if path == "/api/admin/signup":
+                    return self._send(200, signup_conf())
                 if path == "/api/admin/users":
                     return self._send(200, admin_users(self.jobs))
                 if path == "/api/admin/user":
@@ -1437,7 +1484,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/account/logout":
                 SESSIONS.pop(tok, None)
                 return self._send(200, {"login": None},
-                                  headers=[("Set-Cookie", "eht_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")])
+                                  headers=[("Set-Cookie", "eht_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict" + ("; Secure" if CONF["https"] else ""))])
             if path == "/api/userfile/save":
                 return self._send(200, save_user_file(body, login, self.env))
             if path == "/api/pedagogie":
@@ -1452,6 +1499,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not (login and is_admin(login)):
                     return self._send(403, err("réservé aux administrateurs", "administrators only"))
                 return self._send(200, {**save_thanks(body, login), "admin": True})
+            if path == "/api/admin/signup":
+                if not is_admin(login):
+                    return self._send(403, err("réservé aux administrateurs", "administrators only"))
+                return self._send(200, save_signup(body))
             if path == "/api/admin/action":
                 if not is_admin(login):
                     return self._send(403, err("réservé aux administrateurs", "administrators only"))
@@ -1474,13 +1525,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/preview":
                 r = preview(self.jobs.workdir, self.env, structure, fname, p2b, params)
                 shown = p2b + (["--params", params[0]] if params else [])
-                r["cmd"] = command_line(name or "phase", fname, shown, ehtview_opts(o), o.get("csv"))
+                r["cmd"] = command_line(name or "phase", fname, shown, view_opts(o), o.get("csv"))
                 return self._send(200, r)
             if path == "/api/run":
                 if not NAME_RE.match(name) or name in (".", ".."):
                     raise BadInput("nom du calcul : lettres, chiffres, _ . + - (64 caractères au plus)",
                                "run name: letters, digits, _ . + - (64 characters max)")
-                job = self.jobs.start(login, name, structure, fname, p2b, ehtview_opts(o), bool(o.get("csv")), params)
+                job = self.jobs.start(login, name, structure, fname, p2b, view_opts(o), bool(o.get("csv")), params)
                 return self._send(200, job)
             self._send(404, err("introuvable", "not found"))
         except BadInput as e:
@@ -1530,11 +1581,20 @@ def main():
     p.add_argument("--workdir", default="eht_calculs", help="dossier des calculs [./eht_calculs]")
     p.add_argument("--no-browser", action="store_true", help="ne pas ouvrir le navigateur")
     p.add_argument("--users", help="dossier des espaces des utilisateurs [à côté du dossier des calculs : eht_utilisateurs]")
+    p.add_argument("--https", action="store_true",
+                   help="site servi en HTTPS par un proxy (nginx, Apache) : cookie de session « Secure »")
+    p.add_argument("--signup", choices=SIGNUP_MODES, default="open",
+                   help="inscription : open (libre), code (code donné par l'enseignant, variable EHT_SIGNUP_CODE), closed ; "
+                        "modifiable ensuite dans la page d'administration")
+    p.add_argument("--max-jobs", type=int, default=4, help="calculs simultanés, les autres attendent [4]")
+    p.add_argument("--contact", default="", help="adresse de contact affichée dans la page de confidentialité")
     p.add_argument("--scan", action="append", default=[], metavar="DOSSIER",
                    help="autre dossier de calculs à lister (répétable) ; les exemples du dépôt sont toujours listés")
     a = p.parse_args()
+    CONF.update(https=a.https, signup=a.signup, contact=a.contact)
 
     env = dict(os.environ, EHT_PYTHON=find_python())
+    env.pop("EHT_SIGNUP_CODE", None)              # le code d'inscription ne passe pas aux calculs
     workdir = Path(a.workdir).expanduser().resolve()
     workdir.mkdir(parents=True, exist_ok=True)
     SCAN_ROOTS.append(("calculs", workdir))
@@ -1549,7 +1609,7 @@ def main():
         while key in dict(SCAN_ROOTS):
             key += "_"
         SCAN_ROOTS.append((key, d))
-    Handler.jobs = Jobs(workdir, env)
+    Handler.jobs = Jobs(workdir, env, a.max_jobs)
     Handler.env = env
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
@@ -1564,6 +1624,7 @@ def main():
     print(f"          anciens calculs communs (visibles des administrateurs) : {workdir}", flush=True)
     for key, d in SCAN_ROOTS[1:]:
         print(f"          listés aussi : {d}  [{key}]", flush=True)
+    print(f"          inscription : {signup_conf()['mode']} ; HTTPS : {'oui' if a.https else 'non'} ; calculs simultanés : {a.max_jobs}", flush=True)
     print("Ctrl-C pour arrêter.", flush=True)
     if not a.no_browser:
         threading.Timer(0.5, webbrowser.open, args=(url,)).start()

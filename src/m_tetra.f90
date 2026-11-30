@@ -485,8 +485,8 @@ contains
       changed = .false.
     end if
     done = .false.
-    open(newunit=u, file='.ehtview_tmp_levels', status='replace', action='write')
-    write(u, '(a)') '; ---- copie de '//trim(src)//' avec « Print levels » (ehtview, méthode des tétraèdres) ----'
+    open(newunit=u, file='.yargla_tmp_levels', status='replace', action='write')
+    write(u, '(a)') '; ---- copie de '//trim(src)//' avec « Print levels » (yargla-eht, méthode des tétraèdres) ----'
     do i = 1, nl
       write(u, '(a)') trim(L(i))
       if (.not. done .and. lower(trim(adjustl(L(i)))) == 'print') then
@@ -500,7 +500,7 @@ contains
       write(u, '(a)') 'End_Print'
     end if
     close(u)
-    call read_all_lines('.ehtview_tmp_levels', L, nl)
+    call read_all_lines('.yargla_tmp_levels', L, nl)
     if (.not. changed) then
       changed = (nl /= no)
       if (.not. changed) changed = any(L(1:nl) /= old(1:no))
@@ -512,7 +512,7 @@ contains
       end do
       close(u)
     end if
-    open(newunit=u, file='.ehtview_tmp_levels', status='old')
+    open(newunit=u, file='.yargla_tmp_levels', status='old')
     close(u, status='delete')
   end subroutine write_levels_input
 

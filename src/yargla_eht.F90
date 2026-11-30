@@ -1,6 +1,6 @@
-!> ehtview -- visualiseur léger pour les calculs Hückel étendu de YAeHMOP (bind).
+!> yargla-eht -- visualiseur léger pour les calculs Hückel étendu de YAeHMOP (bind).
 !>
-!> Usage :  ehtview foo.bind [options]
+!> Usage :  yargla-eht foo.bind [options]
 !>
 !> Lit foo.bind.out et foo.bind.band (bind doit avoir tourné), lance si besoin
 !> deux petits calculs bind supplémentaires (orbitales à quelques points k,
@@ -26,7 +26,7 @@
 !>   -bind EXE       exécutable bind      [variable EHT_BIND, sinon « bind »]
 !>   -template F     modèle HTML          [variable EHTVIEW_TEMPLATE, sinon celui de l'installation]
 !>   -o F            fichier HTML produit [foo_view.html]
-program ehtview
+program yargla_eht
   use m_util
   use m_bindout
   use m_kruns
@@ -37,7 +37,7 @@ program ehtview
   implicit none
 
 #ifndef TEMPLATE_DEFAULT
-#define TEMPLATE_DEFAULT "ehtview_template.html"
+#define TEMPLATE_DEFAULT "yargla_eht_template.html"
 #endif
 
   character(len=LL) :: bindfile = '', base, outhtml = '', templ = '', bindexe = '', arg
@@ -106,7 +106,7 @@ program ehtview
   ! ---------------------------------------------------------------- lecture
   if (.not. file_exists(trim(bindfile)//'.out')) &
     call fatal(trim(bindfile)//'.out absent : lancez d''abord  bind '//trim(bindfile))
-  write(*, '(a)') 'ehtview : lecture de '//trim(bindfile)//'.out'
+  write(*, '(a)') 'yargla-eht : lecture de '//trim(bindfile)//'.out'
   call read_bind_out(trim(bindfile)//'.out', r)
   call read_input_info(bindfile, is_hp, nhp, jumps, njumps)
   do i = 1, r%ncoop
@@ -262,7 +262,7 @@ program ehtview
 
   ! ------------------------------------------------------------- écriture
   call write_html()
-  write(*, '(a)') 'ehtview : page écrite -> '//trim(outhtml)
+  write(*, '(a)') 'yargla-eht : page écrite -> '//trim(outhtml)
 
 contains
 
@@ -271,7 +271,7 @@ contains
     character(len=LL) :: a2
     n = command_argument_count()
     if (n == 0) then
-      write(*, '(a)') 'usage : ehtview foo.bind [-sigma S] [-de D] [-k LAB k1 k2 k3]... [-nospecial]'
+      write(*, '(a)') 'usage : yargla-eht foo.bind [-sigma S] [-de D] [-k LAB k1 k2 k3]... [-nospecial]'
       write(*, '(a)') '                 [-noorb] [-nofat] [-fatorb] [-lobster COHPCAR.lobster] [-lobcoop COOPCAR.lobster]'
       write(*, '(a)') '                 [-lobcobi COBICAR.lobster]'
       write(*, '(a)') '                 [-bind EXE] [-template F] [-o page.html]'
@@ -715,4 +715,4 @@ contains
     if (.not. done) call fatal('marqueur /*__EHTVIEW_DATA__*/ absent du modèle '//trim(templ))
   end subroutine write_html
 
-end program ehtview
+end program yargla_eht

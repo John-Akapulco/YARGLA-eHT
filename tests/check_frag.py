@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test de l'analyse par fragments (poscar2bind.py --fragments, bind FMO / FCO, ehtview).
+"""Test de l'analyse par fragments (poscar2bind.py --fragments, bind FMO / FCO, yargla-eht).
 
   * éthylène (0D) découpé en deux CH2 : la DOS projetée sur les 12 orbitales de fragments intègre les 12 électrons,
     les occupations des orbitales de fragments font 12, les lignes de la matrice de charge OM x OF font 1, les deux
@@ -26,7 +26,7 @@ from ase.io import write
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P2B = os.path.join(ROOT, "scripts", "poscar2bind.py")
-EHTVIEW = os.path.join(ROOT, "bin", "ehtview")
+EHTVIEW = os.path.join(ROOT, "bin", "yargla-eht")
 BIND = os.environ.get("EHT_BIND") or os.path.expanduser("~/codes/yaehmop/tightbind/build/bind")
 os.environ["EHT_BIND"] = BIND
 work = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="eht_frag.")

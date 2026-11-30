@@ -4,7 +4,7 @@ build/
 *.o
 *.mod
 
-# sorties de bind et fichiers créés par ehtview
+# sorties de bind et fichiers créés par yargla-eht
 *.out
 *.status
 *.log

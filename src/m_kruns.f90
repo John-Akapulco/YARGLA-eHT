@@ -67,7 +67,7 @@ contains
         call skip_data(n)
       else if (startswith(key, 'K POINTS') .or. startswith(key, 'KPOINTS') &
                .or. startswith(key, 'K-POINTS')) then
-        if (index(key, 'AUTO') > 0) call fatal('« K points auto » non pris en charge par ehtview ; '// &
+        if (index(key, 'AUTO') > 0) call fatal('« K points auto » non pris en charge par yargla-eht ; '// &
              'donnez une liste explicite de points k (poscar2bind.py le fait).')
         call skip_data(1)
         n = to_int(adjustl(L(i)))
@@ -108,14 +108,14 @@ contains
       else if (startswith(key, 'JUST AVERA') .or. startswith(key, 'NO TOTAL DOS')) then
         cycle                                   ! retiré : nous ajoutons ce qu'il faut
       else if (startswith(key, 'WALSH')) then
-        call fatal('les calculs Walsh ne sont pas pris en charge par ehtview')
+        call fatal('les calculs Walsh ne sont pas pris en charge par yargla-eht')
       else
         if (startswith(key, 'AVERAGE PROP')) has_avg = .true.
         call push(L(i))
       end if
     end do
 
-    call push('; ---- ajouté par ehtview (mode '//trim(mode)//') ----')
+    call push('; ---- ajouté par yargla-eht (mode '//trim(mode)//') ----')
     if (.not. has_avg) call push('Average Properties')
     call push('No Total DOS')
     call push('K Points')

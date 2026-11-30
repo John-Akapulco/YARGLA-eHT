@@ -14,9 +14,9 @@ if (!window.I18N) (function () {
     buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
   document.documentElement.lang = l === "en" ? "en-US" : "fr";
 })();</script>
-<title>ehtview</title>
+<title>yargla-eht</title>
 <!--
-  ehtview -- page produite par le programme Fortran « ehtview » à partir des
+  yargla-eht -- page produite par le programme Fortran « yargla-eht » à partir des
   sorties de YAeHMOP (bind). Fichier autonome : aucune bibliothèque, aucun
   serveur. Les données sont dans la constante DATA (plus bas).
   Licence : BSD 2-clauses (comme YAeHMOP).
@@ -90,7 +90,7 @@ if (!window.I18N) (function () {
 
 <header>
   <div class="lang" id="lang"></div>
-  <h1 id="title">ehtview</h1>
+  <h1 id="title">yargla-eht</h1>
   <div class="meta" id="meta"></div>
 </header>
 
@@ -833,7 +833,7 @@ function makePanel(parent, { title, width, xlabel, xmin, xmax, yaxis = false, sy
   tt.appendChild(btn);
   div.appendChild(tt);
   const svg = el("svg", { width, height: H, viewBox: `0 0 ${width} ${H}` }, div);
-  btn.onclick = () => download(svg, file || "ehtview.svg");
+  btn.onclick = () => download(svg, file || "yargla-eht.svg");
   parent.appendChild(div);
   if (symmetric) { const a = Math.max(Math.abs(xmin), Math.abs(xmax)) || 1; xmin = -a; xmax = a; }
   const X = x => m.l + (x - xmin) / (xmax - xmin) * (width - m.l - m.r);
@@ -897,8 +897,8 @@ function drawPlots() {
   drawDOS(root, E);
   const coops = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind !== "HP");
   const hps = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind === "HP");
-  if (coops.length) drawCurves(root, E, coops, tr("COOP par liaison", "COOP per bond"), "COOP", 1, "ehtview_coop.svg");
-  if (hps.length) drawCurves(root, E, hps, "−HP ≈ −COHP (eV)", "−HP", -1, "ehtview_hp.svg");
+  if (coops.length) drawCurves(root, E, coops, tr("COOP par liaison", "COOP per bond"), "COOP", 1, "yargla-eht_coop.svg");
+  if (hps.length) drawCurves(root, E, hps, "−HP ≈ −COHP (eV)", "−HP", -1, "yargla-eht_hp.svg");
   if (D.lobster) drawLobster(root, D.lobster, "−COHP LOBSTER (eV)", -1);
   if (D.lobster_coop) drawLobster(root, D.lobster_coop, "COOP LOBSTER", 1);
   if (D.lobster_cobi) drawLobster(root, D.lobster_cobi, "COBI LOBSTER", 1);
@@ -910,7 +910,7 @@ function drawPlots() {
 function drawBands(root, sh) {
   const B = D.bands, x = B.x;
   const P = makePanel(root, { title: tr("Structure de bandes", "Band structure"), width: 500, xlabel: "",
-                              xmin: x[0], xmax: x[x.length - 1], yaxis: true, file: tr("ehtview_bandes.svg", "ehtview_bands.svg") });
+                              xmin: x[0], xmax: x[x.length - 1], yaxis: true, file: tr("yargla-eht_bandes.svg", "yargla-eht_bands.svg") });
   const { plot, X, Y, svg, m, H } = P;
   for (const t of B.ticks) {
     el("line", { x1: X(t.x), x2: X(t.x), y1: m.t, y2: H - m.b, stroke: "#d0d0d0" }, plot);
@@ -1019,7 +1019,7 @@ function drawDOS(root, E) {
   const shown = items.filter(it => !S.hidden.has(it.key));
   const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
   const P = makePanel(root, { title: "DOS", width: 190, xlabel: tr("états/eV/maille", "states/eV/cell"), xmin: 0, xmax: mx,
-                              yaxis: !D.bands, file: "ehtview_dos.svg" });
+                              yaxis: !D.bands, file: "yargla-eht_dos.svg" });
   for (const it of shown) {
     if (it.key === "dos:tot") {
       const d = pathFrom([0, ...it.y, 0], [E[0], ...E, E[E.length - 1]], P.X, P.Y);
@@ -1061,7 +1061,7 @@ function drawLobster(root, L, xlabel, sign) {
   const shown = items.filter(it => !S.hidden.has(it.key));
   const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
   const P = makePanel(root, { title: (L.kind === "COBI" ? "COBI " : "") + tr("LOBSTER (liant > 0)", "LOBSTER (bonding > 0)"), width: 200, xlabel, xmin: -mx, xmax: mx,
-                              symmetric: true, file: "ehtview_lobster.svg" });
+                              symmetric: true, file: "yargla-eht_lobster.svg" });
   el("line", { x1: P.X(0), x2: P.X(0), y1: P.m.t, y2: P.H - P.m.b, stroke: "#aaa" }, P.plot);
   for (const it of shown)
     el("path", { d: pathFrom(it.y, E, P.X, P.Y), fill: "none", stroke: it.color, "stroke-width": 1.4 }, P.plot);
@@ -2183,7 +2183,7 @@ function drawMOLevels() {
     syncInputs(); drawPlots();
   }, { passive: false });
   const b = document.createElement("button"); b.textContent = "SVG"; b.title = tr("Exporter en SVG", "Export as SVG");
-  b.onclick = () => download(svg, "ehtview_diagramme_OM.svg"); host.appendChild(b);
+  b.onclick = () => download(svg, "yargla-eht_diagramme_OM.svg"); host.appendChild(b);
   // OM choisie
   const i = S.band - 1;
   $("mol-sel").innerHTML = (SYM ? `${tr("Groupe ponctuel", "Point group")} ${axesNote(SYM.pg)}<br>` : "") +
@@ -2428,7 +2428,7 @@ function drawFragMol() {
   const fst = FR.fragments.map((fr, f) => ({ idx: fr.atoms, colorOf: () => FCOL(f) }));
   const structs = [fst[0], { idx: D.atoms.map((a, i) => i), colorOf: i => fragOf.has(i) ? FCOL(fragOf.get(i)) : "#333" }, ...fst.slice(1)];
   drawInteraction($("fmol-diag"), { cols, center, weight: (i, g) => M.q[i][g], thr, major, deg: $("fdeg").value, structs,
-    selected: S.band - 1, file: "ehtview_diagramme_fragments.svg", onClick: i => setBand(i + 1) });
+    selected: S.band - 1, file: "yargla-eht_diagramme_fragments.svg", onClick: i => setBand(i + 1) });
   const i = S.band - 1;
   $("fmol-sel").innerHTML = M.E[i] === undefined ? "" :
     `<b>${tr("OM", "MO")} n°${i + 1}</b> ${symHTML(moSym(i))} · E = ${fmt(M.E[i] - shift(), 3)} eV · ${tr("occupation", "occupation")} ${fmt(M.occ[i], 2)}<br>` +
@@ -2457,7 +2457,7 @@ function drawFragSolid() {
     const mx = visibleMax(E, (proj.length ? proj : shown).map(it => it.y)) * 1.1;
     const P = makePanel(root, { title: tr("DOS projetée sur les orbitales de fragments", "DOS projected on fragment orbitals"),
                                 width: 360, xlabel: tr("états/eV/maille", "states/eV/cell"), xmin: 0, xmax: mx, yaxis: true,
-                                file: "ehtview_dos_fragments.svg" });
+                                file: "yargla-eht_dos_fragments.svg" });
     const ef = D.has_fermi ? D.fermi - sh : null;
     for (const it of shown) {
       if (it.key === "fdos:tot") {
@@ -2497,7 +2497,7 @@ function drawFragSolid() {
   const fc = fragColumns(g => K.fe[g], null, "FCO");
   const { cols, center: ci } = arrange(fc, center);
   drawInteraction($("fsol-diag"), { cols, center: ci, weight: (i, g) => K.q[i][g], thr, deg: $("fsdeg").value,
-    selected: S.fsel, file: `ehtview_FCO_${K.label}.svg`, dots: false, onClick: i => { S.fsel = S.fsel === i ? null : i; drawFragSolid(); } });
+    selected: S.fsel, file: `yargla-eht_FCO_${K.label}.svg`, dots: false, onClick: i => { S.fsel = S.fsel === i ? null : i; drawFragSolid(); } });
   $("fsol-sel").innerHTML = (S.fsel === null || S.fsel === undefined || !K.E[S.fsel]) ? "" :
     `<b>${tr("bande", "band")} ${S.fsel + 1}</b> ${tr("en", "at")} ${greek(K.label)} · E = ${fmt(K.E[S.fsel] - shift(), 3)} eV<br>` + compTip(K.q[S.fsel], "FCO");
 }
@@ -2609,7 +2609,7 @@ function molLayout() {
 }
 
 function init() {
-  document.title = "ehtview — " + D.title;
+  document.title = "yargla-eht — " + D.title;
   $("title").textContent = D.title;
   if (MOL) molLayout();
   texts();

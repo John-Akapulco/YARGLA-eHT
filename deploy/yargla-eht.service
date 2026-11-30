@@ -1,0 +1,35 @@
+# Service systemd de YARGLA-eHT : /etc/systemd/system/yargla-eht.service
+#   systemctl daemon-reload && systemctl enable --now yargla-eht
+#   journalctl -u yargla-eht -f          (journal)
+# Le serveur n'écoute que sur 127.0.0.1:8765 ; le proxy HTTPS (nginx ou Apache) est seul exposé.
+# Adapter « yargla » (utilisateur de service) si besoin.
+[Unit]
+Description=YARGLA-eHT (Hückel étendu, enseignement)
+After=network.target
+
+[Service]
+Type=simple
+User=yargla
+Group=yargla
+WorkingDirectory=/home/yargla
+EnvironmentFile=/etc/yargla-eht.env
+ExecStart=/home/yargla/venv/bin/python /home/yargla/YARGLA-eHT/scripts/eht-gui --port 8765 --no-browser --https \
+  --workdir /home/yargla/donnees/calculs --users /home/yargla/donnees/utilisateurs \
+  --signup ${SIGNUP} --max-jobs ${MAX_JOBS} --contact ${CONTACT}
+Restart=on-failure
+RestartSec=5
+# durcissement : le service n'écrit que dans ses données ; /tmp privé
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=/home/yargla/donnees
+BindReadOnlyPaths=/home/yargla/YARGLA-eHT /home/yargla/venv /home/yargla/codes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LimitNPROC=512
+MemoryMax=6G
+
+[Install]
+WantedBy=multi-user.target

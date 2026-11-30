@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # eht-run : de la structure à la page HTML en une commande.
 #
-#   POSCAR/CIF --poscar2bind.py--> NOM.bind --bind--> NOM.bind.out --ehtview--> NOM_view.html
+#   POSCAR/CIF --poscar2bind.py--> NOM.bind --bind--> NOM.bind.out --yargla-eht--> NOM_view.html
 #
 # Usage :
 #   eht-run [options d'eht-run] STRUCTURE [options de poscar2bind.py]
@@ -14,7 +14,7 @@
 # Options d'eht-run (à placer AVANT la structure) :
 #   -n NOM      nom du calcul        (défaut : nom du fichier ; nom du dossier pour POSCAR/CONTCAR)
 #   -d DOSSIER  dossier de travail   (défaut : ./NOM_eht, créé si besoin)
-#   -v "OPTS"   options passées à ehtview, entre guillemets (ex. "-sigma 0.3 -nomid")
+#   -v "OPTS"   options passées à yargla-eht, entre guillemets (ex. "-sigma 0.3 -nomid")
 #   --csv       exporte aussi les CSV et la figure (bind2csv.py)
 #   --no-open   n'ouvre pas la page dans le navigateur
 #   -h          cette aide
@@ -23,7 +23,7 @@
 # Variables d'environnement :
 #   EHT_PYTHON  interpréteur Python avec ASE   (défaut : python3)
 #   EHT_BIND    exécutable bind                (défaut : bind du PATH, sinon ~/codes/yaehmop/tightbind/build/bind)
-#   EHT_VIEW    exécutable ehtview             (défaut : ../bin/ehtview à côté de ce script)
+#   EHT_VIEW    exécutable yargla-eht             (défaut : ../bin/yargla-eht à côté de ce script)
 #
 # Si l'entrée bind n'a pas changé depuis le dernier passage, bind n'est pas relancé.
 
@@ -64,8 +64,8 @@ elif type -P bind >/dev/null; then BIND="$(type -P bind)"   # type -P : bind est
 else BIND="$HOME/codes/yaehmop/tightbind/build/bind"; fi
 [[ -x "$BIND" ]] || die "bind introuvable ($BIND). Compilez YAeHMOP (README) ou export EHT_BIND=/chemin/vers/bind"
 
-VIEW="${EHT_VIEW:-$here/../bin/ehtview}"
-[[ -x "$VIEW" ]] || die "ehtview introuvable ($VIEW). Compilez-le : cd $here/.. && make"
+VIEW="${EHT_VIEW:-$here/../bin/yargla-eht}"
+[[ -x "$VIEW" ]] || die "yargla-eht introuvable ($VIEW). Compilez-le : cd $here/.. && make"
 
 # ---- nom et dossier -----------------------------------------------------------
 sabs="$(cd "$(dirname "$structure")" && pwd)/$(basename "$structure")"
@@ -103,7 +103,7 @@ while (($#)); do
   p2b+=("$opt" "$f")
 done
 set -- ${p2b[@]+"${p2b[@]}"}
-# fichiers LOBSTER passés à ehtview (-v "-lobster F -lobcoop F -lobcobi F") : chemins absolus
+# fichiers LOBSTER passés à yargla-eht (-v "-lobster F -lobcoop F -lobcobi F") : chemins absolus
 vo=(); next_is_file=0
 for w in $viewopts; do
   if ((next_is_file)); then w="$(absfile "$w")" || exit 1; next_is_file=0; fi
@@ -132,9 +132,9 @@ fi
 rm -f ".$name.bind.prev"
 
 # ---- 3. page HTML ---------------------------------------------------------------
-step "3/3  page HTML (ehtview)"
-# shellcheck disable=SC2086   (les options d'ehtview doivent être découpées en mots)
-"$VIEW" "$name.bind" -bind "$BIND" ${vo[@]+"${vo[@]}"} || die "ehtview a échoué"
+step "3/3  page HTML (yargla-eht)"
+# shellcheck disable=SC2086   (les options de yargla-eht doivent être découpées en mots)
+"$VIEW" "$name.bind" -bind "$BIND" ${vo[@]+"${vo[@]}"} || die "yargla-eht a échoué"
 page="$dir/${name}_view.html"
 [[ -f "$page" ]] || die "page non trouvée : $page"
 

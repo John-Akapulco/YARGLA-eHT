@@ -19,8 +19,8 @@ direction (`poscar2bind.py` ne traite que les cristaux 3D).
 | `H_chaine_2A.bind` | 2 Å | COOP entre 1ᵉʳˢ voisins |
 
 ```bash
-bind H_chaine.bind && ../../bin/ehtview H_chaine.bind -smear gauss -sigma 0.1 && open H_chaine_view.html
-bind H_chaine_2A.bind && ../../bin/ehtview H_chaine_2A.bind -smear gauss -sigma 0.3 && open H_chaine_2A_view.html
+bind H_chaine.bind && ../../bin/yargla-eht H_chaine.bind -smear gauss -sigma 0.1 && open H_chaine_view.html
+bind H_chaine_2A.bind && ../../bin/yargla-eht H_chaine_2A.bind -smear gauss -sigma 0.3 && open H_chaine_2A_view.html
 ```
 
 (`bind` : l'exécutable compilé, par exemple `~/codes/yaehmop/tightbind/build/bind`.) La bande de la chaîne à

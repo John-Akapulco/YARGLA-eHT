@@ -6,9 +6,9 @@
 <script>/* langue avant le premier affichage */ try { var l = localStorage.getItem("eht-lang"); } catch (e) {}
 if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
 document.documentElement.lang = l === "en" ? "en-US" : "fr";</script>
-<title>ehtview</title>
+<title>yargla-eht</title>
 <!--
-  ehtview -- page produite par le programme Fortran « ehtview » à partir des
+  yargla-eht -- page produite par le programme Fortran « yargla-eht » à partir des
   sorties de YAeHMOP (bind). Fichier autonome : aucune bibliothèque, aucun
   serveur. Les données sont dans la constante DATA (plus bas).
   Licence : BSD 2-clauses (comme YAeHMOP).
@@ -302,7 +302,7 @@ const DATA = {"title":"Chaine 1D de H, a = 2.0 A (exemple de R. Hoffmann, Solids
 
 <header>
   <div class="lang" id="lang"></div>
-  <h1 id="title">ehtview</h1>
+  <h1 id="title">yargla-eht</h1>
   <div class="meta" id="meta"></div>
 </header>
 
@@ -507,7 +507,7 @@ function makePanel(parent, { title, width, xlabel, xmin, xmax, yaxis = false, sy
   tt.appendChild(btn);
   div.appendChild(tt);
   const svg = el("svg", { width, height: H, viewBox: `0 0 ${width} ${H}` }, div);
-  btn.onclick = () => download(svg, file || "ehtview.svg");
+  btn.onclick = () => download(svg, file || "yargla-eht.svg");
   parent.appendChild(div);
   if (symmetric) { const a = Math.max(Math.abs(xmin), Math.abs(xmax)) || 1; xmin = -a; xmax = a; }
   const X = x => m.l + (x - xmin) / (xmax - xmin) * (width - m.l - m.r);
@@ -571,8 +571,8 @@ function drawPlots() {
   drawDOS(root, E);
   const coops = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind !== "HP");
   const hps = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind === "HP");
-  if (coops.length) drawCurves(root, E, coops, tr("COOP par liaison", "COOP per bond"), "COOP", 1, "ehtview_coop.svg");
-  if (hps.length) drawCurves(root, E, hps, "−HP ≈ −COHP (eV)", "−HP", -1, "ehtview_hp.svg");
+  if (coops.length) drawCurves(root, E, coops, tr("COOP par liaison", "COOP per bond"), "COOP", 1, "yargla-eht_coop.svg");
+  if (hps.length) drawCurves(root, E, hps, "−HP ≈ −COHP (eV)", "−HP", -1, "yargla-eht_hp.svg");
   if (D.lobster) drawLobster(root, D.lobster, "−COHP LOBSTER (eV)", -1);
   if (D.lobster_coop) drawLobster(root, D.lobster_coop, "COOP LOBSTER", 1);
   if (D.lobster_cobi) drawLobster(root, D.lobster_cobi, "COBI LOBSTER", 1);
@@ -581,7 +581,7 @@ function drawPlots() {
 function drawBands(root, sh) {
   const B = D.bands, x = B.x;
   const P = makePanel(root, { title: tr("Structure de bandes", "Band structure"), width: 500, xlabel: "",
-                              xmin: x[0], xmax: x[x.length - 1], yaxis: true, file: tr("ehtview_bandes.svg", "ehtview_bands.svg") });
+                              xmin: x[0], xmax: x[x.length - 1], yaxis: true, file: tr("yargla-eht_bandes.svg", "yargla-eht_bands.svg") });
   const { plot, X, Y, svg, m, H } = P;
   for (const t of B.ticks) {
     el("line", { x1: X(t.x), x2: X(t.x), y1: m.t, y2: H - m.b, stroke: "#d0d0d0" }, plot);
@@ -684,7 +684,7 @@ function drawDOS(root, E) {
   const shown = items.filter(it => !S.hidden.has(it.key));
   const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
   const P = makePanel(root, { title: "DOS", width: 190, xlabel: tr("états/eV/maille", "states/eV/cell"), xmin: 0, xmax: mx,
-                              yaxis: !D.bands, file: "ehtview_dos.svg" });
+                              yaxis: !D.bands, file: "yargla-eht_dos.svg" });
   for (const it of shown) {
     if (it.key === "dos:tot") {
       const d = pathFrom([0, ...it.y, 0], [E[0], ...E, E[E.length - 1]], P.X, P.Y);
@@ -726,7 +726,7 @@ function drawLobster(root, L, xlabel, sign) {
   const shown = items.filter(it => !S.hidden.has(it.key));
   const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
   const P = makePanel(root, { title: (L.kind === "COBI" ? "COBI " : "") + tr("LOBSTER (liant > 0)", "LOBSTER (bonding > 0)"), width: 200, xlabel, xmin: -mx, xmax: mx,
-                              symmetric: true, file: "ehtview_lobster.svg" });
+                              symmetric: true, file: "yargla-eht_lobster.svg" });
   el("line", { x1: P.X(0), x2: P.X(0), y1: P.m.t, y2: P.H - P.m.b, stroke: "#aaa" }, P.plot);
   for (const it of shown)
     el("path", { d: pathFrom(it.y, E, P.X, P.Y), fill: "none", stroke: it.color, "stroke-width": 1.4 }, P.plot);
@@ -1228,7 +1228,7 @@ function texts() {
 }
 
 function init() {
-  document.title = "ehtview — " + D.title;
+  document.title = "yargla-eht — " + D.title;
   $("title").textContent = D.title;
   texts();
   $("fzero").checked = S.fzero;

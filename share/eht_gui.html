@@ -17,7 +17,7 @@ if (!window.I18N) (function () {
 <title>YARGLA-eHT : préparer et lancer un calcul de Hückel étendu</title>
 <!--
   Page servie par scripts/eht-gui (serveur local, 127.0.0.1 seulement).
-  Le formulaire est traduit en options de poscar2bind.py et d'ehtview par le serveur,
+  Le formulaire est traduit en options de poscar2bind.py et de yargla-eht par le serveur,
   qui lance scripts/eht-run. Aucune bibliothèque. Licence BSD 2-clauses.
 -->
 <style>
@@ -138,8 +138,8 @@ if (!window.I18N) (function () {
   <a href="/espace" class="home" style="margin-left:10px"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
   <a href="/editeur" class="home" style="margin-left:10px"><span data-l="fr">Éditer un fichier</span><span data-l="en">Edit a file</span></a>
   <h1>YARGLA-eHT · <span data-l="fr">préparer et lancer un calcul de Hückel étendu</span><span data-l="en">set up and run an extended Hückel calculation</span></h1>
-  <p><span data-l="fr">Structure (POSCAR ou CIF) → entrée <code>bind</code> → calcul YAeHMOP → page <code>ehtview</code>
-     (bandes, DOS, COOP/COHP, orbitales cristallines).</span><span data-l="en">Structure (POSCAR or CIF) → <code>bind</code> input → YAeHMOP run → <code>ehtview</code> page
+  <p><span data-l="fr">Structure (POSCAR ou CIF) → entrée <code>bind</code> → calcul YAeHMOP → page <code>yargla-eht</code>
+     (bandes, DOS, COOP/COHP, orbitales cristallines).</span><span data-l="en">Structure (POSCAR or CIF) → <code>bind</code> input → YAeHMOP run → <code>yargla-eht</code> page
      (bands, DOS, COOP/COHP, crystal orbitals).</span></p>
   <div id="module-banner" hidden style="margin-top:8px;padding:8px 12px;border:1px solid #cfe0f5;background:#f2f7fd;border-radius:6px;font-size:13px"></div>
 </header>
@@ -1182,7 +1182,7 @@ async function poll(id) {
   const log = $("run-log"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
   log.textContent = job.log;
   if (atEnd) log.scrollTop = log.scrollHeight;
-  if (job.state === "running") {
+  if (job.state === "running" || job.state === "queued") {
     showJob(job);
     pollTimer = setTimeout(() => poll(id), 800);
     return;
@@ -1193,6 +1193,10 @@ async function poll(id) {
   $("run-log-box").open = job.state !== "done";
 }
 function showJob(job) {
+  if (job.state === "queued") {
+    setStatus("run", tr(`« ${job.name} » en attente : d'autres calculs sont en cours…`, `“${job.name}” waiting: other runs are in progress…`));
+    return;
+  }
   if (job.state === "running") {
     setStatus("run", tr(`« ${job.name} » en cours… `, `“${job.name}” running… `) + Math.round(Date.now() / 1000 - job.t0) + " s");
     return;
@@ -1200,7 +1204,7 @@ function showJob(job) {
   if (job.state === "done") {
     setStatus("ok", tr(`« ${job.name} » terminé en ${job.seconds} s`, `“${job.name}” finished in ${job.seconds} s`));
     const page = job.base + encodeURIComponent(job.name) + "_view.html";       // dossier de calculs de l'utilisateur
-    $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${tr("Ouvrir la page ehtview", "Open the ehtview page")} ↗</a>
+    $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${tr("Ouvrir la page yargla-eht", "Open the yargla-eht page")} ↗</a>
       <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(job.cmd)}</pre></details>`;
   } else {
     setStatus("err", tr(`« ${job.name} » : échec`, `“${job.name}”: failed`));
