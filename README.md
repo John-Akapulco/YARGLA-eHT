@@ -23,30 +23,30 @@ autonome**, qui s'ouvre par double-clic, sans serveur, sans bibliothèque et san
   accompagnée du tableau des coefficients ;
 - la **zone de Brillouin** (3D, orientable à la souris) avec les points spéciaux et le chemin des bandes.
 
-La page et l'interface `eht-gui` existent en **français et en anglais américain** : petits drapeaux en haut à
-droite. Le choix est mémorisé par le navigateur ; à la première visite, la langue suit celle du navigateur.
+La page de résultats existe en **français et en anglais américain** (petits drapeaux en haut à droite) ; les
+pages du serveur `eht-gui` existent aussi en espagnol, en arabe et en chinois simplifié (voir
+[Langues de l'interface](#langues-de-linterface)). Le choix est mémorisé par le navigateur ; à la première visite,
+la langue suit celle du navigateur.
 
-Le programme est destiné aux étudiants de Master : environ 1 700 lignes de Fortran commentées en français, un
-module par tâche, un Makefile d'une trentaine de lignes, et une page HTML en JavaScript pur.
+Le programme est destiné aux étudiants de Master : environ 3 000 lignes de Fortran commentées en français, un
+module par tâche, un Makefile d'une quarantaine de lignes, et une page HTML en JavaScript pur.
 
 ## Contenu du dépôt
 
 | Dossier | Contenu |
 |---|---|
-| `src/`, `share/`, `Makefile` | le programme `yargla-eht` (Fortran) et le modèle de page HTML |
+| `src/`, `share/`, `Makefile` | le programme `yargla-eht` (Fortran), le modèle de page HTML et les pages du serveur |
+| `install.sh` | installation automatique (bind, yargla-eht, environnement Python) |
 | `scripts/eht-run` | une commande : structure → entrée → bind → page HTML |
-| `scripts/eht-gui` | interface locale dans le navigateur : préparer, lancer et retrouver les calculs |
+| `scripts/eht-gui` | interface dans le navigateur : préparer, lancer et retrouver les calculs ; espaces personnels, Hückel π, Walsh |
 | `scripts/poscar2bind.py` | POSCAR / CIF / xyz → entrée bind 0D, 1D, 2D ou 3D (k-points, chemin de bandes, PDOS, COOP/HP, fragments) |
 | `scripts/bind2csv.py` | sorties bind → fichiers CSV et figure matplotlib (sans navigateur) |
-| `examples/` | six TP (chaîne H, fluor cubique, diamant, Na, Si, graphite) avec fiches et résultats attendus |
+| `scripts/walsh_scan.py`, `scripts/gen_sto_table.py`, `scripts/i18n_extract.py` | diagrammes de Walsh, table des orbitales de Slater, textes à traduire |
+| `examples/` | six TP sur les solides (chaîne H, fluor cubique, diamant, Na, Si, graphite), fragments (molécules et CO/Ni(100)), graphène 2D et TP Hückel π, avec fiches et résultats attendus |
+| `tests/` | tests de non-régression (fiches TP, 0D/1D/2D, fragments, Hückel π) |
+| `deploy/` | mise en ligne sur un serveur (systemd, nginx/Apache, sauvegardes) |
 
 ## Installation
-
-**Isosurfaces des orbitales** : dans la section des orbitales de la page, la case « isosurfaces (Slater) » trace ψ = ±t
-(bleu +, rouge −) avec les orbitales de Slater de `eht_parms.dat` (s, p, d double zêta), pour les molécules et les
-cristaux (supermaille et phase de Bloch). L'isovaleur est une fraction de max|ψ|. La table des paramètres est
-regénérée avec `python3 scripts/gen_sto_table.py eht_parms.dat`. La case « orbitales hybrides (s+p) » donne une
-représentation schématique plus rapide.
 
 **Installation automatique (macOS, Linux Debian/Ubuntu/Fedora)** : `./install.sh` installe les outils manquants,
 compile `bind` (YAeHMOP) et `yargla-eht`, crée un environnement Python `.venv` et écrit `eht-env.sh`
@@ -111,7 +111,7 @@ python3 scripts/eht-gui                # ouvre http://127.0.0.1:8765 ; Ctrl-C po
 python3 scripts/eht-gui --scan ~/mes_tests   # liste aussi les calculs de ce dossier
 ```
 
-La **page d'accueil** (http://127.0.0.1:8765/) présente la méthode, le démarrage rapide, les sept exemples et TP
+La **page d'accueil** (http://127.0.0.1:8765/) présente la méthode, le démarrage rapide, les exemples tout faits (24) et les fiches de TP
 (bouton « Fiche » : la fiche affichée dans la page) et la documentation. On s'y connecte **en haut à droite**, ou l'on
 crée son espace (« Créer mon espace » : nom, prénom, promotion L3, M1, M2 ou autre en texte libre, login, mot de passe
 de 8 caractères au moins). Une fois connecté, on arrive sur **sa page** (`/espace`) : « Nouveau calcul » (formulaire
@@ -175,7 +175,10 @@ affiche le journal, puis donne le lien vers la page yargla-eht. Les calculs sont
 (option `--workdir`) et restent accessibles dans la liste « Calculs déjà faits ».
 
 Le serveur n'utilise que la bibliothèque standard de Python et n'écoute que sur `127.0.0.1` : il n'est pas
-joignable depuis un autre ordinateur. Options : `--port 8765`, `--workdir DOSSIER`, `--no-browser`.
+joignable depuis un autre ordinateur, sauf derrière un proxy HTTPS (voir [Mise en ligne](#mise-en-ligne)).
+Options : `--port 8765`, `--workdir DOSSIER`, `--users DOSSIER`, `--scan DOSSIER`, `--no-browser`, et pour la
+mise en ligne `--https` (cookie `Secure`), `--signup open|code|closed` (code dans `EHT_SIGNUP_CODE`),
+`--max-jobs 4` (calculs simultanés, les autres attendent), `--contact ADRESSE`.
 
 ### Une commande : `eht-run`
 
@@ -248,6 +251,7 @@ Options :
 ```
 -sigma S          largeur des gaussiennes de lissage (eV)          [0.15]
 -de D             pas de la grille en énergie (eV)                  [0.02]
+-smear M          DOS et COOP : tetra (tétraèdres) ou gauss        [tetra ; gauss en 0D]
 -k LAB k1 k2 k3   ajoute un point k pour les orbitales (coordonnées réduites), ex. -k M 0.5 0.5 0
 -nospecial        ne prend pas les points spéciaux du chemin
 -nomid            n'ajoute pas les milieux des segments (k = π/2a…)
@@ -298,7 +302,9 @@ recollage d'une molécule coupée par le bord, et calcul inchangé par l'ajout d
 Le dossier [`examples/`](examples/README.md) contient six TP, du plus simple au plus riche, repris de
 l'article d'Avery, Ludowieg, Autschbach et Zurek (*J. Chem. Educ.* 2018, 95, 331) : chaîne d'hydrogène, fluor
 cubique hypothétique, diamant, sodium, silicium et graphite. Chaque fiche (`TP.md`) donne la commande, les
-questions et, pour l'enseignant, les résultats attendus comparés à ceux de l'article.
+questions et, pour l'enseignant, les résultats attendus comparés à ceux de l'article. Trois dossiers s'y
+ajoutent : `07_fragments` (orbitales de fragments, molécules et CO sur Ni(100)), `08_graphene` (couche 2D sans
+vide) et `09_huckel` (TP Hückel π de la page `/huckel`).
 
 Premier contact : la chaîne d'hydrogène, avec une page déjà calculée à ouvrir directement.
 
@@ -333,6 +339,11 @@ python tests/check_frag.py                       # analyse par fragments : molé
   des ronds blancs.
 - **Galerie** : choisir la direction de vue (a, b, c, x, y, z), la supermaille et la taille des lobes. Un clic
   sur une vignette affiche ses coefficients dans le tableau.
+- **Isosurfaces des orbitales** : la case « isosurfaces (Slater) » trace ψ = ±t (bleu +, rouge −) avec les
+  orbitales de Slater de `eht_parms.dat` (s, p, d double zêta), pour les molécules et les cristaux (supermaille et
+  phase de Bloch). L'isovaleur est une fraction de max|ψ|. La table `const STO` du modèle de page est produite par
+  `python3 scripts/gen_sto_table.py eht_parms.dat`. La case « orbitales hybrides (s+p) » donne une représentation
+  schématique plus rapide.
 - **Zone de Brillouin** : première zone (cellule de Wigner-Seitz du réseau réciproque, calculée dans la page),
   points spéciaux, chemin des bandes en orange et tableau des coordonnées réduites. Le survol de la structure
   de bandes place un cercle bleu sur le point k correspondant. Chaîne : segment [−π/a, π/a] ; couche : polygone
@@ -490,16 +501,20 @@ Une page de résultats ouverte comme fichier, hors du serveur, ne propose que le
 | `src/m_kruns.f90` | entrée bind « points k choisis », lancement de bind, lecture des coefficients |
 | `src/m_frag.f90` | analyse par fragments : section FMO/FCO de l'entrée, orbitales de fragments (énergies, coefficients), occupations, fichier `.FMO`, matrices FCO |
 | `src/m_tetra.f90` | méthode des tétraèdres : niveaux par point k, grille complète, simplexes, poids d'intégration exacts |
-| `share/eht_huckel.html` | page `/huckel` : constructeur de systèmes π, eHT π et Hückel simple (calcul dans la page) |
 | `src/m_lobster.f90` | lecture de `COHPCAR.lobster` / `COOPCAR.lobster` / `COBICAR.lobster` |
 | `src/m_json.f90` | écriture JSON minimale |
 | `src/yargla_eht.F90` | programme principal : options, axe des k, élargissement, écriture de la page |
-| `share/yargla_eht_template.html` | page (HTML + CSS + JS), les données sont insérées à la place de `/*__EHTVIEW_DATA__*/` |
+| `share/yargla_eht_template.html` | page (HTML + CSS + JS), les données sont insérées à la place de `/*__EHTVIEW_DATA__*/` (marqueur et variable `EHTVIEW_TEMPLATE` gardent l'ancien nom du programme) |
 | `scripts/eht-run` | enchaînement poscar2bind.py → bind → yargla-eht (bash) |
-| `scripts/eht-gui`, `share/eht_home.html`, `share/eht_gui.html`, `share/eht_editor.html` | serveur local (Python, bibliothèque standard), page d'accueil, formulaire, éditeur et espaces personnels |
+| `scripts/eht-gui`, `share/eht_home.html`, `share/eht_gui.html`, `share/eht_editor.html`, `share/eht_space.html` | serveur (Python, bibliothèque standard), page d'accueil, formulaire, éditeur et espaces personnels |
+| `share/eht_admin.html`, `share/eht_teacher.html`, `share/eht_privacy.html`, `share/eht_author.html` | pages `/admin`, `/enseignant`, données personnelles et auteur |
+| `share/eht_huckel.html` | page `/huckel` : constructeur de systèmes π, eHT π et Hückel simple (calcul dans la page) |
+| `share/eht_walsh.html`, `scripts/walsh_scan.py` | page `/walsh` et calcul bind des géométries du balayage |
+| `share/i18n.js`, `share/i18n/`, `scripts/i18n_extract.py` | langues des pages du serveur |
 | `tests/run_tp.sh`, `tests/check_tp.py` | test de non-régression : calculs des fiches TP comparés aux corrigés |
 | `tests/check_dim.py` | test 0D / 1D / 2D de `poscar2bind.py` et de l'orientation des liaisons du COOP |
 | `tests/check_frag.py` | test de l'analyse par fragments (éthylène, CO/Ni(100), cristal de N₂) |
+| `tests/check_huckel.js` | recalcul du corrigé du TP Hückel π (Node et jsdom) |
 
 ## Limites connues
 
@@ -517,10 +532,11 @@ Une page de résultats ouverte comme fichier, hors du serveur, ne propose que le
   bind) ne sont pas encore écrits par `poscar2bind.py`.
 - 0D (`Molecular`) : testé sur H₂O et le benzène. La zone de Brillouin n'est dessinée qu'en 3D.
 - `eht-run` est un script bash : macOS et Linux (sous Windows, passer par WSL).
-- `eht-gui` : testé par ses requêtes et sous jsdom, **pas encore dans un vrai navigateur**. Un seul utilisateur à
-  la fois est prévu (un poste par étudiant) ; deux calculs du même nom ne peuvent pas tourner ensemble.
-- Espaces personnels : le serveur n'écoute que sur 127.0.0.1 (la machine elle-même). Les comptes protègent
-  l'organisation des fichiers entre étudiants d'un même poste ; ils ne remplacent pas les comptes du système. Un
+- `eht-gui` : testé par ses requêtes et sous jsdom, **pas encore dans un vrai navigateur**. Au plus `--max-jobs`
+  calculs tournent en même temps (4 par défaut), les autres attendent ; deux calculs du même nom
+  ne peuvent pas tourner ensemble.
+- Espaces personnels : le serveur n'écoute que sur 127.0.0.1 ; en ligne, il n'est joignable qu'à travers le proxy
+  HTTPS de `deploy/`. Les comptes séparent les fichiers des étudiants ; ils ne remplacent pas les comptes du système. Un
   étudiant ne peut ni supprimer ni renommer ses fichiers, ni changer lui-même son mot de passe : c'est un
   administrateur qui le fait (page `/admin`). Les sessions sont en mémoire : un redémarrage du serveur déconnecte
   tout le monde.

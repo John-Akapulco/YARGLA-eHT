@@ -1,4 +1,4 @@
-# Exemples pédagogiques : six solides, du plus simple au plus riche
+# Exemples pédagogiques : des solides aux molécules et aux systèmes π
 
 Ces exemples reprennent ceux de **P. Avery, H. Ludowieg, J. Autschbach et E. Zurek, « Extended Hückel
 Calculations on Solids Using the Avogadro Molecular Editor and Visualizer », *J. Chem. Educ.* 2018, 95,
