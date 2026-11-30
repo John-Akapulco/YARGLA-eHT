@@ -924,5 +924,17 @@
  "signup code: 4 to 64 characters": "注册码：4 至 64 个字符",
  "with a code": "凭注册码",
  "wrong signup code (given by the instructor)": "注册码错误（由教师提供）",
- "“{0}” waiting: other runs are in progress…": "“{0}”等待中：其他计算正在进行…"
+ "“{0}” waiting: other runs are in progress…": "“{0}”等待中：其他计算正在进行…",
+ "<p><b>DOS projected on fragment orbitals.</b> The orbitals of each finite fragment (molecule, ligand, adsorbate) are those of the <b>isolated</b> fragment, computed alone with the cell positions (bind keyword <code>FMO</code>). Their weight in the states of the solid gives the projected DOS: a broad, shifted peak means a strong interaction with the rest of the solid. Degenerate orbitals and identical fragments (same formula, same energy) are added together. The table compares the occupation of each fragment orbital in the isolated fragment and in the solid (Brillouin-zone average): donation and back-donation.</p> <p><b>FCO diagram.</b> At one k-point, each fragment is treated as a periodic sub-lattice: its crystal orbitals (FCOs) are on the left and right, those of the solid in the center (keyword <code>FCO</code>, an extra bind run). Lines join an orbital of the solid to the FCOs contributing to it above the threshold. Extended fragments (surface, host lattice) are only meaningful in this diagram.</p> <p><b>Drawings.</b> Click an FCO (side columns): it is drawn below at this k-point (Bloch phase, supercell of the gallery), with, for a finite fragment, the orbital of the isolated fragment, and the orbital of the solid chosen in the center.</p>": "<p><b>投影到碎片轨道上的态密度。</b>每个有限碎片（分子、配体、吸附物）的轨道是<b>孤立</b>碎片的轨道，以晶胞中的位置单独计算（bind 关键词 <code>FMO</code>）。它们在固体各状态中的权重给出投影态密度：宽而位移的峰表示与固体其余部分的强相互作用。简并轨道和相同碎片（相同化学式、相同能量）相加。表格比较每个碎片轨道在孤立碎片中和在固体中的占据（布里渊区平均）：给予与反馈。</p> <p><b>FCO 图。</b>在某一 k 点，每个碎片被视为周期性子晶格：其晶体轨道（FCO）位于左右两侧，固体的晶体轨道位于中间（关键词 <code>FCO</code>，额外运行一次 bind）。若某 FCO 对固体轨道的贡献超过阈值，则以连线相连。扩展碎片（表面、主体晶格）只有在此图中才有意义。</p> <p><b>绘图。</b>点击某个 FCO（两侧列）：在下方绘制该 k 点处的轨道（布洛赫相位，使用图库的超胞）；对有限碎片，同时绘制孤立碎片的轨道，以及中间所选的固体轨道。</p>",
+ "Hover: composition. Click a molecular orbital: draws it below. Click a fragment orbital: draws it under the diagram, next to the chosen MO. Drag a structure drawing: rotate it (the MOs rotate with it); double-click: initial view.": "悬停：组成。点击分子轨道：在下方绘制。点击碎片轨道：在图下方绘制，与所选 MO 并列。拖动结构图：旋转（MO 随之旋转）；双击：初始视图。",
+ "Click a fragment level (side columns): its orbital is drawn here, next to the orbital chosen in the center.": "点击某碎片的能级（两侧列）：其轨道绘制于此，与中间所选轨道并列。",
+ "Elements without Slater parameters:": "没有 Slater 参数的元素：",
+ "FO_{0}_{1}.svg": "FO_{0}_{1}.svg",
+ "Isovalue": "等值",
+ "crystal orbital of the fragment alone": "碎片单独的晶体轨道",
+ "hybrid orbitals (s+p)": "杂化轨道 (s+p)",
+ "isolated fragment": "孤立碎片",
+ "isosurfaces (Slater)": "等值面 (Slater)",
+ "share of this FCO": "该 FCO 的份额",
+ "share of this FO": "该 FO 的份额"
 }

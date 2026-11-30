@@ -662,6 +662,12 @@ contains
       call jarr(u, fs%fk(ik)%e, 5)
       write(u, '(a)', advance='no') ',"q":'
       call jmat(u, transpose(fs%fk(ik)%q), 4)
+      if (fs%fk(ik)%has_coef) then   ! coefficients des FCO (une ligne par orbitale de fragment)
+        write(u, '(a)', advance='no') ',"cr":'
+        call jmat(u, transpose(fs%fk(ik)%cr), 4)
+        write(u, '(a)', advance='no') ',"ci":'
+        call jmat(u, transpose(fs%fk(ik)%ci), 4)
+      end if
       write(u, '(a)', advance='no') '}'
     end do
     write(u, '(a)', advance='no') ']}'

@@ -924,5 +924,17 @@
  "signup code: 4 to 64 characters": "رمز التسجيل: من 4 إلى 64 حرفًا",
  "with a code": "برمز",
  "wrong signup code (given by the instructor)": "رمز التسجيل غير صحيح (يقدّمه المدرّس)",
- "“{0}” waiting: other runs are in progress…": "«{0}» في الانتظار: حسابات أخرى قيد التنفيذ…"
+ "“{0}” waiting: other runs are in progress…": "«{0}» في الانتظار: حسابات أخرى قيد التنفيذ…",
+ "<p><b>DOS projected on fragment orbitals.</b> The orbitals of each finite fragment (molecule, ligand, adsorbate) are those of the <b>isolated</b> fragment, computed alone with the cell positions (bind keyword <code>FMO</code>). Their weight in the states of the solid gives the projected DOS: a broad, shifted peak means a strong interaction with the rest of the solid. Degenerate orbitals and identical fragments (same formula, same energy) are added together. The table compares the occupation of each fragment orbital in the isolated fragment and in the solid (Brillouin-zone average): donation and back-donation.</p> <p><b>FCO diagram.</b> At one k-point, each fragment is treated as a periodic sub-lattice: its crystal orbitals (FCOs) are on the left and right, those of the solid in the center (keyword <code>FCO</code>, an extra bind run). Lines join an orbital of the solid to the FCOs contributing to it above the threshold. Extended fragments (surface, host lattice) are only meaningful in this diagram.</p> <p><b>Drawings.</b> Click an FCO (side columns): it is drawn below at this k-point (Bloch phase, supercell of the gallery), with, for a finite fragment, the orbital of the isolated fragment, and the orbital of the solid chosen in the center.</p>": "<p><b>كثافة الحالات المسقطة على مدارات الشظايا.</b> مدارات كل شظية منتهية (جزيء، ربيطة، مادة ممتزة) هي مدارات الشظية <b>المعزولة</b>، محسوبة منفردة بمواضع الخلية (الكلمة المفتاحية في bind <code>FMO</code>). يعطي وزنها في حالات الصلب كثافة الحالات المسقطة: تدل قمة عريضة ومزاحة على تآثر قوي مع بقية الصلب. تُجمع المدارات المنحلّة والشظايا المتطابقة (الصيغة نفسها، الطاقة نفسها). يقارن الجدول إشغال كل مدار شظية في الشظية المعزولة وفي الصلب (متوسط على منطقة بريلوان): المنح والمنح العكسي.</p> <p><b>مخطط FCO.</b> عند نقطة k واحدة، تُعامَل كل شظية كشبكة جزئية دورية: مداراتها البلّورية (FCOs) على اليسار واليمين، ومدارات الصلب في الوسط (الكلمة المفتاحية <code>FCO</code>، حساب bind إضافي). تصل الخطوط مدار الصلب بمدارات FCO المساهمة فيه فوق العتبة. لا معنى للشظايا الممتدة (سطح، شبكة مضيفة) إلا في هذا المخطط.</p> <p><b>الرسوم.</b> انقر مدار FCO (الأعمدة الجانبية): يُرسم أدناه عند نقطة k هذه (طور بلوخ، الخلية الفائقة للمعرض)، ومعه، لشظية منتهية، مدار الشظية المعزولة، ومدار الصلب المختار في الوسط.</p>",
+ "Hover: composition. Click a molecular orbital: draws it below. Click a fragment orbital: draws it under the diagram, next to the chosen MO. Drag a structure drawing: rotate it (the MOs rotate with it); double-click: initial view.": "التمرير: التركيب. انقر مدارًا جزيئيًا: يُرسم أدناه. انقر مدار شظية: يُرسم تحت المخطط بجانب المدار الجزيئي المختار. اسحب رسم بنية: تدويرها (تدور المدارات الجزيئية معها)؛ النقر المزدوج: العرض الأولي.",
+ "Click a fragment level (side columns): its orbital is drawn here, next to the orbital chosen in the center.": "انقر مستوى شظية (الأعمدة الجانبية): يُرسم مدارها هنا بجانب المدار المختار في الوسط.",
+ "Elements without Slater parameters:": "عناصر بلا معاملات Slater:",
+ "FO_{0}_{1}.svg": "FO_{0}_{1}.svg",
+ "Isovalue": "القيمة المتساوية",
+ "crystal orbital of the fragment alone": "المدار البلّوري للشظية وحدها",
+ "hybrid orbitals (s+p)": "مدارات مهجّنة (s+p)",
+ "isolated fragment": "شظية معزولة",
+ "isosurfaces (Slater)": "أسطح متساوية القيمة (Slater)",
+ "share of this FCO": "حصة هذا FCO",
+ "share of this FO": "حصة هذا FO"
 }

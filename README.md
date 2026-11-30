@@ -293,8 +293,17 @@ page ajoute un panneau selon le cas :
   Surfaces*), avec occupations isolé → solide moyennées sur la zone de Brillouin, et diagramme d'interaction des
   orbitales cristallines de fragments (FCO) au point k choisi. Ce diagramme vaut aussi pour les fragments étendus.
 
+**Dessin des orbitales de fragments.** Un clic sur un niveau d'une colonne de fragment le dessine sous le diagramme,
+avec les mêmes réglages que la galerie (vue, lobes, hybrides s+p, isosurfaces de Slater) et la même rotation à la
+souris. Molécule : l'orbitale du fragment isolé (OF), à côté de l'OM choisie au centre, avec la part de cette OF dans
+l'OM. Solide : la FCO au point k du diagramme (phase de Bloch, supermaille de la galerie), l'orbitale du fragment
+isolé pour un fragment fini, et l'orbitale cristalline choisie au centre. Les coefficients des FCO sont lus dans
+la sortie de `.fco.bind` (bind les imprime, parties réelle et imaginaire, quand on demande `wave functions`).
+
 Vérifié (`tests/check_frag.py`) : sommes des DOS projetées et des occupations, lignes des matrices de charge,
-recollage d'une molécule coupée par le bord, et calcul inchangé par l'ajout des fragments. Exemple commenté :
+recollage d'une molécule coupée par le bord, calcul inchangé par l'ajout des fragments, et coefficients des FCO
+(avec un seul fragment couvrant la maille, chaque FCO coïncide avec une orbitale cristalline aux 10 points k de la
+galerie, coefficients complexes compris). Exemple commenté :
 [`examples/07_fragments`](examples/07_fragments/README.md).
 
 ## Exemples pédagogiques

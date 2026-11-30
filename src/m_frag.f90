@@ -32,6 +32,9 @@ module m_frag
     real(dp), allocatable :: fe(:)        ! (nfmo) énergies des orbitales de fragments à k
     real(dp), allocatable :: e(:)         ! (norb) énergies des orbitales cristallines à k
     real(dp), allocatable :: q(:,:)       ! (norb, nfmo) part de chaque FCO dans chaque OC
+    real(dp), allocatable :: cr(:,:), ci(:,:)  ! (nfmo, max norb) coefficients de chaque FCO (parties réelle et
+                                               ! imaginaire) sur les orbitales atomiques du fragment (ordre de bind)
+    logical :: has_coef = .false.
   end type fco_kpoint
 
   type, public :: frag_set
@@ -426,6 +429,7 @@ contains
     character(len=LL), allocatable :: L(:)
     integer :: nl, i, ik, f, j
     real(dp) :: occ
+    real(dp), allocatable :: c(:,:)
     logical :: in_frag
     call read_all_lines(fname, L, nl)
     fs%nk = nk
@@ -455,6 +459,32 @@ contains
         in_frag = .false.
       else if (in_frag .and. startswith(L(i), '#Fragment ')) then
         f = to_int(L(i)(11:index(L(i), '<') - 1))
+      else if (in_frag .and. f > 0 .and. index(L(i), '***> REAL:') > 0) then
+        ! coefficients des FCO du fragment f à ce point k (OF en lignes, OA en colonnes), puis partie imaginaire
+        if (.not. allocated(fs%fk(ik)%cr)) then
+          allocate(fs%fk(ik)%cr(fs%nfmo, maxval(fs%norb)), fs%fk(ik)%ci(fs%nfmo, maxval(fs%norb)))
+          fs%fk(ik)%cr = 0
+          fs%fk(ik)%ci = 0
+        end if
+        allocate(c(fs%norb(f), fs%norb(f)))
+        call read_printmat(L, nl, i, fs%norb(f), fs%norb(f), c)
+        do j = 1, fs%norb(f)
+          fs%fk(ik)%cr(fs%first(f) + j - 1, 1:fs%norb(f)) = c(j, :)
+        end do
+        fs%fk(ik)%has_coef = .true.
+        do while (i < nl)
+          if (index(L(i + 1), '***> IMAGINARY:') > 0 .or. index(L(i + 1), 'Fragment Energies') > 0 .or. &
+              startswith(L(i + 1), '#Fragment ') .or. startswith(L(i + 1), ';-o-o-o')) exit
+          i = i + 1
+        end do
+        if (index(L(i + 1), '***> IMAGINARY:') > 0) then
+          i = i + 1
+          call read_printmat(L, nl, i, fs%norb(f), fs%norb(f), c)
+          do j = 1, fs%norb(f)
+            fs%fk(ik)%ci(fs%first(f) + j - 1, 1:fs%norb(f)) = c(j, :)
+          end do
+        end if
+        deallocate(c)
       else if (in_frag .and. f > 0 .and. index(L(i), 'Fragment Energies (in eV)') > 0) then
         do j = 1, fs%norb(f)
           call level_line(L(i + j), fs%fk(ik)%fe(fs%first(f) + j - 1), occ)

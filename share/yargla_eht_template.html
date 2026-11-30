@@ -160,7 +160,7 @@ if (!window.I18N) (function () {
       <option value="side" data-en="side by side" selected>côte à côte</option>
       <option value="brace" data-en="stacked, with a brace">superposés, avec accolade</option>
       <option value="none" data-en="merged">confondus</option></select></label>
-    <span class="note"><span data-l="fr">Survol : composition. Clic sur une orbitale moléculaire : la dessine plus bas. Glisser sur un dessin de structure : le tourner (les OM tournent avec) ; double-clic : vue initiale.</span><span data-l="en">Hover: composition. Click a molecular orbital: draws it below. Drag a structure drawing: rotate it (the MOs rotate with it); double-click: initial view.</span></span>
+    <span class="note"><span data-l="fr">Survol : composition. Clic sur une orbitale moléculaire : la dessine plus bas. Clic sur une orbitale de fragment : la dessine sous le diagramme, à côté de l'OM choisie. Glisser sur un dessin de structure : le tourner (les OM tournent avec) ; double-clic : vue initiale.</span><span data-l="en">Hover: composition. Click a molecular orbital: draws it below. Click a fragment orbital: draws it under the diagram, next to the chosen MO. Drag a structure drawing: rotate it (the MOs rotate with it); double-click: initial view.</span></span>
   </div>
   <div class="flex">
     <div id="fmol-diag"></div>
@@ -182,6 +182,7 @@ if (!window.I18N) (function () {
       <b>donation</b>, an increase <b>back-donation</b> (or acceptance).</p></div>
     </div>
   </div>
+  <div class="gallery" id="fmol-orb" style="margin-top:10px"></div>
   <div id="fmol-table" style="margin-top:10px"></div>
 </section>
 
@@ -211,7 +212,10 @@ if (!window.I18N) (function () {
       <p><b>Diagramme FCO.</b> À un point k, chaque fragment est traité comme un sous-réseau périodique : ses
       orbitales cristallines (FCO) sont à gauche et à droite, celles du solide au centre (mot-clé <code>FCO</code>,
       calcul supplémentaire de bind). Les traits relient une orbitale du solide aux FCO qui y contribuent au-delà du
-      seuil. Les fragments étendus (surface, réseau hôte) n'ont de sens que dans ce diagramme.</p></div>
+      seuil. Les fragments étendus (surface, réseau hôte) n'ont de sens que dans ce diagramme.</p>
+      <p><b>Dessins.</b> Clic sur une FCO (colonnes de côté) : elle est dessinée plus bas à ce point k (phase de
+      Bloch, supermaille de la galerie), avec, pour un fragment fini, l'orbitale du fragment isolé, et l'orbitale du
+      solide choisie au centre.</p></div>
       <div data-l="en"><p><b>DOS projected on fragment orbitals.</b> The orbitals of each finite fragment (molecule,
       ligand, adsorbate) are those of the <b>isolated</b> fragment, computed alone with the cell positions (bind keyword
       <code>FMO</code>). Their weight in the states of the solid gives the projected DOS: a broad, shifted peak means a
@@ -221,9 +225,13 @@ if (!window.I18N) (function () {
       <p><b>FCO diagram.</b> At one k-point, each fragment is treated as a periodic sub-lattice: its crystal orbitals
       (FCOs) are on the left and right, those of the solid in the center (keyword <code>FCO</code>, an extra bind run).
       Lines join an orbital of the solid to the FCOs contributing to it above the threshold. Extended fragments
-      (surface, host lattice) are only meaningful in this diagram.</p></div>
+      (surface, host lattice) are only meaningful in this diagram.</p>
+      <p><b>Drawings.</b> Click an FCO (side columns): it is drawn below at this k-point (Bloch phase, supercell of the
+      gallery), with, for a finite fragment, the orbital of the isolated fragment, and the orbital of the solid
+      chosen in the center.</p></div>
     </div>
   </div>
+  <div class="gallery" id="fsol-orb" style="margin-top:10px"></div>
 </section>
 
 <section id="bzsec">
@@ -1782,10 +1790,12 @@ function isoPaint(svg, mesh, d, u, w, PX, size) {
 
 /*ISO-END*/
 
-function drawOrbital(svg, ko, nb, size) {
+// opt (orbitales de fragments) : coef = coefficients [re, im] sur toutes les orbitales atomiques, atoms = atomes
+// dessinés (Set d'indices), N = supermaille imposée, key = clé du cache des isosurfaces
+function drawOrbital(svg, ko, nb, size, opt = {}) {
   const { d, u, w } = viewBasis();
-  const N = [+$("n1").value || 1, +$("n2").value || 1, +$("n3").value || 1];
-  const c = bandCoefs(ko, nb);
+  const N = opt.N || [+$("n1").value || 1, +$("n2").value || 1, +$("n3").value || 1];
+  const c = opt.coef || bandCoefs(ko, nb);
   const phaseScale = +$("lobe").value;
   // regroupement des coefficients par atome
   const perAtom = D.atoms.map(() => ({ s: 0, p: [0, 0, 0], d: {}, cs: [0, 0], cp: [[0, 0], [0, 0], [0, 0]], cd: {} }));
@@ -1808,6 +1818,7 @@ function drawOrbital(svg, ko, nb, size) {
     const cph = Math.cos(ph), sph = Math.sin(ph);
     const T = add(mul(LAT[0], n1), add(mul(LAT[1], n2), mul(LAT[2], n3)));
     D.atoms.forEach((at, ia) => {
+      if (opt.atoms && !opt.atoms.has(ia)) return;
       const R = add(at.r, T);
       const A = perAtom[ia];
       const reOf = z => z[0] * cph - z[1] * sph;      // Re[c e^{i phi}]
@@ -1822,7 +1833,8 @@ function drawOrbital(svg, ko, nb, size) {
     const P = add(mul(LATR[0], a), add(mul(LATR[1], b), mul(LATR[2], cc)));
     corners.push([dot(P, u), dot(P, w)]);
   }
-  const all = $("showcell").checked ? pts.concat(corners) : pts;
+  const showCell = $("showcell").checked && opt.cell !== false;
+  const all = showCell ? pts.concat(corners) : pts;
   const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
   const pad = DMIN * 0.6;
   const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
@@ -1831,7 +1843,7 @@ function drawOrbital(svg, ko, nb, size) {
   svg.innerHTML = "";
   el("rect", { x: 0, y: 0, width: size, height: size, fill: "#fff" }, svg);
   // maille d'origine
-  if ($("showcell").checked) {
+  if (showCell) {
     const g = el("g", { stroke: "#bbb", "stroke-dasharray": "3 3", fill: "none" }, svg);
     for (let n1 = 0; n1 < N[0]; n1++) for (let n2 = 0; n2 < N[1]; n2++) for (let n3 = 0; n3 < N[2]; n3++) {
       const O = add(mul(LAT[0], n1), add(mul(LAT[1], n2), mul(LAT[2], n3)));
@@ -1871,7 +1883,7 @@ function drawOrbital(svg, ko, nb, size) {
   const isoOn = $("iso") && $("iso").checked;
   if (isoOn) {
     const fr = (+$("isoval").value || 25) / 100;
-    const key = [nb, ko.k.join(","), N.join("x"), fr].join("|");
+    const key = [opt.key || nb, ko.k.join(","), N.join("x"), fr].join("|");
     if (!svg._iso || svg._iso.key !== key) {
       svg._iso = { key, mesh: isoMesh(items, fr) };
     }
@@ -2217,7 +2229,8 @@ function groupLevels(levels, tol, on) {
 
 // Diagramme d'interaction : colonnes de niveaux, la colonne « center » est reliée aux autres par des traits
 // d'épaisseur ∝ weight(niveau central, clé du niveau de fragment) quand weight ≥ thr.
-function drawInteraction(host, { cols, center, weight, thr, deg, onClick, selected, file, dots = true, major = null, structs = null }) {
+function drawInteraction(host, { cols, center, weight, thr, deg, onClick, selected, file, dots = true, major = null, structs = null,
+                                  onFragClick = null, fragSelected = null }) {
   host.innerHTML = "";
   // HP : hauteur du diagramme ; structs : dessin des atomes de chaque colonne, en dessous (tourne avec les OM)
   const HP = 520, HS = structs ? 150 : 0;
@@ -2291,8 +2304,8 @@ function drawInteraction(host, { cols, center, weight, thr, deg, onClick, select
   });
   cols.forEach((col, c) => col.levels.forEach((lv, li) => {
     if (!visible(lv.e)) return;
-    const p = pos[c][li], sel = c === center && selected === li;
-    const g = el("g", { cursor: c === center && onClick ? "pointer" : "default" }, gLev);
+    const p = pos[c][li], sel = c === center ? selected === li : (fragSelected !== null && lv.key === fragSelected);
+    const g = el("g", { cursor: (c === center ? onClick : onFragClick) ? "pointer" : "default" }, gLev);
     // sans points (solide, niveaux serrés) : niveau occupé en noir, vide en gris
     const base = c === center ? (dots || (lv.occ ?? 0) > 0.5 ? "#191919" : "#a0a0a0") : col.color;
     el("line", { x1: p.x0, x2: p.x1, y1: p.y, y2: p.y, stroke: sel ? "var(--sel)" : base,
@@ -2321,6 +2334,7 @@ function drawInteraction(host, { cols, center, weight, thr, deg, onClick, select
     });
     g.addEventListener("mouseleave", () => { hideTip(); for (const L of lines) L.ln.setAttribute("stroke-opacity", op(L).toFixed(2)); });
     if (c === center && onClick) g.addEventListener("click", () => onClick(li));
+    if (c !== center && onFragClick) g.addEventListener("click", () => onFragClick(lv.key));
   }));
   svg.addEventListener("wheel", ev => {            // zoom en énergie, partagé avec les autres graphes
     ev.preventDefault();
@@ -2410,6 +2424,39 @@ function fmoGroups() {
 }
 let FGROUPS = null;
 
+// coefficients d'une orbitale de fragment (sur les OA du fragment, ordre de bind) -> [re, im] sur toutes les OA,
+// phase globale choisie comme pour les bandes (plus gros coefficient réel positif)
+function fragCoefs(g, re, im) {
+  const f = FR.fmo[g].f, atoms = new Set(FR.fragments[f].atoms);
+  const out = D.orbitals.map(() => [0, 0]);
+  let j = 0;
+  D.orbitals.forEach((o, i) => { if (atoms.has(o.atom - 1)) { out[i] = [re[j] || 0, im ? (im[j] || 0) : 0]; j++; } });
+  let best = -1, cm = [1, 0];
+  for (const z of out) { const a = z[0] * z[0] + z[1] * z[1]; if (a > best) { best = a; cm = z; } }
+  const a = Math.hypot(cm[0], cm[1]) || 1, cr = cm[0] / a, ci = -cm[1] / a;
+  return { coef: out.map(z => [z[0] * cr - z[1] * ci, z[0] * ci + z[1] * cr]), atoms };
+}
+// vignettes d'orbitales sous un diagramme de fragments : cards = [{ title, sub, draw(svg), file }]
+function fragOrbCards(host, cards, hint) {
+  host.innerHTML = "";
+  if (!cards.length) { host.innerHTML = `<p class="note">${hint}</p>`; return; }
+  for (const cd of cards) {
+    const card = document.createElement("div");
+    card.className = "kcard";
+    card.innerHTML = `<div class="kt"><b>${cd.title}</b><span>${cd.e}</span></div><div class="ks">${cd.sub}</div>`;
+    const svg = el("svg", { width: 230, height: 230, viewBox: "0 0 230 230" }, card);
+    cd.draw(svg);
+    VIEWS.frag.push(() => cd.draw(svg));
+    makeRotatable(svg);
+    const b = document.createElement("button"); b.textContent = "SVG"; b.style.fontSize = "11px";
+    b.onclick = ev => { ev.stopPropagation(); download(svg, cd.file); };
+    card.appendChild(b);
+    host.appendChild(card);
+  }
+}
+const FRAG_HINT = () => tr("Clic sur un niveau d'un fragment (colonnes de côté) : son orbitale est dessinée ici, à côté de l'orbitale choisie au centre.",
+                           "Click a fragment level (side columns): its orbital is drawn here, next to the orbital chosen in the center.");
+
 function drawFragMol() {
   $("fmolsec").style.display = "";
   const thr = +$("fthr").value; $("fthr-v").textContent = pct(thr);
@@ -2428,8 +2475,24 @@ function drawFragMol() {
   const fst = FR.fragments.map((fr, f) => ({ idx: fr.atoms, colorOf: () => FCOL(f) }));
   const structs = [fst[0], { idx: D.atoms.map((a, i) => i), colorOf: i => fragOf.has(i) ? FCOL(fragOf.get(i)) : "#333" }, ...fst.slice(1)];
   drawInteraction($("fmol-diag"), { cols, center, weight: (i, g) => M.q[i][g], thr, major, deg: $("fdeg").value, structs,
-    selected: S.band - 1, file: "yargla-eht_diagramme_fragments.svg", onClick: i => setBand(i + 1) });
+    selected: S.band - 1, file: "yargla-eht_diagramme_fragments.svg", onClick: i => setBand(i + 1),
+    fragSelected: S.ffo, onFragClick: g => { S.ffo = S.ffo === g ? null : g; drawFragMol(); } });
   const i = S.band - 1;
+  // orbitale de fragment choisie (fragment isolé) et OM choisie
+  const cards = [];
+  if (S.ffo !== null && FR.fmo[S.ffo] && FR.fmo[S.ffo].c) {
+    const o = FR.fmo[S.ffo], fc0 = fragCoefs(S.ffo, o.c, null);
+    cards.push({ title: `${fragName(o.f)} · ${tr("OF", "FO")} n°${o.n} ${symHTML(foSym(S.ffo))}`, e: `E = ${fmt(o.e - shift(), 2)} eV`,
+                 sub: `${tr("fragment isolé", "isolated fragment")} · ${tr("occupation", "occupation")} ${fmt(o.occ0, 2)}`,
+                 draw: svg => drawOrbital(svg, D.korb[0], 0, 230, { coef: fc0.coef, atoms: fc0.atoms, N: [1, 1, 1], cell: false, key: "FO" + S.ffo }),
+                 file: tr(`OF_${fragName(o.f)}_${o.n}.svg`, `FO_${fragName(o.f)}_${o.n}.svg`) });
+  }
+  if (S.ffo !== null && D.korb.length && M.E[i] !== undefined) {
+    cards.push({ title: `${tr("OM", "MO")} n°${i + 1} ${symHTML(moSym(i))}`, e: `E = ${fmt(M.E[i] - shift(), 2)} eV`,
+                 sub: `${tr("molécule", "molecule")} · ${tr("part de cette OF", "share of this FO")} ${pct(M.q[i][S.ffo] || 0)}`,
+                 draw: svg => drawOrbital(svg, D.korb[0], i, 230), file: tr(`OM${i + 1}.svg`, `MO${i + 1}.svg`) });
+  }
+  fragOrbCards($("fmol-orb"), cards, FRAG_HINT());
   $("fmol-sel").innerHTML = M.E[i] === undefined ? "" :
     `<b>${tr("OM", "MO")} n°${i + 1}</b> ${symHTML(moSym(i))} · E = ${fmt(M.E[i] - shift(), 3)} eV · ${tr("occupation", "occupation")} ${fmt(M.occ[i], 2)}<br>` +
     compTip(M.q[i], tr("OF", "FO")) + (SYM ? `<p>${tr("Groupes ponctuels", "Point groups")} : ${tr("molécule", "molecule")} ${axesNote(SYM.pg)}` +
@@ -2486,7 +2549,7 @@ function drawFragSolid() {
   if (rows.length && FR.has_occ) occTable($("fsol-table"), rows, tr("occ. solide", "occ. solid"));
   else $("fsol-table").innerHTML = "";
   // diagramme FCO au point k choisi
-  if (!FR.fco.length) { $("fsol-diag").innerHTML = ""; return; }
+  if (!FR.fco.length) { $("fsol-diag").innerHTML = ""; $("fsol-orb").innerHTML = ""; return; }
   const thr = +$("fsthr").value; $("fsthr-v").textContent = pct(thr);
   const K = FR.fco[Math.min(+$("fsol-k").value || 0, FR.fco.length - 1)];
   const center = {
@@ -2497,7 +2560,35 @@ function drawFragSolid() {
   const fc = fragColumns(g => K.fe[g], null, "FCO");
   const { cols, center: ci } = arrange(fc, center);
   drawInteraction($("fsol-diag"), { cols, center: ci, weight: (i, g) => K.q[i][g], thr, deg: $("fsdeg").value,
-    selected: S.fsel, file: `yargla-eht_FCO_${K.label}.svg`, dots: false, onClick: i => { S.fsel = S.fsel === i ? null : i; drawFragSolid(); } });
+    selected: S.fsel, file: `yargla-eht_FCO_${K.label}.svg`, dots: false, onClick: i => { S.fsel = S.fsel === i ? null : i; drawFragSolid(); },
+    fragSelected: S.ffco, onFragClick: g => { S.ffco = S.ffco === g ? null : g; drawFragSolid(); } });
+  // FCO choisie à ce point k, orbitale du fragment isolé (fragment fini) et orbitale cristalline choisie
+  VIEWS.frag = [];
+  const cards = [], g = S.ffco;
+  if (g !== null && FR.fmo[g]) {
+    const o = FR.fmo[g], fr = FR.fragments[o.f];
+    if (K.cr) {
+      const fc = fragCoefs(g, K.cr[g], K.ci[g]);
+      cards.push({ title: `${fragName(o.f)} · FCO n°${o.n}`, e: `E = ${fmt(K.fe[g] - shift(), 2)} eV`,
+                   sub: `k = ${greek(K.label)} · ${tr("orbitale cristalline du fragment seul", "crystal orbital of the fragment alone")}`,
+                   draw: svg => drawOrbital(svg, { k: K.k }, 0, 230, { coef: fc.coef, atoms: fc.atoms, key: "FCO" + g + K.label }),
+                   file: `FCO_${fragName(o.f)}_${o.n}_${K.label}.svg` });
+    }
+    if (fr.finite && o.c) {
+      const fc0 = fragCoefs(g, o.c, null);
+      cards.push({ title: `${fragName(o.f)} · ${tr("OF", "FO")} n°${o.n}`, e: `E = ${fmt(o.e - shift(), 2)} eV`,
+                   sub: `${tr("fragment isolé", "isolated fragment")} · ${tr("occupation", "occupation")} ${fmt(o.occ0, 2)} → ${fmt(o.occ, 2)}`,
+                   draw: svg => drawOrbital(svg, { k: [0, 0, 0] }, 0, 230, { coef: fc0.coef, atoms: fc0.atoms, N: [1, 1, 1], cell: false, key: "FO" + g }),
+                   file: tr(`OF_${fragName(o.f)}_${o.n}.svg`, `FO_${fragName(o.f)}_${o.n}.svg`) });
+    }
+    const ko = D.korb.find(q => q.k.every((v, j) => Math.abs(v - K.k[j]) < 1e-5));
+    if (ko && S.fsel !== null && S.fsel !== undefined && ko.E[S.fsel] !== undefined) {
+      cards.push({ title: `${tr("bande", "band")} ${S.fsel + 1}`, e: `E = ${fmt(ko.E[S.fsel] - shift(), 2)} eV`,
+                   sub: `k = ${greek(K.label)} · ${tr("solide", "solid")} · ${tr("part de cette FCO", "share of this FCO")} ${pct(K.q[S.fsel][g] || 0)}`,
+                   draw: svg => drawOrbital(svg, ko, S.fsel, 230), file: `${tr("bande", "band")}${S.fsel + 1}_${K.label}.svg` });
+    }
+  }
+  fragOrbCards($("fsol-orb"), cards, FRAG_HINT());
   $("fsol-sel").innerHTML = (S.fsel === null || S.fsel === undefined || !K.E[S.fsel]) ? "" :
     `<b>${tr("bande", "band")} ${S.fsel + 1}</b> ${tr("en", "at")} ${greek(K.label)} · E = ${fmt(K.E[S.fsel] - shift(), 3)} eV<br>` + compTip(K.q[S.fsel], "FCO");
 }
@@ -2511,7 +2602,7 @@ function drawFrag() {
 function initFrag() {
   if (!FR) return;
   FGROUPS = fmoGroups();
-  S.fsel = null;
+  S.fsel = null; S.ffo = null; S.ffco = null;
   if (D.dim > 0) {
     // par défaut : orbitales frontières de chaque fragment fini (HOMO−1, HOMO, LUMO, LUMO+1)
     const byF = {};

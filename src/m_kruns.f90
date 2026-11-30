@@ -134,7 +134,7 @@ contains
     call push('orbital mapping')
     call push('levels')
     if (mode /= 'frag') call push('charge matrix')
-    if (mode == 'orb' .or. mode == 'frag') call push('wave functions')
+    if (mode == 'orb' .or. mode == 'frag' .or. mode == 'fco') call push('wave functions')   ! fco : dessin des FCO
     call push('End_Print')
 
     ! ne réécrire (et relancer bind) que si le contenu a changé

@@ -7,7 +7,9 @@
   * CO sur Ni(100) c(2x2) (2D, fragments « auto » : Ni4 | CO, CO coupé par le bord de la maille) : CO déroulé (C–O =
     1,15 Å dans l'entrée), charges des fragments opposées, occupations de CO = 10 − charge, donation 5σ et
     rétrodonation 2π*, lignes des matrices FCO de somme 1 à chaque point k ; les fragments ne changent pas le calcul
-    (même E_F et même énergie qu'un calcul sans fragments).
+    (même E_F et même énergie qu'un calcul sans fragments) ;
+  * coefficients des FCO (dessins de la page) : avec un seul fragment couvrant la maille, chaque FCO coïncide avec
+    une orbitale cristalline, aux points k de la galerie (coefficients complexes).
 
   tests/check_frag.py [DOSSIER]       (EHT_BIND : exécutable bind ; Python avec ASE)
 Code de sortie 0 si tout est conforme.
@@ -129,5 +131,29 @@ e_f = [o["e"] for o in F["fmo"] if o["f"] == 0]
 chk("OF du N2 coupé par le bord = OM de N2 isolé (fragment déroulé)",
     np.allclose(sorted(e_f), sorted(e_iso), atol=1e-3), f"écart max {max(abs(x - y) for x, y in zip(sorted(e_f), sorted(e_iso))):.1e} eV")
 
+# coefficients des FCO (dessins) : avec un seul fragment couvrant toute la maille, chaque FCO est une orbitale
+# cristalline ; on compare, à chaque point k de la galerie (coefficients complexes hors de Γ), le vecteur des
+# coefficients de la FCO à l'espace des orbitales cristallines de même énergie
+r = run("N2_cristal.POSCAR", "n2one", "--fragments", "N", "--kmesh", "4", "4", "4")
+F, D = r["D"]["frag"], r["D"]
+worst, nk, imax = 1.0, 0, 0.0
+for K in F["fco"]:
+    ko = next((q for q in D["korb"] if np.allclose(q["k"], K["k"], atol=1e-5)), None)
+    if ko is None or "cr" not in K:
+        worst = 0.0
+        continue
+    nk += 1
+    c = np.array(K["cr"]) + 1j * np.array(K["ci"])
+    m = np.array(ko["re"]) + 1j * np.array(ko["im"])
+    imax = max(imax, float(np.abs(K["ci"]).max()))
+    for i, e in enumerate(K["fe"]):
+        B = m[[j for j, ej in enumerate(ko["E"]) if abs(ej - e) < 1e-3]]
+        if not len(B):
+            worst = 0.0
+            continue
+        Q, _ = np.linalg.qr((B / np.linalg.norm(B, axis=1)[:, None]).T)
+        worst = min(worst, float(np.linalg.norm(Q.conj().T @ (c[i] / np.linalg.norm(c[i])))))
+chk(f"coefficients des FCO (un seul fragment) = orbitales cristallines, {nk} points k",
+    nk > 1 and imax > 0.1 and worst > 0.999, f"recouvrement min {worst:.5f}, max|Im c| {imax:.2f}")
 print(f"\n{'tout est conforme' if not fails else f'{fails} écart(s)'}  (dossier : {work})")
 sys.exit(1 if fails else 0)
