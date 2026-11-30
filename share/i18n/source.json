@@ -114,7 +114,7 @@
 "Click a bond: fused 5-ring. Click an atom: ring substituent. Click empty space: isolated ring.",
 "Click a bond: fused 6-ring (condensed rings). Click an atom: ring substituent. Click empty space: isolated ring.",
 "Click a fragment level (side columns): its orbital is drawn here, next to the orbital chosen in the center.",
-"Click a level: 3D MO drawing. Each p<sub>π</sub> orbital has two lobes on either side of the plane: <span style=\"color:var(--pos)\">filled blue</span> + phase, <span style=\"color:var(--neg)\">hollow red</span> − phase (the upper lobe carries the sign of c, length ∝ |c|). Drag: rotate; double-click: perspective. Arrows: π electrons.",
+"Click a level: 3D MO drawing. Each p<sub>π</sub> orbital has two lobes on either side of the plane: <span style=\"color:var(--pos)\">filled blue</span> + phase, <span style=\"color:var(--neg)\">hollow red</span> − phase (the upper lobe carries the sign of c, length ∝ |c|). Isosurfaces: ψ = +t in blue, ψ = −t in red, with each element's 2p (or 3p) Slater orbital, the one of eHT π (t: fraction of max|ψ|); in simple Hückel, the coefficients are put on these same orbitals. Drag: rotate; double-click: perspective. Arrows: π electrons.",
 "Click a point on a curve of the diagram.",
 "Click an atom or a bond: erase it.",
 "Click an atom: give it the chosen element.",

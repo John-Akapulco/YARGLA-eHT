@@ -412,7 +412,9 @@ libre du butadiène 0,838).
 Aussi : énergie de résonance de Hückel d'un monocycle (comparé à la chaîne ouverte), moment dipolaire π, indices de
 superdélocalisabilité de Fukui S<sup>élec</sup> et S<sup>nuc</sup>, onglet Woodward–Hoffmann (électrocyclisation d'une
 chaîne ouverte ; orbitales frontières, règles de sélection et régiosélectivité de deux molécules séparées), OM en 3D
-que l'on fait tourner. Le menu « TP Hückel » contient les 51 molécules du TP (`examples/09_huckel/TP_Huckel.md` :
+que l'on fait tourner, en lobes ou en isosurfaces (case « isosurfaces (Slater) » : ψ = Σ cᵢ pz(i) avec l'orbitale de
+Slater 2p ou 3p de chaque élément, celle de l'eHT π ; en Hückel simple, les coefficients sont placés sur ces mêmes
+orbitales ; code servi par `eht-gui` en `/eht_iso.js`, comme pour Walsh). Le menu « TP Hückel » contient les 51 molécules du TP (`examples/09_huckel/TP_Huckel.md` :
 séquences pédagogiques des quatre sujets du polycopié de L3 PC et exercices complémentaires, avec corrigé) ; une
 adresse `/huckel?tp=fulvene&tab=fukui` ouvre une molécule et un onglet. `tests/check_huckel.js` (Node et jsdom)
 recalcule le corrigé et écrit `examples/09_huckel/resultats.json`.
@@ -442,8 +444,8 @@ de points (61 au plus).
 - **Orbitales.** L'OM choisie est dessinée au point courant du chemin, en lobes schématiques ou, case
   « isosurfaces (Slater) », en surfaces ψ = ±t calculées avec les orbitales de Slater de `eht_parms.dat`
   (isovaleur réglable). Le code des isosurfaces est celui de la page des résultats : `eht-gui` le sert en
-  `/eht_iso.js`, extrait du gabarit `share/yargla_eht_template.html` (une seule source). Page ouverte hors du
-  serveur : option masquée.
+  `/eht_iso.js`, extrait du gabarit `share/yargla_eht_template.html` (une seule source, utilisée aussi par
+  `/huckel`). Page ouverte hors du serveur : option masquée.
 - **Énergie totale.** La courbe du bas trace, pour le nombre d'électrons choisi, la somme des énergies des OM
   occupées. Elle peut aussi tracer l'énergie de la HO (règle de Walsh).
 - **Pyramidalisation.** On clique l'atome central puis les trois atomes liés. Les trois liaisons s'inclinent ensemble

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/i18n.js"></script>
+<script src="/eht_iso.js"></script>
 <script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
 if (!window.I18N) (function () {
   var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
@@ -144,15 +145,23 @@ if (!window.I18N) (function () {
           <button class="b" id="v-side"><span data-l="fr">Vue de profil</span><span data-l="en">Side view</span></button>
           <span class="muted"><span data-l="fr">glisser sur le dessin : tourner</span><span data-l="en">drag the drawing: rotate</span></span>
         </div>
+        <div class="bar" id="isobar" style="margin:0 0 4px">
+          <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
+          <label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> <input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></label>
+        </div>
         <div id="motable"></div>
       </div>
     </div>
     <p class="help"><span data-l="fr">Clic sur un niveau : dessin de l'OM en 3D. Chaque orbitale p<sub>π</sub> a deux lobes de part et d'autre
       du plan : <span style="color:var(--pos)">plein bleu</span> phase +, <span style="color:var(--neg)">creux rouge</span> phase −
-      (le lobe supérieur porte le signe de c, longueur ∝ |c|). Glisser : tourner ; double-clic : perspective. Flèches : électrons π.</span>
+      (le lobe supérieur porte le signe de c, longueur ∝ |c|). Isosurfaces : ψ = +t en bleu, ψ = −t en rouge, avec l'orbitale de
+      Slater 2p (ou 3p) de chaque élément, celle de l'eHT π (t : fraction de max|ψ|) ; en Hückel simple, les coefficients sont
+      placés sur ces mêmes orbitales. Glisser : tourner ; double-clic : perspective. Flèches : électrons π.</span>
       <span data-l="en">Click a level: 3D MO drawing. Each p<sub>π</sub> orbital has two lobes on either side of the plane:
       <span style="color:var(--pos)">filled blue</span> + phase, <span style="color:var(--neg)">hollow red</span> − phase (the upper
-      lobe carries the sign of c, length ∝ |c|). Drag: rotate; double-click: perspective. Arrows: π electrons.</span></p>
+      lobe carries the sign of c, length ∝ |c|). Isosurfaces: ψ = +t in blue, ψ = −t in red, with each element's 2p (or 3p)
+      Slater orbital, the one of eHT π (t: fraction of max|ψ|); in simple Hückel, the coefficients are put on these same
+      orbitals. Drag: rotate; double-click: perspective. Arrows: π electrons.</span></p>
   </div>
 </div>
 
@@ -1000,6 +1009,7 @@ function rotView(dx, dy) {
   const e0 = n(ROT[0]), d = ROT[1].reduce((s, x, i) => s + x * e0[i], 0), e1 = n(ROT[1].map((x, i) => x - d * e0[i]));
   ROT = [e0, e1, [e0[1] * e1[2] - e0[2] * e1[1], e0[2] * e1[0] - e0[0] * e1[2], e0[0] * e1[1] - e0[1] * e1[0]]];
 }
+const ISO_CACHE = new WeakMap();                 // vecteur de coefficients -> Map(isovaleur -> maillage)
 function drawMO3D(svgEl, c, Wd, Hd) {
   while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
   el("rect", { x: 0, y: 0, width: Wd, height: Hd, fill: "#fff" }, svgEl);
@@ -1013,15 +1023,25 @@ function drawMO3D(svgEl, c, Wd, Hd) {
   const P = M.atoms.map(a => proj([a.x - cx, a.y - cy, 0]));
   const zdir = [ROT[0][2], -ROT[1][2], ROT[2][2]];            // axe z (p_π) à l'écran : dx, dy (vers le bas), profondeur
   const cmax = Math.max(...c.map(Math.abs)) || 1, items = [];
+  // isosurfaces de ψ = Σ c_i p_z(i) (orbitales de Slater), maillage gardé par OM et isovaleur ; liaisons fines par-dessus
+  const isoOn = typeof isoMesh === "function" && $("iso").checked;
+  if (isoOn) {
+    const fr = (+$("isoval").value || 25) / 100;
+    if (!ISO_CACHE.has(c)) ISO_CACHE.set(c, new Map());
+    const cache = ISO_CACHE.get(c);
+    if (!cache.has(fr)) cache.set(fr, isoMesh(M.atoms.map((a, i) => ({ R: [a.x - cx, a.y - cy, 0], sym: ELEM[a.t].sym, s: 0, p: [0, 0, c[i]], d: {} })), fr));
+    isoPaint(svgEl, cache.get(fr), ROT[2], ROT[0], ROT[1], q => [Wd / 2 + sc * q[0], Hd / 2 - sc * q[1]], Wd, Hd);
+  }
   M.bonds.forEach(([i, j]) => items.push({ z: (P[i][2] + P[j][2]) / 2 - 1e-3, draw: g =>
-    el("line", { x1: P[i][0], y1: P[i][1], x2: P[j][0], y2: P[j][1], stroke: "#888", "stroke-width": 3, "stroke-linecap": "round" }, g) }));
+    el("line", { x1: P[i][0], y1: P[i][1], x2: P[j][0], y2: P[j][1], stroke: isoOn ? "#333" : "#888", "stroke-width": isoOn ? 1.4 : 3,
+                 "stroke-opacity": isoOn ? 0.75 : 1, "stroke-linecap": "round" }, g) }));
   M.atoms.forEach((a, i) => {
     items.push({ z: P[i][2], draw: g => {
       el("circle", { cx: P[i][0], cy: P[i][1], r: 3, fill: "#191919" }, g);
       const t = el("text", { x: P[i][0] + 6, y: P[i][1] + 12, "font-size": 10, fill: "#555" }, g); t.textContent = ELEM[a.t].sym + (i + 1);
     } });
     const L = Math.abs(c[i]) / cmax * sc * 0.95;
-    if (L < 1.2) return;
+    if (L < 1.2 || isoOn) return;
     for (const s of [1, -1]) {                                  // lobe supérieur (+z) : signe de c ; inférieur : opposé
       const val = s * c[i], dz = s * zdir[2];
       items.push({ z: P[i][2] + dz * L / sc * 0.6, draw: g => lobe(g, P[i][0], P[i][1], s * zdir[0], s * zdir[1], dz, L, val > 0) });
@@ -1055,6 +1075,11 @@ function lobe(g, x, y, dx, dy, dz, L, pos) {
   });
   v.addEventListener("dblclick", () => { ROT = TILT.map(r => r.slice()); if (RES && !RES.error) drawMO3D(v, RES.C[S.sel], 320, 260); });
 })();
+// isosurfaces : code servi par eht-gui (/eht_iso.js) ; page ouverte hors du serveur : option masquée
+if (typeof isoMesh !== "function") $("isobar").style.display = "none";
+const redrawMO = () => { if (RES && !RES.error) drawMO3D($("movw"), RES.C[S.sel], 320, 260); };
+$("iso").addEventListener("change", redrawMO);
+$("isoval").addEventListener("input", () => { $("isoval_t").textContent = $("isoval").value + " %"; if ($("iso").checked) redrawMO(); });
 const SIDE = [[1, 0, 0], [0, 0, 1], [0, -1, 0]];             // de profil : le plan moléculaire vu par la tranche
 for (const [id, Rm] of [["v-top", TOP], ["v-tilt", TILT], ["v-side", SIDE]])
   $(id).addEventListener("click", () => { ROT = Rm.map(r => r.slice()); if (RES && !RES.error) drawMO3D($("movw"), RES.C[S.sel], 320, 260); });
