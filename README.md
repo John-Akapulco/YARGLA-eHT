@@ -2,6 +2,7 @@
 
 [![Licence : BSD-2-Clause](https://img.shields.io/badge/licence-BSD--2--Clause-blue.svg)](LICENSE)
 [![Fortran 2018](https://img.shields.io/badge/Fortran-2018-734f96.svg?logo=fortran&logoColor=white)](src/)
+[![tests](https://github.com/John-Akapulco/YARGLA-eHT/actions/workflows/tests.yml/badge.svg)](https://github.com/John-Akapulco/YARGLA-eHT/actions/workflows/tests.yml)
 
 > **YARGLA-eHT** : *Yet Another Resource for Grasping LCAO Approaches*. Environnement d'enseignement des interactions orbitalaires par la méthode de Hückel étendue,
 > des molécules aux solides : `yargla-eht` (ci-dessous), l'interface web `eht-gui` et l'outil Hückel π (`/huckel`).
