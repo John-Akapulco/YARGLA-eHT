@@ -112,6 +112,10 @@ if (!window.I18N) (function () {
       <button class="b" id="clear"><span data-l="fr">Tout effacer</span><span data-l="en">Clear all</span></button>
       <button class="b" id="tidy"><span data-l="fr">Recentrer</span><span data-l="en">Recenter</span></button>
     </div>
+    <div class="bar">
+      <button class="b" id="goparams"><span data-l="fr">Paramètres de Hückel simple des hétéroatomes (h<sub>X</sub>, k<sub>CX</sub>)…</span><span data-l="en">Simple Hückel heteroatom parameters (h<sub>X</sub>, k<sub>CX</sub>)…</span></button>
+      <a class="muted" style="font-size:12.5px" href="https://search.worldcat.org/search?q=Streitwieser+Molecular+Orbital+Theory+for+Organic+Chemists" target="_blank" rel="noopener"><span data-l="fr">Streitwieser (1961)</span><span data-l="en">Streitwieser (1961)</span> ↗</a>
+    </div>
     <svg id="mol" height="430" viewBox="0 0 640 430"></svg>
     <p class="help" id="modehelp"></p>
     <details><summary><span data-l="fr">Raccourcis</span><span data-l="en">Shortcuts</span></summary>
@@ -127,8 +131,8 @@ if (!window.I18N) (function () {
     <h2><span class="n">2</span><span data-l="fr">Orbitales moléculaires π</span><span data-l="en">π molecular orbitals</span></h2>
     <div class="bar">
       <span class="seg" id="method">
-        <button data-v="eht" class="on">eHT π</button>
-        <button data-v="hmo"><span data-l="fr">Hückel simple</span><span data-l="en">simple Hückel</span></button>
+        <button data-v="hmo" class="on"><span data-l="fr">Hückel simple</span><span data-l="en">simple Hückel</span></button>
+        <button data-v="eht">eHT π</button>
       </span>
       <span class="muted" id="methodnote"></span>
     </div>
@@ -173,7 +177,6 @@ if (!window.I18N) (function () {
       <button data-v="front"><span data-l="fr">Orbitales frontières</span><span data-l="en">Frontier orbitals</span></button>
       <button data-v="fv"><span data-l="fr">Valence libre</span><span data-l="en">Free valence</span></button>
       <button data-v="fukui"><span data-l="fr">Indices de Fukui</span><span data-l="en">Fukui indices</span></button>
-      <button data-v="wh">Woodward–Hoffmann</button>
     </span>
   </div>
   <div class="flex">
@@ -181,6 +184,20 @@ if (!window.I18N) (function () {
     <div style="flex:1;min-width:300px">
       <div id="propnote" class="help" style="margin-top:0"></div>
       <div id="proptable" style="margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="card-apps">
+  <h2><span class="n">4</span><span data-l="fr">Propositions d'applications, exercices complémentaires</span><span data-l="en">Suggested applications, further exercises</span></h2>
+  <p class="help" style="margin-top:0"><span data-l="fr">Un clic sur une molécule la charge dans le constructeur (panneau 1) ; ses OM, charges et indices s'affichent aux panneaux 2 et 3, et l'analyse de Woodward–Hoffmann ci-dessous.</span><span data-l="en">A click on a molecule loads it into the builder (panel 1); its MOs, charges and indices appear in panels 2 and 3, and the Woodward–Hoffmann analysis below.</span></p>
+  <div id="appbtns"></div>
+  <h3 style="font-size:14px;margin:12px 0 4px">Woodward–Hoffmann</h3>
+  <div class="flex">
+    <div id="whsvg"></div>
+    <div style="flex:1;min-width:300px">
+      <div id="whnote" class="help" style="margin-top:0"></div>
+      <div id="whtable" style="margin-top:6px"></div>
     </div>
   </div>
 </div>
@@ -204,8 +221,8 @@ if (!window.I18N) (function () {
     plus positif. Contrôle orbitalaire (Fukui) : un électrophile attaque l'atome où la HO a le plus grand coefficient
     (densité c²), un nucléophile celui où la BV a le plus grand coefficient. Valence libre de Coulson
     F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> : grande pour les sites réactifs vis-à-vis des radicaux.</p>
-    <p class="muted">Références : E. Hückel, <i>Z. Phys.</i> 1931, 70, 204 ; A. Streitwieser, <i>Molecular Orbital Theory for Organic
-    Chemists</i>, Wiley 1961 ; R. Hoffmann, <i>J. Chem. Phys.</i> 1963, 39, 1397 ; logiciels HuLiS (Y. Carissan, D. Hagebaum-Reignier,
+    <p class="muted">Références : E. Hückel, <i>Z. Phys.</i> 1931, 70, 204 ; A. Streitwieser, <a href="https://search.worldcat.org/search?q=Streitwieser+Molecular+Orbital+Theory+for+Organic+Chemists" target="_blank" rel="noopener"><i>Molecular Orbital Theory for Organic
+    Chemists</i></a>, Wiley 1961 ; R. Hoffmann, <i>J. Chem. Phys.</i> 1963, 39, 1397 ; logiciels HuLiS (Y. Carissan, D. Hagebaum-Reignier,
     N. Goudard, S. Humbel) et Hückel 95.</p>
   </div>
   <div data-l="en">
@@ -224,15 +241,15 @@ if (!window.I18N) (function () {
     Orbital control (Fukui): an electrophile attacks the atom with the largest HOMO coefficient (density c²), a
     nucleophile the atom with the largest LUMO coefficient. Coulson free valence F<sub>i</sub> = √3 − Σ<sub>j</sub>
     p<sub>ij</sub>: large for sites reactive towards radicals.</p>
-    <p class="muted">References: E. Hückel, <i>Z. Phys.</i> 1931, 70, 204; A. Streitwieser, <i>Molecular Orbital Theory for Organic
-    Chemists</i>, Wiley 1961; R. Hoffmann, <i>J. Chem. Phys.</i> 1963, 39, 1397; programs HuLiS (Y. Carissan, D. Hagebaum-Reignier,
+    <p class="muted">References: E. Hückel, <i>Z. Phys.</i> 1931, 70, 204; A. Streitwieser, <a href="https://search.worldcat.org/search?q=Streitwieser+Molecular+Orbital+Theory+for+Organic+Chemists" target="_blank" rel="noopener"><i>Molecular Orbital Theory for Organic
+    Chemists</i></a>, Wiley 1961; R. Hoffmann, <i>J. Chem. Phys.</i> 1963, 39, 1397; programs HuLiS (Y. Carissan, D. Hagebaum-Reignier,
     N. Goudard, S. Humbel) and Hückel 95.</p>
   </div>
-  <details><summary><span data-l="fr">Paramètres de Hückel simple des hétéroatomes (modifiables)</span><span data-l="en">Simple Hückel heteroatom parameters (editable)</span></summary>
+  <details id="pdetails"><summary><span data-l="fr">Paramètres de Hückel simple des hétéroatomes (modifiables)</span><span data-l="en">Simple Hückel heteroatom parameters (editable)</span></summary>
     <div id="ptable" style="margin-top:6px"></div>
-    <p class="help"><span data-l="fr">h<sub>X</sub> et k<sub>CX</sub> : Streitwieser (1961), tableau du polycopié de TP de L3 PC
+    <p class="help"><span data-l="fr">h<sub>X</sub> et k<sub>CX</sub> : <a href="https://search.worldcat.org/search?q=Streitwieser+Molecular+Orbital+Theory+for+Organic+Chemists" target="_blank" rel="noopener">Streitwieser (1961)</a>, tableau du polycopié de TP de L3 PC
       (Bachmann, Frapper). Entre deux hétéroatomes, k<sub>XY</sub> = k<sub>CX</sub> k<sub>CY</sub>.</span><span data-l="en">h<sub>X</sub>
-      and k<sub>CX</sub>: Streitwieser (1961), table of the L3 PC lab handout (Bachmann, Frapper). Between two heteroatoms,
+      and k<sub>CX</sub>: <a href="https://search.worldcat.org/search?q=Streitwieser+Molecular+Orbital+Theory+for+Organic+Chemists" target="_blank" rel="noopener">Streitwieser (1961)</a>, table of the L3 PC lab handout (Bachmann, Frapper). Between two heteroatoms,
       k<sub>XY</sub> = k<sub>CX</sub> k<sub>CY</sub>.</span></p>
   </details>
 </div>
@@ -277,7 +294,7 @@ const BOHR = 0.529177;
 // ---------------------------------------------------------------- état
 const M = { atoms: [], bonds: [] };        // atoms : { x, y (Å), t (type) } ; bonds : [i, j]
 let hist = [];
-const S = { mode: "build", elem: "C", method: "eht", sel: null, ptab: "charge", res: null };
+const S = { mode: "build", elem: "C", method: "hmo", sel: null, ptab: "charge", res: null };   // Hückel simple par défaut
 const snapshot = () => JSON.stringify({ a: M.atoms, b: M.bonds, q: +$("charge").value });
 function push() { hist.push(snapshot()); if (hist.length > 100) hist.shift(); }
 function restore(js) { const o = JSON.parse(js); M.atoms = o.a; M.bonds = o.b; $("charge").value = o.q; S.sel = null; update(); }
@@ -933,6 +950,44 @@ function drawResults() {
   drawLevels(R);
   drawMO(R, S.sel);
   drawProps(R);
+  drawFrontMOs(R);
+  $("whsvg").innerHTML = ""; $("whnote").innerHTML = ""; $("whtable").innerHTML = "";
+  drawWH(R, el("svg", { width: 460, height: 340 }, $("whsvg")));
+}
+// panneau 3, onglets « Orbitales frontières » et « Indices de Fukui » : HO et BV dessinées comme au panneau 2
+// (même vue 3D, mêmes lobes ou isosurfaces) ; elles tournent avec le dessin du panneau 2
+function drawFrontMOs(R) {
+  if (!R || R.error || !(S.ptab === "front" || S.ptab === "fukui")) return;
+  const host = $("propsvg"); host.innerHTML = "";                  // remplace le schéma 2D (cercles c²) de l'onglet
+  host.style.display = "flex"; host.style.gap = "10px"; host.style.flexWrap = "wrap";
+  for (const [k, lab] of [[R.homo, tr("HO", "HOMO")], [R.lumo, tr("BV", "LUMO")]]) {
+    if (k < 0 || k === undefined || k === null) continue;
+    const box = document.createElement("div");
+    box.innerHTML = `<div class="sum" style="margin:0 0 2px"><b>${lab}</b> · ${tr("OM", "MO")} n°${k + 1} · E = ${eLabel(R.E[k], R.units)}</div>`;
+    const sv = el("svg", { width: 320, height: 260, class: "frontmo" }, box);   // même dessin et même taille qu'au panneau 2
+    sv.dataset.k = k; host.appendChild(box);
+    drawMO3D(sv, R.C[k], 320, 260);
+    sv.style.cursor = "grab"; sv.style.touchAction = "none";
+    let drag = null;
+    sv.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; try { sv.setPointerCapture(e.pointerId); } catch (x) {} });
+    sv.addEventListener("pointerup", () => { drag = null; });
+    sv.addEventListener("pointermove", e => {
+      if (!drag) return;
+      rotView(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY]; redrawMOViews();
+    });
+    sv.addEventListener("dblclick", () => { ROT = TILT.map(r => r.slice()); redrawMOViews(); });
+  }
+  const bar = document.createElement("div"); bar.className = "bar"; bar.style.cssText = "margin:2px 0 4px;flex-basis:100%";
+  bar.innerHTML = `<button class="b" data-v="top">${tr("Vue de dessus", "Top view")}</button><button class="b" data-v="tilt">${tr("Perspective", "Perspective")}</button>` +
+    `<button class="b" data-v="side">${tr("Vue de profil", "Side view")}</button><span class="muted">${tr("glisser sur le dessin : tourner", "drag the drawing: rotate")}</span>`;
+  bar.querySelectorAll("button").forEach(b => b.onclick = () => { ROT = { top: TOP, tilt: TILT, side: SIDE }[b.dataset.v].map(r => r.slice()); redrawMOViews(); });
+  host.appendChild(bar);
+}
+// redessine toutes les vues 3D d'OM (panneau 2 et OM frontières du panneau 3)
+function redrawMOViews() {
+  if (!RES || RES.error) return;
+  drawMO3D($("movw"), RES.C[S.sel], 320, 260);
+  document.querySelectorAll("svg.frontmo").forEach(sv => drawMO3D(sv, RES.C[+sv.dataset.k], 320, 260));
 }
 function drawLevels(R) {
   const svgL = $("levels"), W = 250, Hh = 440, m = { t: 14, b: 14, l: 8 };
@@ -1071,18 +1126,18 @@ function lobe(g, x, y, dx, dy, dz, L, pos) {
   v.addEventListener("pointermove", e => {
     if (!drag || !RES || RES.error) return;
     rotView(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY];
-    drawMO3D(v, RES.C[S.sel], 320, 260);
+    redrawMOViews();
   });
-  v.addEventListener("dblclick", () => { ROT = TILT.map(r => r.slice()); if (RES && !RES.error) drawMO3D(v, RES.C[S.sel], 320, 260); });
+  v.addEventListener("dblclick", () => { ROT = TILT.map(r => r.slice()); redrawMOViews(); });
 })();
 // isosurfaces : code servi par eht-gui (/eht_iso.js) ; page ouverte hors du serveur : option masquée
 if (typeof isoMesh !== "function") $("isobar").style.display = "none";
-const redrawMO = () => { if (RES && !RES.error) drawMO3D($("movw"), RES.C[S.sel], 320, 260); };
+const redrawMO = () => redrawMOViews();
 $("iso").addEventListener("change", redrawMO);
 $("isoval").addEventListener("input", () => { $("isoval_t").textContent = $("isoval").value + " %"; if ($("iso").checked) redrawMO(); });
 const SIDE = [[1, 0, 0], [0, 0, 1], [0, -1, 0]];             // de profil : le plan moléculaire vu par la tranche
 for (const [id, Rm] of [["v-top", TOP], ["v-tilt", TILT], ["v-side", SIDE]])
-  $(id).addEventListener("click", () => { ROT = Rm.map(r => r.slice()); if (RES && !RES.error) drawMO3D($("movw"), RES.C[S.sel], 320, 260); });
+  $(id).addEventListener("click", () => { ROT = Rm.map(r => r.slice()); redrawMOViews(); });
 function drawMO(R, k) {
   const c = R.C[k];
   drawMO3D($("movw"), c, 320, 260);
@@ -1094,12 +1149,11 @@ function drawMO(R, k) {
   $("motable").innerHTML = h + "</table>";
 }
 function drawProps(R) {
-  const host = $("propsvg");
+  const host = $("propsvg"); host.style.display = "";
   const s = el("svg", { width: 460, height: 340 }, host);
   const tab = S.ptab;
   let note = "", rows = [];
   if (tab === "fukui") { drawFukui(R, s); return; }
-  if (tab === "wh") { drawWH(R, s); return; }
   if (tab === "charge") {
     molView(s, 460, 340, (i, x, y, g) => {
       const q = R.charge[i], col = q < -0.005 ? "var(--neg)" : q > 0.005 ? "var(--pos)" : "#555";
@@ -1128,18 +1182,12 @@ function drawProps(R) {
     $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>q<sub>π</sub></th></tr>${rows.map(r => `<tr><td class="l">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>` +
       `<table style="margin-top:6px"><tr><th class="l">${tr("liaison", "bond")}</th><th>p<sub>ij</sub></th></tr>${M.bonds.map(([i, j], q) => `<tr><td class="l">${ELEM[M.atoms[i].t].sym}${i + 1}–${ELEM[M.atoms[j].t].sym}${j + 1}</td><td>${fmt(R.border[q], 3)}</td></tr>`).join("")}</table>`;
   } else if (tab === "front") {
-    const dH = R.dHO, dL = R.dBV;
-    molView(s, 460, 340, (i, x, y, g) => {
-      if (dH) el("circle", { cx: x - 7, cy: y, r: (Math.sqrt(Math.max(0, dH[i])) * 22).toFixed(1), fill: "var(--neg)", "fill-opacity": 0.35, stroke: "var(--neg)" }, g);
-      if (dL) el("circle", { cx: x + 7, cy: y, r: (Math.sqrt(Math.max(0, dL[i])) * 22).toFixed(1), fill: "var(--pos)", "fill-opacity": 0.3, stroke: "var(--pos)" }, g);
-      el("circle", { cx: x, cy: y, r: 2.2, fill: "#191919" }, g);
-      const t = el("text", { x: x + 6, y: y - 10, "font-size": 10, fill: "#555" }, g); t.textContent = ELEM[M.atoms[i].t].sym + (i + 1);
-    });
+    const dH = R.dHO, dL = R.dBV;                      // schéma remplacé par la HO et la BV en 3D (drawFrontMOs)
     const best = d => d ? d.reduce((b, x, i) => x > d[b] + 1e-6 ? i : b, 0) : -1;
     const bH = best(dH), bL = best(dL);
-    note = tr(`Densités des orbitales frontières (aire ∝ c²) : <span style="color:var(--neg)">HO à gauche (rouge)</span>, <span style="color:var(--pos)">BV à droite (bleu)</span>. ` +
+    note = tr(`Orbitales frontières dessinées : HO à gauche, BV à droite (glisser pour les tourner) ; densités c² dans le tableau. ` +
       `Contrôle orbitalaire : un <b>électrophile</b> attaque de préférence ${bH >= 0 ? `<b>${ELEM[M.atoms[bH].t].sym}${bH + 1}</b>` : "—"} (plus grand c² de la HO), un <b>nucléophile</b> ${bL >= 0 ? `<b>${ELEM[M.atoms[bL].t].sym}${bL + 1}</b>` : "—"} (plus grand c² de la BV). Comparez avec les charges (contrôle de charge).`,
-      `Frontier orbital densities (area ∝ c²): <span style="color:var(--neg)">HOMO on the left (red)</span>, <span style="color:var(--pos)">LUMO on the right (blue)</span>. ` +
+      `Frontier orbitals drawn: HOMO on the left, LUMO on the right (drag to rotate them); c² densities in the table. ` +
       `Orbital control: an <b>electrophile</b> preferably attacks ${bH >= 0 ? `<b>${ELEM[M.atoms[bH].t].sym}${bH + 1}</b>` : "—"} (largest HOMO c²), a <b>nucleophile</b> ${bL >= 0 ? `<b>${ELEM[M.atoms[bL].t].sym}${bL + 1}</b>` : "—"} (largest LUMO c²). Compare with the charges (charge control).`);
     $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>c²<sub>HO</sub></th><th>c²<sub>BV</sub></th><th>q<sub>π</sub></th></tr>` +
       M.atoms.map((a, i) => `<tr><td class="l">${ELEM[a.t].sym}${i + 1}</td><td>${dH ? fmt(dH[i], 3) : "—"}</td><td>${dL ? fmt(dL[i], 3) : "—"}</td><td>${fmt(R.charge[i], 3)}</td></tr>`).join("") + "</table>";
@@ -1168,21 +1216,15 @@ function drawFukui(R, s) {
                                  "Fukui superdelocalizabilities are defined in <b>simple Hückel</b> (energies in β units): choose “simple Hückel” above the diagram.");
     return;
   }
-  const mx = Math.max(...R.Selec, ...R.Snuc, 1e-6);
-  molView(s, 460, 340, (i, x, y, g) => {
-    el("circle", { cx: x - 7, cy: y, r: (Math.sqrt(R.Selec[i] / mx) * 20).toFixed(1), fill: "var(--neg)", "fill-opacity": 0.35, stroke: "var(--neg)" }, g);
-    el("circle", { cx: x + 7, cy: y, r: (Math.sqrt(R.Snuc[i] / mx) * 20).toFixed(1), fill: "var(--pos)", "fill-opacity": 0.3, stroke: "var(--pos)" }, g);
-    el("circle", { cx: x, cy: y, r: 2.2, fill: "#191919" }, g);
-    const t = el("text", { x: x + 6, y: y - 10, "font-size": 10, fill: "#555" }, g); t.textContent = ELEM[M.atoms[i].t].sym + (i + 1);
-  });
+  // pas de schéma : la HO et la BV sont dessinées en 3D à sa place (drawFrontMOs)
   // sites : carbones seulement pour la substitution (un hétéroatome peut avoir un indice élevé sans être substituable)
   const best = v => M.atoms.reduce((b, a, i) => (a.t === "C" && (b < 0 || v[i] > v[b] + 1e-9)) ? i : b, -1);
   const be = best(R.Selec), bn = best(R.Snuc);
   const nm = i => i < 0 ? "—" : `<b>${ELEM[M.atoms[i].t].sym}${i + 1}</b>`;
-  $("propnote").innerHTML = tr(`Superdélocalisabilité de Fukui : S<sub>i</sub><sup>élec</sup> = 2 Σ<sub>OM occupées</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| (<span style="color:var(--neg)">rouge, à gauche</span>) et S<sub>i</sub><sup>nuc</sup> = 2 Σ<sub>OM vacantes</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| (<span style="color:var(--pos)">bleu, à droite</span>), ε<sub>j</sub> en unités de β mesurée depuis α. ` +
+  $("propnote").innerHTML = tr(`Superdélocalisabilité de Fukui : S<sub>i</sub><sup>élec</sup> = 2 Σ<sub>OM occupées</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| et S<sub>i</sub><sup>nuc</sup> = 2 Σ<sub>OM vacantes</sub> c<sub>ij</sub>²/|ε<sub>j</sub>|, ε<sub>j</sub> en unités de β mesurée depuis α. ` +
     `Substitution <b>électrophile</b> attendue sur ${nm(be)} (plus grand S<sup>élec</sup> parmi les carbones), substitution <b>nucléophile</b> sur ${nm(bn)} (plus grand S<sup>nuc</sup>).` +
     (R.Szero ? " Une OM non liante (ε = 0) est exclue des sommes." : ""),
-    `Fukui superdelocalizability: S<sub>i</sub><sup>elec</sup> = 2 Σ<sub>occupied MOs</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| (<span style="color:var(--neg)">red, left</span>) and S<sub>i</sub><sup>nuc</sup> = 2 Σ<sub>vacant MOs</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| (<span style="color:var(--pos)">blue, right</span>), ε<sub>j</sub> in β units measured from α. ` +
+    `Fukui superdelocalizability: S<sub>i</sub><sup>elec</sup> = 2 Σ<sub>occupied MOs</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| and S<sub>i</sub><sup>nuc</sup> = 2 Σ<sub>vacant MOs</sub> c<sub>ij</sub>²/|ε<sub>j</sub>|, ε<sub>j</sub> in β units measured from α. ` +
     `<b>Electrophilic</b> substitution expected at ${nm(be)} (largest S<sup>elec</sup> among carbons), <b>nucleophilic</b> substitution at ${nm(bn)} (largest S<sup>nuc</sup>).` +
     (R.Szero ? " A nonbonding MO (ε = 0) is left out of the sums." : ""));
   $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>S<sup>élec</sup></th><th>S<sup>nuc</sup></th><th>q<sub>π</sub></th></tr>` +
@@ -1205,7 +1247,7 @@ function drawWH(R, s) {
       el("circle", { cx: x, cy: y, r: i === a || i === b ? 4 : 2.2, fill: i === a || i === b ? "#e07b00" : "#191919" }, g);
       const t = el("text", { x: x + 6, y: y - 8, "font-size": 10, fill: "#555" }, g); t.textContent = nm(i);
     });
-    $("propnote").innerHTML = tr(`<b>Électrocyclisation</b> ${nm(a)}···${nm(b)} (formation d'une liaison σ entre les extrémités, ${R.ne} électrons π). ` +
+    $("whnote").innerHTML = tr(`<b>Électrocyclisation</b> ${nm(a)}···${nm(b)} (formation d'une liaison σ entre les extrémités, ${R.ne} électrons π). ` +
       `Les lobes supérieurs des extrémités doivent se recouvrir en phase. Dessin : HO (lobes supérieurs). ` +
       `Même signe aux deux extrémités → rotation <b>disrotatoire</b> ; signes opposés → <b>conrotatoire</b>.`,
       `<b>Electrocyclization</b> ${nm(a)}···${nm(b)} (σ bond formed between the ends, ${R.ne} π electrons). The upper lobes of the ends must overlap ` +
@@ -1216,7 +1258,7 @@ function drawWH(R, s) {
     h += "</table>";
     h += `<p class="help">${tr("Règle de Woodward–Hoffmann : 4n électrons π, conrotatoire par voie thermique et disrotatoire par voie photochimique ; 4n + 2, l'inverse. La règle porte sur la HO de l'état concerné (fondamental, ou premier état excité où la BV devient la HO).",
                                "Woodward–Hoffmann rule: 4n π electrons, conrotatory thermally and disrotatory photochemically; 4n + 2, the reverse. It applies to the HOMO of the relevant state (ground state, or first excited state where the LUMO becomes the HOMO).")}</p>`;
-    $("proptable").innerHTML = h;
+    $("whtable").innerHTML = h;
     return;
   }
   if (R.fmo) {
@@ -1238,21 +1280,21 @@ function drawWH(R, s) {
     const allowed = pD !== 0 && pA !== 0 ? pD === pA : null;
     const bigC = (m, k) => m.ids.reduce((b, g, j) => M.atoms[g].t === "C" && (b < 0 || Math.abs(m.C[k][j]) > Math.abs(m.C[k][m.ids.indexOf(b)]) + 1e-9) ? g : b, -1);
     const bD = bigC(D, D.homo), bA = bigC(Ac, Ac.lumo);
-    $("propnote").innerHTML = tr(`<b>Cycloaddition</b> entre deux molécules : interaction principale HO(${lab(D)}) → BV(${lab(Ac)}) (plus petit écart). Dessin : HO du donneur et BV de l'accepteur. ` +
+    $("whnote").innerHTML = tr(`<b>Cycloaddition</b> entre deux molécules : interaction principale HO(${lab(D)}) → BV(${lab(Ac)}) (plus petit écart). Dessin : HO du donneur et BV de l'accepteur. ` +
       (allowed === null ? "" : `Approche supra-supra : phases des extrémités ${allowed ? "<b>compatibles</b> (réaction thermique permise)" : "<b>incompatibles</b> (réaction thermique interdite, permise par voie photochimique)"}. `) +
       `Régiosélectivité : les plus gros coefficients se lient, ${bD >= 0 ? nm(bD) : "—"} avec ${bA >= 0 ? nm(bA) : "—"}.`,
       `<b>Cycloaddition</b> between two molecules: main interaction HOMO(${lab(D)}) → LUMO(${lab(Ac)}) (smallest gap). Drawing: donor HOMO and acceptor LUMO. ` +
       (allowed === null ? "" : `Supra-supra approach: end phases ${allowed ? "<b>compatible</b> (thermally allowed)" : "<b>incompatible</b> (thermally forbidden, photochemically allowed)"}. `) +
       `Regioselectivity: the largest coefficients bond, ${bD >= 0 ? nm(bD) : "—"} with ${bA >= 0 ? nm(bA) : "—"}.`);
     const rowsM = (m, k, what) => `<tr><td class="l">${what}</td><td>${fmt(m.E[k], 3)}</td><td class="l">${m.ids.map((g, j) => `${nm(g)} ${fmt(m.C[k][j], 3)}`).join(" · ")}</td></tr>`;
-    $("proptable").innerHTML = `<table><tr><th class="l">${tr("orbitale", "orbital")}</th><th>x (E = α + xβ)</th><th class="l">${tr("coefficients", "coefficients")}</th></tr>` +
+    $("whtable").innerHTML = `<table><tr><th class="l">${tr("orbitale", "orbital")}</th><th>x (E = α + xβ)</th><th class="l">${tr("coefficients", "coefficients")}</th></tr>` +
       rowsM(A, A.homo, `${tr("HO", "HOMO")} ${lab(A)}`) + rowsM(A, A.lumo, `${tr("BV", "LUMO")} ${lab(A)}`) +
       rowsM(B, B.homo, `${tr("HO", "HOMO")} ${lab(B)}`) + rowsM(B, B.lumo, `${tr("BV", "LUMO")} ${lab(B)}`) + "</table>" +
       `<p class="help">${tr("Écarts", "Gaps")} : HO(${lab(A)})–BV(${lab(B)}) = ${gapAB === null ? "—" : fmt(gapAB, 3) + "|β|"} ; HO(${lab(B)})–BV(${lab(A)}) = ${gapBA === null ? "—" : fmt(gapBA, 3) + "|β|"}. ` +
       tr("Diels–Alder [4+2] : permise ; [2+2] thermique : interdite (Woodward–Hoffmann).", "Diels–Alder [4+2]: allowed; thermal [2+2]: forbidden (Woodward–Hoffmann).") + "</p>";
     return;
   }
-  $("propnote").innerHTML = tr("Dessinez une <b>chaîne ouverte</b> (électrocyclisation entre ses deux extrémités) ou <b>deux molécules séparées</b> (cycloaddition : orbitales frontières, règles de sélection, régiosélectivité). Voir les exercices « Woodward–Hoffmann » de la bibliothèque du TP.",
+  $("whnote").innerHTML = tr("Dessinez une <b>chaîne ouverte</b> (électrocyclisation entre ses deux extrémités) ou <b>deux molécules séparées</b> (cycloaddition : orbitales frontières, règles de sélection, régiosélectivité). Voir les exercices « Woodward–Hoffmann » de la bibliothèque du TP.",
                                "Draw an <b>open chain</b> (electrocyclization between its two ends) or <b>two separate molecules</b> (cycloaddition: frontier orbitals, selection rules, regioselectivity). See the “Woodward–Hoffmann” exercises of the lab library.");
 }
 
@@ -1294,6 +1336,9 @@ function buildUI() {
   tl.innerHTML = `<option value="">${tr("TP Hückel…", "Hückel lab…")}</option>` + Object.entries(TPGROUPS).map(([g, [fr, en]]) =>
     `<optgroup label="${tr(fr, en)}">` + TPLIB.filter(t => t[1] === +g).map(t => `<option value="${t[0]}">${tr(t[2], t[3])}</option>`).join("") + "</optgroup>").join("");
   tl.value = cur2;
+  $("appbtns").innerHTML = [5, 6].map(g => `<p style="margin:6px 0 2px"><b>${tr(...TPGROUPS[g])}</b></p><div class="bar" style="margin:0">` +
+    TPLIB.filter(t => t[1] === g).map(t => `<button class="b" data-tp="${t[0]}">${tr(t[2], t[3])}</button>`).join("") + "</div>").join("");
+  $("appbtns").querySelectorAll("button[data-tp]").forEach(b => b.onclick = () => { $("tplib").value = b.dataset.tp; loadTP(b.dataset.tp); });
   drawParams();
   setMode(S.mode);
 }
@@ -1309,6 +1354,7 @@ $("tpl").onchange = () => {
   push(); t[3](); $("charge").value = TPL_CHARGE[t[0]] || 0; recenter(); S.sel = null; update();
 };
 $("charge").onchange = () => { S.sel = null; update(); };
+$("goparams").onclick = () => { const d = $("pdetails"); d.open = true; if (d.scrollIntoView) d.scrollIntoView({ behavior: "smooth", block: "start" }); };
 $("tplib").onchange = () => { loadTP($("tplib").value); };
 $("undo").onclick = () => { if (hist.length) restore(hist.pop()); };
 $("clear").onclick = () => { push(); M.atoms = []; M.bonds = []; $("charge").value = 0; S.sel = null; update(); };
@@ -1334,7 +1380,8 @@ document.querySelectorAll("#lang button").forEach(b => b.onclick = () => { LANG 
 const Q = new URLSearchParams(location.search);
 TPL.find(t => t[0] === "but")[3](); recenter();
 applyLang();
-if (Q.get("tab") && ["charge", "front", "fv", "fukui", "wh"].includes(Q.get("tab"))) {
+if (Q.get("tab") === "wh") setTimeout(() => { const c = $("card-apps"); if (c.scrollIntoView) c.scrollIntoView({ block: "start" }); }, 300);   // Woodward–Hoffmann : panneau 4
+else if (Q.get("tab") && ["charge", "front", "fv", "fukui"].includes(Q.get("tab"))) {
   S.ptab = Q.get("tab"); document.querySelectorAll("#ptab button").forEach(x => x.classList.toggle("on", x.dataset.v === S.ptab));
 }
 if (!(Q.get("tp") && loadTP(Q.get("tp")))) update();

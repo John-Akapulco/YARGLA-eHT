@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
+<script>/* page ouverte hors du serveur (fichier) : français ou anglais seulement */
+if (!window.I18N) (function () {
+  var l; try { l = localStorage.getItem("eht-lang"); } catch (e) {}
+  if (l !== "fr" && l !== "en") l = /^fr/i.test(navigator.language || "") ? "fr" : "en";
+  window.I18N = { lang: l, t: function (x) { return x; }, translate: function () {},
+    apply: function (v) { if (v) this.lang = v === "fr" ? "fr" : "en"; try { localStorage.setItem("eht-lang", this.lang); } catch (e) {}
+                          document.documentElement.lang = this.lang === "en" ? "en-US" : "fr"; },
+    buttons: function () { return '<button type="button" data-lang="fr" data-v="fr">FR</button><button type="button" data-lang="en" data-v="en">EN</button>'; } };
+  document.documentElement.lang = l === "en" ? "en-US" : "fr";
+})();</script>
+<title>YARGLA-eHT : la méthode de Hückel étendue</title>
+<!-- Page détaillée sur la méthode de Hückel étendue (eHT), servie par scripts/eht-gui à /methode ; lien depuis
+     « La méthode en bref » de l'accueil. Formules vérifiées sur le source de YAeHMOP (R_hamil.c, bind.h). -->
+<style>
+  :root { --surface: #fff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f; --grid: #e3e3e0; --accent: #257de0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--panel); }
+  header { background: var(--surface); border-bottom: 1px solid var(--grid); padding: 14px 22px 12px; position: relative; padding-right: 110px; }
+  header a { font-size: 13px; }
+  h1 { font-size: 22px; margin: 6px 0 0; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--text2); }
+  #lang { position: absolute; top: 14px; right: 16px; display: flex; gap: 4px; }
+  #lang button { font: 12px system-ui; border: 1px solid #ccc; background: #fff; border-radius: 4px; padding: 2px 7px; cursor: pointer; opacity: .6; }
+  #lang button.on { opacity: 1; border-color: #888; font-weight: 600; }
+  main { max-width: 900px; margin: 0 auto; padding: 18px 22px 40px; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  p { margin: 6px 0; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  ul { margin: 4px 0; padding-left: 20px; } li { margin: 3px 0; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; text-align: center; margin: 8px 0; }
+  .muted { color: var(--text2); font-size: 13px; }
+  nav.toc { font-size: 13px; }
+  nav.toc a { margin-right: 12px; white-space: nowrap; }
+  html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
+  <h1><span data-l="fr">La méthode de Hückel étendue</span><span data-l="en">The extended Hückel method</span></h1>
+  <p><span data-l="fr">Ce que calcule YAeHMOP (<code>bind</code>) et ce que montrent les pages de YARGLA-eHT</span><span data-l="en">What YAeHMOP (<code>bind</code>) computes and what the YARGLA-eHT pages show</span></p>
+  <div id="lang"></div><script>document.getElementById("lang").innerHTML = I18N.buttons();</script>
+</header>
+<main>
+  <div class="card">
+    <nav class="toc">
+      <a href="#principe"><span data-l="fr">Principe</span><span data-l="en">Principle</span></a>
+      <a href="#base"><span data-l="fr">Base</span><span data-l="en">Basis</span></a>
+      <a href="#hamiltonien"><span data-l="fr">Hamiltonien</span><span data-l="en">Hamiltonian</span></a>
+      <a href="#solides"><span data-l="fr">Solides</span><span data-l="en">Solids</span></a>
+      <a href="#analyse"><span data-l="fr">Analyse des liaisons</span><span data-l="en">Bonding analysis</span></a>
+      <a href="#fragments"><span data-l="fr">Fragments</span><span data-l="en">Fragments</span></a>
+      <a href="#huckel"><span data-l="fr">Hückel simple</span><span data-l="en">Simple Hückel</span></a>
+      <a href="#limites"><span data-l="fr">Forces et limites</span><span data-l="en">Strengths and limits</span></a>
+      <a href="#refs"><span data-l="fr">Références</span><span data-l="en">References</span></a>
+    </nav>
+  </div>
+
+  <div class="card" id="principe">
+    <h2><span data-l="fr">1. Principe</span><span data-l="en">1. Principle</span></h2>
+    <div data-l="fr"><p>La méthode de Hückel étendue (eHT, R. Hoffmann, 1963) écrit chaque orbitale moléculaire comme une
+      combinaison linéaire d'orbitales atomiques de valence (LCAO), ψ = Σ<sub>μ</sub> c<sub>μ</sub> φ<sub>μ</sub>. Les
+      coefficients et les énergies sont les solutions de l'équation séculaire</p>
+      <p class="eq">H C = S C E</p>
+      <p>où S est la matrice des recouvrements entre orbitales atomiques (la base n'est pas orthogonale) et H une matrice
+      hamiltonienne paramétrée. Les recouvrements sont calculés exactement à la géométrie donnée ; les éléments de H en
+      sont déduits par des formules simples (section 3). Il n'y a ni répulsion électronique explicite ni cycle
+      autocohérent : une diagonalisation suffit, d'où des calculs de quelques secondes, même pour des solides.</p></div>
+    <div data-l="en"><p>The extended Hückel method (eHT, R. Hoffmann, 1963) writes each molecular orbital as a linear
+      combination of valence atomic orbitals (LCAO), ψ = Σ<sub>μ</sub> c<sub>μ</sub> φ<sub>μ</sub>. The coefficients and
+      energies are the solutions of the secular equation</p>
+      <p class="eq">H C = S C E</p>
+      <p>where S is the overlap matrix between atomic orbitals (the basis is not orthogonal) and H a parametrized
+      Hamiltonian matrix. The overlaps are computed exactly at the given geometry; the elements of H follow from simple
+      formulas (section 3). There is no explicit electron repulsion and no self-consistent cycle: one diagonalization is
+      enough, hence calculations of a few seconds, even for solids.</p></div>
+  </div>
+
+  <div class="card" id="base">
+    <h2><span data-l="fr">2. La base : orbitales de Slater de valence</span><span data-l="en">2. The basis: valence Slater orbitals</span></h2>
+    <div data-l="fr"><p>Chaque atome apporte ses orbitales de valence (ns, np, et (n−1)d pour les métaux de transition), de la
+      forme</p>
+      <p class="eq">φ(r) = N r<sup>n−1</sup> e<sup>−ζr</sup> Y<sub>lm</sub>(θ, φ)</p>
+      <p>avec un seul exposant ζ pour s et p, et deux (double zêta, c<sub>1</sub> e<sup>−ζ<sub>1</sub>r</sup> +
+      c<sub>2</sub> e<sup>−ζ<sub>2</sub>r</sup>) pour les orbitales d. Les exposants et les énergies H<sub>ii</sub> viennent
+      du fichier <code>eht_parms.dat</code> de YAeHMOP (tables de S. Alvarez). On peut les remplacer par des paramètres
+      ajustés (option <code>--params</code>, carte « Paramètres eHT ajustés » du formulaire). Ces mêmes orbitales de Slater
+      servent à dessiner les isosurfaces des pages de résultats, de Walsh et de Hückel π.</p></div>
+    <div data-l="en"><p>Each atom brings its valence orbitals (ns, np, and (n−1)d for transition metals), of the form</p>
+      <p class="eq">φ(r) = N r<sup>n−1</sup> e<sup>−ζr</sup> Y<sub>lm</sub>(θ, φ)</p>
+      <p>with a single exponent ζ for s and p, and two (double zeta, c<sub>1</sub> e<sup>−ζ<sub>1</sub>r</sup> +
+      c<sub>2</sub> e<sup>−ζ<sub>2</sub>r</sup>) for d orbitals. The exponents and the H<sub>ii</sub> energies come from
+      YAeHMOP's <code>eht_parms.dat</code> file (S. Alvarez's tables). They can be replaced by fitted parameters
+      (<code>--params</code> option, “Fitted eHT parameters” card of the form). The same Slater orbitals are used to draw
+      the isosurfaces of the results, Walsh and Hückel π pages.</p></div>
+  </div>
+
+  <div class="card" id="hamiltonien">
+    <h2><span data-l="fr">3. Le hamiltonien</span><span data-l="en">3. The Hamiltonian</span></h2>
+    <div data-l="fr"><p><b>Éléments diagonaux.</b> H<sub>ii</sub> est l'énergie d'une orbitale atomique dans l'atome, l'opposé
+      d'un potentiel d'ionisation de valence (C 2s : −21,4 eV ; C 2p : −11,4 eV).</p>
+      <p><b>Éléments non diagonaux.</b> Formule de Wolfsberg–Helmholz :</p>
+      <p class="eq">H<sub>ij</sub> = ½ K (H<sub>ii</sub> + H<sub>jj</sub>) S<sub>ij</sub>, &nbsp; K = 1,75</p>
+      <p>bind utilise par défaut sa variante pondérée (Ammeter <i>et al.</i>, 1978), qui corrige l'interaction entre
+      orbitales d'énergies très différentes :</p>
+      <p class="eq">K′ = K + Δ² + Δ⁴(1 − K), &nbsp; Δ = (H<sub>ii</sub> − H<sub>jj</sub>)/(H<sub>ii</sub> + H<sub>jj</sub>)</p>
+      <p><b>Énergie totale.</b> C'est la somme des énergies des orbitales occupées. Sans répulsion entre noyaux, elle ne
+      donne ni longueurs de liaison ni géométries d'équilibre ; ses variations avec un angle (diagrammes de Walsh)
+      donnent en revanche des tendances utiles.</p></div>
+    <div data-l="en"><p><b>Diagonal elements.</b> H<sub>ii</sub> is the energy of an atomic orbital in the atom, minus a
+      valence ionization potential (C 2s: −21.4 eV; C 2p: −11.4 eV).</p>
+      <p><b>Off-diagonal elements.</b> Wolfsberg–Helmholz formula:</p>
+      <p class="eq">H<sub>ij</sub> = ½ K (H<sub>ii</sub> + H<sub>jj</sub>) S<sub>ij</sub>, &nbsp; K = 1.75</p>
+      <p>By default bind uses its weighted variant (Ammeter <i>et al.</i>, 1978), which corrects the interaction between
+      orbitals of very different energies:</p>
+      <p class="eq">K′ = K + Δ² + Δ⁴(1 − K), &nbsp; Δ = (H<sub>ii</sub> − H<sub>jj</sub>)/(H<sub>ii</sub> + H<sub>jj</sub>)</p>
+      <p><b>Total energy.</b> It is the sum of the energies of the occupied orbitals. Without repulsion between nuclei, it
+      gives neither bond lengths nor equilibrium geometries; its variations with an angle (Walsh diagrams) do however
+      give useful trends.</p></div>
+  </div>
+
+  <div class="card" id="solides">
+    <h2><span data-l="fr">4. Les solides : orbitales cristallines</span><span data-l="en">4. Solids: crystal orbitals</span></h2>
+    <div data-l="fr"><p>Dans une chaîne, une couche ou un cristal, on combine chaque orbitale atomique avec ses images dans
+      toutes les mailles (somme de Bloch), avec une phase e<sup>2iπ k·R</sup> fixée par le vecteur d'onde k. À chaque point
+      k, on résout</p>
+      <p class="eq">H(k) C(k) = S(k) C(k) E(k), &nbsp; H(k) = Σ<sub>R</sub> e<sup>2iπ k·R</sup> H(R)</p>
+      <p>de même pour S(k). Les énergies E<sub>n</sub>(k) le long d'un chemin de la zone de Brillouin forment la
+      <b>structure de bandes</b> ; sur une grille de points k, elles donnent la <b>densité d'états</b> (DOS), intégrée
+      par la méthode des tétraèdres ou élargie par des gaussiennes. Les électrons remplissent les états jusqu'au
+      <b>niveau de Fermi</b>. Une orbitale cristalline à un point k se dessine sur plusieurs mailles : les signes des
+      lobes d'une maille à l'autre suivent la phase de Bloch (en phase en Γ, alternés en bord de zone).</p></div>
+    <div data-l="en"><p>In a chain, a layer or a crystal, each atomic orbital is combined with its images in all cells (Bloch
+      sum), with a phase e<sup>2iπ k·R</sup> set by the wave vector k. At each k-point one solves</p>
+      <p class="eq">H(k) C(k) = S(k) C(k) E(k), &nbsp; H(k) = Σ<sub>R</sub> e<sup>2iπ k·R</sup> H(R)</p>
+      <p>and likewise for S(k). The energies E<sub>n</sub>(k) along a path of the Brillouin zone form the <b>band
+      structure</b>; on a grid of k-points they give the <b>density of states</b> (DOS), integrated by the tetrahedron
+      method or broadened by Gaussians. The electrons fill the states up to the <b>Fermi level</b>. A crystal orbital at
+      one k-point is drawn over several cells: the signs of the lobes from one cell to the next follow the Bloch phase
+      (in phase at Γ, alternating at the zone edge).</p></div>
+  </div>
+
+  <div class="card" id="analyse">
+    <h2><span data-l="fr">5. Analyse des liaisons</span><span data-l="en">5. Bonding analysis</span></h2>
+    <div data-l="fr"><ul>
+      <li><b>Populations de Mulliken.</b> Chaque électron d'une orbitale occupée se partage entre les orbitales atomiques
+        (c<sub>μ</sub>², plus la moitié des termes croisés c<sub>μ</sub>c<sub>ν</sub>S<sub>μν</sub>) : charges atomiques,
+        populations de recouvrement entre atomes.</li>
+      <li><b>DOS projetées et fat bands.</b> La même partition, résolue en énergie : part d'un élément, d'un atome ou d'une
+        orbitale (s, p<sub>x</sub>…) dans chaque état.</li>
+      <li><b>COOP</b> (crystal orbital overlap population, Hughbanks et Hoffmann, 1983). Population de recouvrement d'une
+        liaison résolue en énergie : positive pour les états liants, négative pour les antiliants. Son intégrale jusqu'au
+        niveau de Fermi est la population de recouvrement de Mulliken de la liaison.</li>
+      <li><b>Population de Hamilton (HP).</b> Même analyse pondérée par H<sub>μν</sub> au lieu de S<sub>μν</sub> : c'est
+        l'analogue eHT du COHP de la DFT (Dronskowski et Blöchl, 1993). HP est négative pour une interaction liante ;
+        les pages tracent −HP, comme −COHP.</li>
+    </ul></div>
+    <div data-l="en"><ul>
+      <li><b>Mulliken populations.</b> Each electron of an occupied orbital is shared among the atomic orbitals
+        (c<sub>μ</sub>², plus half of the cross terms c<sub>μ</sub>c<sub>ν</sub>S<sub>μν</sub>): atomic charges, overlap
+        populations between atoms.</li>
+      <li><b>Projected DOS and fat bands.</b> The same partition, resolved in energy: share of an element, an atom or an
+        orbital (s, p<sub>x</sub>…) in each state.</li>
+      <li><b>COOP</b> (crystal orbital overlap population, Hughbanks and Hoffmann, 1983). Energy-resolved overlap population
+        of a bond: positive for bonding states, negative for antibonding ones. Its integral up to the Fermi level is the
+        Mulliken overlap population of the bond.</li>
+      <li><b>Hamilton population (HP).</b> The same analysis weighted by H<sub>μν</sub> instead of S<sub>μν</sub>: the eHT
+        analogue of the DFT COHP (Dronskowski and Blöchl, 1993). HP is negative for a bonding interaction; the pages plot
+        −HP, like −COHP.</li>
+    </ul></div>
+  </div>
+
+  <div class="card" id="fragments">
+    <h2><span data-l="fr">6. Raisonner par fragments</span><span data-l="en">6. Reasoning by fragments</span></h2>
+    <div data-l="fr"><p>On découpe le système en fragments (deux CH<sub>2</sub> pour l'éthylène, un ligand et un métal, une
+      molécule et une surface). bind calcule les orbitales de chaque fragment isolé (FMO), puis exprime les orbitales du
+      système dans cette base : le <b>diagramme d'interaction</b> relie chaque OM aux orbitales de fragments qui la
+      composent. Deux orbitales de fragments interagissent d'autant plus qu'elles se recouvrent bien et que leurs
+      énergies sont proches ; la comparaison des occupations dans le fragment isolé et dans le système montre la
+      <b>donation</b> et la <b>rétrodonation</b>. Dans un solide, les fragments deviennent des sous-réseaux et leurs
+      orbitales des orbitales cristallines de fragments (FCO), à chaque point k.</p></div>
+    <div data-l="en"><p>The system is split into fragments (two CH<sub>2</sub> for ethylene, a ligand and a metal, a molecule
+      and a surface). bind computes the orbitals of each isolated fragment (FMO), then expresses the orbitals of the
+      system in this basis: the <b>interaction diagram</b> joins each MO to the fragment orbitals it is made of. Two
+      fragment orbitals interact more strongly when they overlap well and their energies are close; comparing the
+      occupations in the isolated fragment and in the system shows <b>donation</b> and <b>back-donation</b>. In a solid,
+      the fragments become sub-lattices and their orbitals fragment crystal orbitals (FCO), at each k-point.</p></div>
+  </div>
+
+  <div class="card" id="huckel">
+    <h2><span data-l="fr">7. Hückel simple et eHT π</span><span data-l="en">7. Simple Hückel and eHT π</span></h2>
+    <div data-l="fr"><p>La méthode de Hückel simple (1931) ne garde, pour un système π plan, qu'une orbitale p<sub>π</sub> par
+      atome, des énergies α, des couplages β entre atomes liés et des recouvrements nuls. L'eHT π du module
+      <a href="/huckel">Hückel π</a> garde la même restriction aux orbitales p<sub>π</sub>, mais avec les recouvrements de
+      Slater calculés à la géométrie et le hamiltonien de l'eHT : c'est un pont entre les deux méthodes.</p></div>
+    <div data-l="en"><p>The simple Hückel method (1931) keeps, for a planar π system, only one p<sub>π</sub> orbital per
+      atom, energies α, couplings β between bonded atoms and zero overlaps. The eHT π of the <a href="/huckel">Hückel
+      π</a> module keeps the same restriction to p<sub>π</sub> orbitals, but with the Slater overlaps computed at the
+      geometry and the eHT Hamiltonian: a bridge between the two methods.</p></div>
+  </div>
+
+  <div class="card" id="limites">
+    <h2><span data-l="fr">8. Forces et limites</span><span data-l="en">8. Strengths and limits</span></h2>
+    <div data-l="fr"><ul>
+      <li><b>Forces</b> : forme, symétrie et occupation des orbitales ; recouvrements et caractère liant ou antiliant ;
+        raisonnement par fragments ; rapidité, y compris pour des solides de grande maille.</li>
+      <li><b>Limites</b> : énergies, gaps et largeurs de bandes seulement qualitatifs ; pas de géométrie optimisée ; pas de
+        spin ; charges exagérées pour les éléments très électropositifs (pas d'autocohérence) ; résultats sensibles aux
+        paramètres. On compare des <b>tendances</b> entre composés ou entre géométries, et on confronte au besoin à la DFT
+        (COHP de LOBSTER, que les pages de résultats savent superposer).</li>
+    </ul></div>
+    <div data-l="en"><ul>
+      <li><b>Strengths</b>: shape, symmetry and occupation of the orbitals; overlaps and bonding or antibonding character;
+        reasoning by fragments; speed, including for solids with large cells.</li>
+      <li><b>Limits</b>: energies, gaps and band widths only qualitative; no optimized geometry; no spin; exaggerated
+        charges for very electropositive elements (no self-consistency); results sensitive to the parameters. Compare
+        <b>trends</b> between compounds or between geometries, and check against DFT when needed (LOBSTER COHP, which the
+        results pages can overlay).</li>
+    </ul></div>
+  </div>
+
+  <div class="card" id="refs">
+    <h2><span data-l="fr">Références</span><span data-l="en">References</span></h2>
+    <ul style="font-size:13px">
+      <li>R. Hoffmann, <i>J. Chem. Phys.</i> 1963, 39, 1397.</li>
+      <li>M. Wolfsberg, L. Helmholz, <i>J. Chem. Phys.</i> 1952, 20, 837.</li>
+      <li>J. H. Ammeter, H.-B. Bürgi, J. C. Thibeault, R. Hoffmann, <i>J. Am. Chem. Soc.</i> 1978, 100, 3686.</li>
+      <li>R. S. Mulliken, <i>J. Chem. Phys.</i> 1955, 23, 1833.</li>
+      <li>T. Hughbanks, R. Hoffmann, <i>J. Am. Chem. Soc.</i> 1983, 105, 3528.</li>
+      <li>R. Dronskowski, P. E. Blöchl, <i>J. Phys. Chem.</i> 1993, 97, 8617.</li>
+      <li>R. Hoffmann, <i>Solids and Surfaces: A Chemist's View of Bonding in Extended Structures</i>, VCH, 1988.</li>
+      <li>T. A. Albright, J. K. Burdett, M.-H. Whangbo, <i>Orbital Interactions in Chemistry</i>, Wiley, 2013.</li>
+      <li>G. A. Landrum, W. V. Glassey, YAeHMOP, <a href="https://github.com/greglandrum/yaehmop" target="_blank" rel="noopener">github.com/greglandrum/yaehmop</a>.</li>
+    </ul>
+  </div>
+</main>
+<script>
+let LANG = I18N.lang;
+const tr = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : I18N.t(en);
+function applyLang() {
+  I18N.apply(LANG);
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.v === LANG));
+  document.title = tr("YARGLA-eHT : la méthode de Hückel étendue", "YARGLA-eHT: the extended Hückel method");
+}
+document.querySelectorAll("#lang button").forEach(b => b.onclick = () => { LANG = b.dataset.v; try { localStorage.setItem("eht-lang", LANG); } catch (e) {} applyLang(); });
+applyLang();
+</script>
+</body>
+</html>

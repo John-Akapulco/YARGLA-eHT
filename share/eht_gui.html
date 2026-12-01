@@ -129,6 +129,20 @@ if (!window.I18N) (function () {
   /* module « orbitales de fragments » : molécules seules, notions périodiques masquées */
   body.mod-mol .per { display: none !important; }
   body:not(.mod-mol) .molonly { display: none !important; }
+  /* disposition du module : Structure | Fragments en haut, Molécule sous Structure, le reste à droite */
+  body.mod-mol #form, body.mod-mol #rightcol { display: contents; }
+  body.mod-mol main > * , body.mod-mol #form > *, body.mod-mol #rightcol > * { align-self: start; margin-top: 0; margin-bottom: 0; }
+  /* en haut, sur toute la largeur : boutons (Calculer en bleu), puis le panneau du calcul et le lien vers sa page */
+  body.mod-mol #form > .actions { grid-column: 1 / -1; grid-row: 1; position: static; padding: 0; }
+  body.mod-mol #form > .actions button { flex: 0 1 260px; }
+  body.mod-mol #card-run { grid-column: 1 / -1; grid-row: 2; }
+  body.mod-mol #card-struct { grid-column: 1; grid-row: 3; }
+  body.mod-mol #card-frag { grid-column: 2; grid-row: 3; }
+  body.mod-mol #card-xv { grid-column: 1; grid-row: 4 / span 3; }
+  body.mod-mol #card-adv { grid-column: 2; grid-row: 4; }
+  body.mod-mol #card-preview { grid-column: 2; grid-row: 5; }
+  body.mod-mol #card-bz { display: none !important; }
+  @media (max-width: 900px) { body.mod-mol main > *, body.mod-mol #form > *, body.mod-mol #rightcol > * { grid-column: 1 !important; grid-row: auto !important; } }
 </style>
 </head>
 <body>
@@ -147,7 +161,7 @@ if (!window.I18N) (function () {
 <main>
 <!-- ======================= colonne de gauche : le formulaire ======================= -->
 <form id="form" onsubmit="return false">
-  <div class="card">
+  <div class="card" id="card-struct">
     <h2><span class="n">1</span> <span data-l="fr">Structure</span><span data-l="en">Structure</span></h2>
     <div class="row">
       <input type="file" id="file" accept=".cif,.vasp,.poscar,.xyz,*">
@@ -235,7 +249,7 @@ if (!window.I18N) (function () {
       Setyawan–Curtarolo path, shown in the preview.</span></p>
   </div>
 
-  <div class="card">
+  <div class="card" id="card-frag">
     <h2 class="per"><span class="n">4</span> <span data-l="fr">DOS projetées et liaisons</span><span data-l="en">Projected DOS and bonds</span></h2>
     <h2 class="molonly"><span class="n">2</span> <span data-l="fr">Fragments, diagramme d'interaction et diagramme d'OM</span><span data-l="en">Fragments, interaction diagram and MO diagram</span></h2>
     <p class="help molonly"><span data-l="fr">La molécule est découpée en fragments ; la page de résultats montre le diagramme
@@ -245,7 +259,7 @@ if (!window.I18N) (function () {
       page shows the interaction diagram (orbitals of the isolated fragments, MOs of the molecule, solid lines for major
       contributions, dashed for minor ones), the MO diagram, symmetry labels, drawn MOs and the occupation of the fragment
       orbitals (donation, back-donation).</span></p>
-    <div class="row">
+    <div class="row per">
       <label><span data-l="fr">DOS projetées</span><span data-l="en">Projected DOS</span> <select id="pdos">
         <option value="element-l" data-en="by element and by s, p, d">par élément et par s, p, d</option>
         <option value="orbital" data-en="by element and by orbital (s, px, py, pz, d…)">par élément et par orbitale (s, px, py, pz, d…)</option>
@@ -256,7 +270,7 @@ if (!window.I18N) (function () {
     <div class="row per">
       <label><input type="checkbox" id="fatorb"> <span data-l="fr">fat bands par orbitale (C-px, C-py, C-pz… au lieu de C-s, C-p)</span><span data-l="en">fat bands by orbital (C-px, C-py, C-pz… instead of C-s, C-p)</span></label>
     </div>
-    <div class="row">
+    <div class="row per">
       <label><input type="checkbox" id="coop" checked> <span data-l="fr">COOP des liaisons</span><span data-l="en">bond COOP</span></label>
       <label><input type="checkbox" id="cohp" checked> <span data-l="fr">et populations de Hamilton (−HP ≈ −COHP)</span><span data-l="en">and Hamilton populations (−HP ≈ −COHP)</span></label>
     </div>
@@ -267,9 +281,10 @@ if (!window.I18N) (function () {
     <div class="row">
       <label><input type="radio" name="bond_mode" value="rcut"> d &lt;</label>
       <input type="number" id="rcut" value="3.0" step="0.1" min="0.5" max="8"> Å
-      <label><span data-l="fr">courbes au plus</span><span data-l="en">at most</span> <input type="number" id="max_shells" value="12" min="1" max="50"><span data-l="en"> curves</span></label>
+      <label class="per"><span data-l="fr">courbes au plus</span><span data-l="en">at most</span> <input type="number" id="max_shells" value="12" min="1" max="50"><span data-l="en"> curves</span></label>
     </div>
-    <p class="help"><span data-l="fr">Les liaisons sont regroupées par paire d'éléments et par distance : une courbe par groupe.</span><span data-l="en">Bonds are grouped by element pair and by distance: one curve per group.</span></p>
+    <p class="help per"><span data-l="fr">Les liaisons sont regroupées par paire d'éléments et par distance : une courbe par groupe.</span><span data-l="en">Bonds are grouped by element pair and by distance: one curve per group.</span></p>
+    <p class="help molonly"><span data-l="fr">Critère de liaison : il sert au découpage <code>auto</code> en fragments et au dessin de la molécule.</span><span data-l="en">Bond criterion: used for the <code>auto</code> fragment split and for drawing the molecule.</span></p>
     <div class="row">
       <label><span data-l="fr">Fragments (orbitales de fragments)</span><span data-l="en">Fragments (fragment orbitals)</span>
         <input type="text" id="fragments" size="18" placeholder="auto, 7-8, C,O;Ni…" data-en-placeholder="auto, 7-8, C,O;Ni…"></label>
@@ -291,7 +306,7 @@ if (!window.I18N) (function () {
       k-point (solid).</span></p>
   </div>
 
-  <div class="card">
+  <div class="card" id="card-adv">
     <details>
       <summary><span data-l="fr">Réglages avancés</span><span data-l="en">Advanced settings</span></summary>
       <div class="row per">
@@ -337,7 +352,7 @@ if (!window.I18N) (function () {
 </form>
 
 <!-- ======================= colonne de droite : aperçu et résultats ======================= -->
-<div>
+<div id="rightcol">
   <div class="card" id="card-xv">
     <h2><span class="per"><span data-l="fr">Structure cristalline</span><span data-l="en">Crystal structure</span></span><span class="molonly"><span data-l="fr">Molécule</span><span data-l="en">Molecule</span></span> <span class="hint"><span data-l="fr">glisser : tourner · molette : zoom · double-clic : vue initiale</span><span data-l="en">drag: rotate · wheel: zoom · double-click: reset view</span></span></h2>
     <div id="xv-empty"><p class="muted"><span data-l="fr">La maille envoyée à bind s'affiche ici après l'aperçu.</span><span data-l="en">The cell sent to bind appears here after the preview.</span></p></div>
@@ -473,6 +488,7 @@ function initLang(onChange) {
 }
 
 // ---------------------------------------------------------------- formulaire -> options
+const MODMOL = () => document.body.classList.contains("mod-mol");   // module « orbitales de fragments »
 function radio(name) { return document.querySelector(`input[name=${name}]:checked`).value; }
 function options() {
   const num = id => $(id).value, chk = id => $(id).checked;
@@ -484,8 +500,8 @@ function options() {
     kmesh1: num("kmesh1"), kmesh2: num("kmesh2"), kmesh3: num("kmesh3"),
     mp_shift: chk("mp_shift"), primitive: chk("primitive"), charge: num("charge") || 0,
     band: chk("band"), path: $("path").value, band_npts: num("band_npts"),
-    pdos: $("pdos").value,
-    coop: chk("coop"), cohp: chk("cohp"), bond_mode: radio("bond_mode"),
+    pdos: MODMOL() ? "none" : $("pdos").value,
+    coop: !MODMOL() && chk("coop"), cohp: !MODMOL() && chk("cohp"), bond_mode: radio("bond_mode"),
     bond_scale: num("bond_scale"), rcut: num("rcut"), max_shells: num("max_shells"),
     rcut_overlap: num("rcut_overlap"), sigma: num("sigma"), smear: $("smear").value,
     nomid: chk("nomid"), nofat: chk("nofat"), fatorb: chk("fatorb"), noorb: chk("noorb"), csv: chk("csv"),
@@ -542,11 +558,13 @@ function syncEnabled() {
   $("dim").querySelector('option[value="3"]').disabled = xyz;
   if (xyz && $("dim").value === "3") $("dim").value = "auto";
   $("path").disabled = $("band_npts").disabled = !$("band").checked;
+  // le critère de liaison sert aussi aux fragments auto : actif dès qu'il y a des fragments (et toujours dans le module)
   const coop = $("coop").checked, rc = radio("bond_mode") === "rcut";
+  const bonds = coop || MODMOL() || !!$("fragments").value.trim();
   $("cohp").disabled = $("max_shells").disabled = !coop;
-  $("bond_scale").disabled = !coop || rc;
-  $("rcut").disabled = !coop || !rc;
-  document.querySelectorAll("input[name=bond_mode]").forEach(r => r.disabled = !coop);
+  $("bond_scale").disabled = !bonds || rc;
+  $("rcut").disabled = !bonds || !rc;
+  document.querySelectorAll("input[name=bond_mode]").forEach(r => r.disabled = !bonds);
   $("fatorb").disabled = $("nofat").checked || !$("band").checked;
   const mol = lastPreview && lastPreview.ok && lastPreview.meta.dim === 0;
   $("smear").disabled = !!mol;
@@ -1025,6 +1043,8 @@ function showModule(mod, list, loaded) {
     document.body.classList.add("mod-mol");
     for (const o of [...$("ex-sel").options]) if (o.value && !M.ex.includes(o.value)) o.remove();
     $("format").value = "xyz"; $("dim").value = "0"; $("periodic").value = "";
+    syncEnabled();
+    if ($("structure").value.trim()) schedulePreview(0);   // aperçu refait sans bandes, DOS projetées ni maille
   }
   if (!loaded && (mod === "fragments" || mod === "surfaces")) {
     if (!$("fragments").value.trim()) $("fragments").value = "auto";
@@ -1087,7 +1107,7 @@ function renderPreview(r) {
   const add = (k, v) => rows.push(`<tr><td>${k}</td><td>${v}</td></tr>`);
   add(tr("formule", "formula"), `<b>${esc(m.formula)}</b> — ${m.symbols.length} ${tr("atomes", "atoms")}`);
   const mol = m.dim === 0;
-  if (mol) add(tr("maille", "cell"), tr("aucune : molécule isolée (calcul moléculaire de bind)", "none: isolated molecule (bind molecular calculation)"));
+  if (mol) { if (!MODMOL()) add(tr("maille", "cell"), tr("aucune : molécule isolée (calcul moléculaire de bind)", "none: isolated molecule (bind molecular calculation)")); }
   else if (m.dim < 3) {
     const lv = m.lattice_vectors, names = m.periodic_axes.split("");
     let t = lv.map((v, i) => `${names[i]} = ${len(v).toFixed(3)} Å`).join(", ");
@@ -1111,9 +1131,11 @@ function renderPreview(r) {
     add(tr("grille de k", "k-point mesh"), `${m.kmesh.join(" × ")} → <b>${m.nkpts_irreducible}</b> ${tr("points (renversement du temps)", "points (time reversal)")}`);
     add(tr("mailles voisines (recouvrements)", "neighbor cells (overlaps)"), m.overlap_cells.join(" × "));
   }
-  if (m.band) add(tr("chemin de bandes", "band path"), `<code>${esc(m.band.path)}</code> (${m.band.npts_per_segment} ${tr("points par segment", "points per segment")})`);
-  else add(tr("chemin de bandes", "band path"), tr("aucun", "none"));
-  add(tr("DOS projetées", "projected DOS"), m.pdos.length ? m.pdos.map(p => esc(p.label)).join(", ") : tr("aucune", "none"));
+  if (!MODMOL()) {                                       // module « orbitales de fragments » : ni bandes, ni DOS projetées
+    if (m.band) add(tr("chemin de bandes", "band path"), `<code>${esc(m.band.path)}</code> (${m.band.npts_per_segment} ${tr("points par segment", "points per segment")})`);
+    else add(tr("chemin de bandes", "band path"), tr("aucun", "none"));
+    add(tr("DOS projetées", "projected DOS"), m.pdos.length ? m.pdos.map(p => esc(p.label)).join(", ") : tr("aucune", "none"));
+  }
   let coop = "";
   if (m.coop && m.coop.length) {
     const seen = new Map();
@@ -1127,7 +1149,7 @@ function renderPreview(r) {
         <td>${esc(s.pair)}</td><td>${s.d.toFixed(3)}</td><td>${s.n}</td>
         <td>${s.q.join(", ")}</td></tr>`).join("") + "</table>";
   }
-  add(tr("liaisons", "bonds"), coop || tr("aucune (COOP désactivé ou aucune liaison trouvée)", "none (COOP disabled or no bond found)"));
+  if (!MODMOL()) add(tr("liaisons", "bonds"), coop || tr("aucune (COOP désactivé ou aucune liaison trouvée)", "none (COOP disabled or no bond found)"));
   $("preview").innerHTML = `<table class="kv">${rows.join("")}</table>
     <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(r.cmd)}</pre></details>
     <details><summary>${tr("Entrée bind", "bind input")} (${r.bind.split("\n").length} ${tr("lignes", "lines")})</summary><pre>${esc(r.bind)}</pre></details>`;
@@ -1163,6 +1185,7 @@ let pollTimer = null, lastJob = null;
 $("btn-run").addEventListener("click", async () => {
   if (!$("structure").value.trim()) { showError("preview", tr("Aucune structure : choisissez un fichier POSCAR ou CIF.", "No structure: choose a POSCAR or CIF file.")); return; }
   $("card-run").classList.remove("hidden");
+  if (MODMOL()) window.scrollTo({ top: 0, behavior: "smooth" });   // module : le panneau du calcul est en haut
   $("run-result").innerHTML = ""; $("run-log").textContent = "";
   try {
     const job = await post("/api/run", payload());
@@ -1205,7 +1228,9 @@ function showJob(job) {
   if (job.state === "done") {
     setStatus("ok", tr(`« ${job.name} » terminé en ${job.seconds} s`, `“${job.name}” finished in ${job.seconds} s`));
     const page = job.base + encodeURIComponent(job.name) + "_view.html";       // dossier de calculs de l'utilisateur
-    $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${tr("Ouvrir la page yargla-eht", "Open the yargla-eht page")} ↗</a>
+    const label = MODMOL() ? tr("Ouvrir la page du diagramme d'OM par les fragments", "Open the fragment MO diagram page")
+                           : tr("Ouvrir la page yargla-eht", "Open the yargla-eht page");
+    $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${label} ↗</a>
       <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(job.cmd)}</pre></details>`;
   } else {
     setStatus("err", tr(`« ${job.name} » : échec`, `“${job.name}”: failed`));

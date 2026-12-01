@@ -195,7 +195,7 @@ distingue aucun site, l'indice de Fukui si.
 [Butadiène](/huckel?tp=wh_butadiene&tab=wh), [hexatriène](/huckel?tp=wh_hexatriene&tab=wh),
 [octatétraène](/huckel?tp=wh_octatetraene&tab=wh), [cation allyle](/huckel?tp=wh_allylp&tab=wh),
 [anion allyle](/huckel?tp=wh_allylm&tab=wh), [cation pentadiényle](/huckel?tp=wh_nazarov&tab=wh) (Nazarov).
-L'onglet « Woodward–Hoffmann » donne les coefficients des extrémités dans la HO (voie thermique) et la BV (voie
+Le panneau 4 de la page (« Propositions d'applications, exercices complémentaires », partie Woodward–Hoffmann) donne les coefficients des extrémités dans la HO (voie thermique) et la BV (voie
 photochimique). Faire tourner la HO en 3D (vue de profil) pour voir quel sens de rotation des extrémités met en phase
 les lobes qui se recouvrent.
 

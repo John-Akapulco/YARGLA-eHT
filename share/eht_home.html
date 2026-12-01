@@ -187,33 +187,8 @@ if (!window.I18N) (function () {
   <div id="home">
   <div class="two" style="margin-bottom:16px">
     <div class="card">
-      <h2><span data-l="fr">La méthode en bref</span><span data-l="en">The method in brief</span></h2>
-      <div data-l="fr">
-        <p>La méthode de <b>Hückel étendue</b> (R. Hoffmann, 1963) construit les orbitales moléculaires ou cristallines
-        sur une base d'orbitales de Slater de valence. Les éléments diagonaux H<sub>ii</sub> sont des potentiels
-        d'ionisation tabulés, les éléments non diagonaux suivent la formule de Wolfsberg–Helmholz (H<sub>ij</sub> =
-        K S<sub>ij</sub> (H<sub>ii</sub> + H<sub>jj</sub>)/2, K = 1,75). Le calcul n'est pas autocohérent : il est
-        rapide (quelques secondes) et très lisible.</p>
-        <ul class="tight">
-          <li>Ses forces : forme et occupation des orbitales, recouvrements, caractère liant ou antiliant (COOP,
-          population de Hamilton ≈ COHP), raisonnement par fragments.</li>
-          <li>Ses limites : énergies et gaps seulement qualitatifs, pas de géométrie optimisée, charges exagérées pour
-          les éléments électropositifs. On compare des <b>tendances</b>.</li>
-        </ul>
-      </div>
-      <div data-l="en">
-        <p>The <b>extended Hückel</b> method (R. Hoffmann, 1963) builds molecular or crystal orbitals on a basis of
-        valence Slater orbitals. The diagonal elements H<sub>ii</sub> are tabulated ionization potentials, the
-        off-diagonal elements follow the Wolfsberg–Helmholz formula (H<sub>ij</sub> = K S<sub>ij</sub> (H<sub>ii</sub>
-        + H<sub>jj</sub>)/2, K = 1.75). The calculation is not self-consistent: it is fast (a few seconds) and very
-        readable.</p>
-        <ul class="tight">
-          <li>Strengths: shape and occupation of the orbitals, overlaps, bonding or antibonding character (COOP,
-          Hamilton population ≈ COHP), reasoning by fragments.</li>
-          <li>Limits: energies and gaps only qualitative, no optimized geometry, exaggerated charges for
-          electropositive elements. Compare <b>trends</b>.</li>
-        </ul>
-      </div>
+      <h2><span data-l="fr">Votre espace</span><span data-l="en">Your space</span></h2>
+      <div id="space-card"></div>
     </div>
     <div class="card">
       <h2><span data-l="fr">Démarrage rapide</span><span data-l="en">Quick start</span></h2>
@@ -473,16 +448,36 @@ if (!window.I18N) (function () {
     </div>
   </div>
 
-  <div class="card">
-    <h2><span data-l="fr">Exemples et travaux pratiques</span><span data-l="en">Examples and lab sessions</span>
-      <span class="hint"><span data-l="fr">TP 1 à 6 d'après Avery <i>et al.</i>, <i>J. Chem. Educ.</i> 2018, 95, 331</span><span data-l="en">Labs 1 to 6 after Avery <i>et al.</i>, <i>J. Chem. Educ.</i> 2018, 95, 331</span></span></h2>
-    <div class="grid" id="examples"><p class="muted">…</p></div>
-  </div>
-
-  <div class="two">
+  <div class="two" style="margin-bottom:16px">
     <div class="card">
-      <h2><span data-l="fr">Votre espace</span><span data-l="en">Your space</span></h2>
-      <div id="space-card"></div>
+      <h2><span data-l="fr">La méthode en bref</span><span data-l="en">The method in brief</span></h2>
+      <div data-l="fr">
+        <p>La méthode de <b>Hückel étendue</b> (R. Hoffmann, 1963) construit les orbitales moléculaires ou cristallines
+        sur une base d'orbitales de Slater de valence. Les éléments diagonaux H<sub>ii</sub> sont des potentiels
+        d'ionisation tabulés, les éléments non diagonaux suivent la formule de Wolfsberg–Helmholz (H<sub>ij</sub> =
+        K S<sub>ij</sub> (H<sub>ii</sub> + H<sub>jj</sub>)/2, K = 1,75). Le calcul n'est pas autocohérent : il est
+        rapide (quelques secondes) et très lisible.</p>
+        <ul class="tight">
+          <li>Ses forces : forme et occupation des orbitales, recouvrements, caractère liant ou antiliant (COOP,
+          population de Hamilton ≈ COHP), raisonnement par fragments.</li>
+          <li>Ses limites : énergies et gaps seulement qualitatifs, pas de géométrie optimisée, charges exagérées pour
+          les éléments électropositifs. On compare des <b>tendances</b>.</li>
+        </ul>
+      </div>
+      <div data-l="en">
+        <p>The <b>extended Hückel</b> method (R. Hoffmann, 1963) builds molecular or crystal orbitals on a basis of
+        valence Slater orbitals. The diagonal elements H<sub>ii</sub> are tabulated ionization potentials, the
+        off-diagonal elements follow the Wolfsberg–Helmholz formula (H<sub>ij</sub> = K S<sub>ij</sub> (H<sub>ii</sub>
+        + H<sub>jj</sub>)/2, K = 1.75). The calculation is not self-consistent: it is fast (a few seconds) and very
+        readable.</p>
+        <ul class="tight">
+          <li>Strengths: shape and occupation of the orbitals, overlaps, bonding or antibonding character (COOP,
+          Hamilton population ≈ COHP), reasoning by fragments.</li>
+          <li>Limits: energies and gaps only qualitative, no optimized geometry, exaggerated charges for
+          electropositive elements. Compare <b>trends</b>.</li>
+        </ul>
+      </div>
+      <p style="margin:10px 0 0"><a href="/methode"><span data-l="fr">La méthode eHT en détail : base, hamiltonien, solides, COOP et population de Hamilton, fragments →</span><span data-l="en">The eHT method in detail: basis, Hamiltonian, solids, COOP and Hamilton population, fragments →</span></a></p>
     </div>
     <div class="card">
       <h2><span data-l="fr">Documentation</span><span data-l="en">Documentation</span></h2>
@@ -502,6 +497,12 @@ if (!window.I18N) (function () {
         <li>C. Mealli, D. M. Proserpio, <i>J. Chem. Educ.</i> 1990, 67, 399 <span class="muted"><span data-l="fr">(CACAO, diagrammes d'interaction)</span><span data-l="en">(CACAO, interaction diagrams)</span></span></li>
       </ul>
     </div>
+  </div>
+
+  <div class="card">
+    <h2><span data-l="fr">Exemples et travaux pratiques</span><span data-l="en">Examples and lab sessions</span>
+      <span class="hint"><span data-l="fr">TP 1 à 6 d'après Avery <i>et al.</i>, <i>J. Chem. Educ.</i> 2018, 95, 331</span><span data-l="en">Labs 1 to 6 after Avery <i>et al.</i>, <i>J. Chem. Educ.</i> 2018, 95, 331</span></span></h2>
+    <div class="grid" id="examples"><p class="muted">…</p></div>
   </div>
   </div>
 </main>

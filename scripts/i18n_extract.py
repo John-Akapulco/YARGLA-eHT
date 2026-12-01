@@ -13,7 +13,7 @@ from pathlib import Path
 
 SHARE = Path(__file__).resolve().parent.parent / "share"
 PAGES = ["eht_home.html", "eht_gui.html", "eht_space.html", "eht_editor.html", "eht_admin.html", "eht_huckel.html",
-         "eht_author.html", "eht_teacher.html", "yargla_eht_template.html", "eht_walsh.html", "eht_privacy.html"]
+         "eht_author.html", "eht_teacher.html", "yargla_eht_template.html", "eht_walsh.html", "eht_privacy.html", "eht_methode.html"]
 
 
 def norm(s):

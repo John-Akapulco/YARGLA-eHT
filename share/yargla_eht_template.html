@@ -67,6 +67,25 @@ if (!window.I18N) (function () {
   th { color: var(--text2); font-weight: 500; }
   .note { color: var(--text2); font-size: 11.5px; max-width: 1000px; }
   .flex { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .fsel { font-size: 12.5px; min-height: 1.4em; margin-bottom: 6px; }
+  .fpanel { border: 1px solid var(--grid); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+  /* deux cadres fixes côte à côte : le diagramme se réduit pour tenir dans le sien (une colonne sous 980 px) */
+  .fgrid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(380px, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 980px) { .fgrid { grid-template-columns: minmax(0, 1fr); } }
+  #fmol-diag svg { max-width: 100%; height: auto; display: block; }
+  /* ascenseur des énergies, toujours visible (les barres de défilement de macOS sont sinon masquées au repos) */
+  .fdiag-wrap { display: flex; gap: 4px; align-items: flex-start; }
+  .fdiag-wrap > #fmol-diag { flex: 0 1 auto; min-width: 0; cursor: grab; }
+  .fdiag-wrap > #fmol-diag.panning { cursor: grabbing; }
+  /* ascenseur dessiné (glissière + curseur) : visible dans tous les navigateurs */
+  .escroll { flex: none; position: relative; width: 12px; background: #ececec; border-radius: 6px; cursor: pointer; touch-action: none; }
+  .escroll .thumb { position: absolute; left: 2px; right: 2px; min-height: 20px; background: #a5a5a5; border-radius: 4px; cursor: grab; }
+  .escroll .thumb:hover, .escroll.drag .thumb { background: #6f6f6f; }
+  #fmol-left .controls .note { flex-basis: 100%; }
+  .fpanel h3 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+  .fsel .info { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--grid); border-radius: 9px;
+                font-size: 11px; color: var(--text2); cursor: help; }
+  .fsel .info:hover, .fsel .info:focus { border-color: var(--sel); color: var(--text); outline: none; }
   details summary { cursor: pointer; color: var(--text2); }
   /* langue */
   html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
@@ -153,19 +172,39 @@ if (!window.I18N) (function () {
 
 <section id="fmolsec" style="display:none">
   <h2><span data-l="fr">Diagramme d'interaction des fragments (méthode des orbitales de fragments)</span><span data-l="en">Fragment interaction diagram (fragment molecular orbital method)</span></h2>
-  <div class="controls" style="padding-left:0;border:0">
+  <div class="fgrid">
+    <div class="fpanel" id="fmol-left">
+      <h3><span data-l="fr">Diagramme</span><span data-l="en">Diagram</span></h3>
+  <div class="controls" style="padding:0 0 8px;border:0">
     <span><label><span data-l="fr">Contributions tracées dès</span><span data-l="en">Contributions drawn from</span> </label><input type="range" id="fthr" min="0.01" max="0.3" step="0.01" value="0.05"> <span id="fthr-v"></span></span>
     <span><label><span data-l="fr">trait plein dès</span><span data-l="en">solid line from</span> </label><input type="range" id="fmaj" min="0.1" max="0.6" step="0.01" value="0.3"> <span id="fmaj-v"></span></span>
     <label><span data-l="fr">niveaux dégénérés</span><span data-l="en">degenerate levels</span> <select id="fdeg">
       <option value="side" data-en="side by side" selected>côte à côte</option>
       <option value="brace" data-en="stacked, with a brace">superposés, avec accolade</option>
       <option value="none" data-en="merged">confondus</option></select></label>
-    <span class="note"><span data-l="fr">Survol : composition. Clic sur une orbitale moléculaire : la dessine plus bas. Clic sur une orbitale de fragment : la dessine sous le diagramme, à côté de l'OM choisie. Glisser sur un dessin de structure : le tourner (les OM tournent avec) ; double-clic : vue initiale.</span><span data-l="en">Hover: composition. Click a molecular orbital: draws it below. Click a fragment orbital: draws it under the diagram, next to the chosen MO. Drag a structure drawing: rotate it (the MOs rotate with it); double-click: initial view.</span></span>
+    <span class="note"><span data-l="fr">Survol : composition. Clic sur une orbitale moléculaire ou sur une orbitale de fragment : elle est dessinée à droite du diagramme. Glisser sur un dessin de structure : le tourner (les OM tournent avec) ; double-clic : vue initiale.</span><span data-l="en">Hover: composition. Click a molecular orbital or a fragment orbital: it is drawn to the right of the diagram. Drag a structure drawing: rotate it (the MOs rotate with it); double-click: initial view.</span></span>
   </div>
-  <div class="flex">
-    <div id="fmol-diag"></div>
-    <div class="note" style="max-width:460px">
-      <div id="fmol-sel" style="min-height:1.4em"></div>
+      <div class="fdiag-wrap">
+        <div id="fmol-diag"></div>
+        <div id="fmol-scroll" class="escroll" title="Faire défiler les énergies / Scroll the energies"><div class="thumb"></div></div>
+      </div>
+    </div>
+    <div class="fpanel" id="fmol-side">
+      <h3><span data-l="fr">Orbitales</span><span data-l="en">Orbitals</span></h3>
+      <div class="controls" style="padding:0 0 8px;border:0">
+        <span><label><span data-l="fr">Rendu</span><span data-l="en">Rendering</span> </label><select id="fo-mode">
+          <option value="hyb" data-en="hybrid orbitals (s+p)" selected>orbitales hybrides (s+p)</option>
+          <option value="lobes" data-en="lobes (s, p, d)">lobes (s, p, d)</option>
+          <option value="iso" data-en="isosurfaces (Slater)">isosurfaces (Slater)</option></select></span>
+        <span id="fo-isoval-w"><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="fo-isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="fo-isoval-t">25 %</span></span>
+        <span><label><span data-l="fr">Taille</span><span data-l="en">Size</span> </label><input type="range" id="fo-lobe" min="0.2" max="2.5" step="0.05" value="1" style="width:90px"></span>
+      </div>
+      <div id="fmol-sel" class="fsel"></div>
+      <div class="gallery" id="fmol-orb"></div>
+    </div>
+  </div>
+  </div>
+  <details class="note" style="margin-top:8px"><summary><span data-l="fr">Détails</span><span data-l="en">Details</span></summary>
       <div data-l="fr"><p>Orbitales des <b>fragments isolés</b> à gauche et à droite, orbitales de la molécule au centre
       (calculées par bind, mot-clé <code>FMO</code>). Un trait relie une orbitale moléculaire (OM) à une orbitale de
       fragment (OF) quand l'OF contribue à l'OM (part de Mulliken, somme 1 sur les OF) : <b>trait plein</b> pour une
@@ -180,9 +219,7 @@ if (!window.I18N) (function () {
       arrows: electrons (occupation of the isolated fragments, with the given electron counts).</p>
       <p>The table compares each FO's occupation in the isolated fragment and in the molecule: a decrease means
       <b>donation</b>, an increase <b>back-donation</b> (or acceptance).</p></div>
-    </div>
-  </div>
-  <div class="gallery" id="fmol-orb" style="margin-top:10px"></div>
+  </details>
   <div id="fmol-table" style="margin-top:10px"></div>
 </section>
 
@@ -1792,12 +1829,14 @@ function isoPaint(svg, mesh, d, u, w, PX, size, H = size) {
 /*ISO-END*/
 
 // opt (orbitales de fragments) : coef = coefficients [re, im] sur toutes les orbitales atomiques, atoms = atomes
-// dessinés (Set d'indices), N = supermaille imposée, key = clé du cache des isosurfaces
+// dessinés (Set d'indices), N = supermaille imposée, key = clé du cache des isosurfaces, ctl = réglages du panneau
+// { mode: "lobes" | "hyb" | "iso", isoval: %, lobe } à la place de ceux de la galerie
 function drawOrbital(svg, ko, nb, size, opt = {}) {
   const { d, u, w } = viewBasis();
   const N = opt.N || [+$("n1").value || 1, +$("n2").value || 1, +$("n3").value || 1];
   const c = opt.coef || bandCoefs(ko, nb);
-  const phaseScale = +$("lobe").value;
+  const ctl = opt.ctl || null;
+  const phaseScale = ctl ? ctl.lobe : +$("lobe").value;
   // regroupement des coefficients par atome
   const perAtom = D.atoms.map(() => ({ s: 0, p: [0, 0, 0], d: {}, cs: [0, 0], cp: [[0, 0], [0, 0], [0, 0]], cd: {} }));
   D.orbitals.forEach((o, i) => {
@@ -1881,9 +1920,9 @@ function drawOrbital(svg, ko, nb, size, opt = {}) {
     el("path", { d: `M0,0 C${L * 0.25},${-wdt} ${L},${-wdt} ${L},0 C${L},${wdt} ${L * 0.25},${wdt} 0,0 Z`,
                  transform: `translate(${C[0]},${C[1]}) rotate(${ang})`, ...style }, g);
   };
-  const isoOn = $("iso") && $("iso").checked;
+  const isoOn = ctl ? ctl.mode === "iso" : $("iso") && $("iso").checked;
   if (isoOn) {
-    const fr = (+$("isoval").value || 25) / 100;
+    const fr = ((ctl ? ctl.isoval : +$("isoval").value) || 25) / 100;
     const key = [opt.key || nb, ko.k.join(","), N.join("x"), fr].join("|");
     if (!svg._iso || svg._iso.key !== key) {
       svg._iso = { key, mesh: isoMesh(items, fr) };
@@ -1899,7 +1938,9 @@ function drawOrbital(svg, ko, nb, size, opt = {}) {
     const ga = el("g", {}, g);
     // mode hybride : s et p de l'atome réunies en une seule fonction angulaire f(θ) = c_s + √3·|c_p|·cosθ
     // (figure de révolution autour de l'axe du vecteur p ; parties radiales supposées égales)
-    const hybOn = !isoOn && $("hyb") && $("hyb").checked, pn0 = norm(it.p);
+    // hybride vu le long de son axe : la figure de révolution se projette en trait ; on dessine alors les lobes (disque)
+    const pn0 = norm(it.p), faceOn = pn0 > 1e-9 && Math.abs(dot(unit(it.p), d)) > 0.9;
+    const hybOn = !isoOn && !faceOn && (ctl ? ctl.mode === "hyb" : $("hyb") && $("hyb").checked);
     if (hybOn && pn0 > 1e-9) {
       const ax = unit(it.p);
       let ev = crossp(d, ax); if (norm(ev) < 1e-6) ev = u; ev = unit(ev);   // dans le plan de l'écran, ⟂ à l'axe
@@ -1923,7 +1964,9 @@ function drawOrbital(svg, ko, nb, size, opt = {}) {
         const pos = run[0].f > 0;
         const style = pos ? { fill: "var(--pos)", "fill-opacity": 0.85, stroke: "var(--pos)", "stroke-width": 1 }
                           : { fill: "#fff", "fill-opacity": 0.9, stroke: "var(--neg)", "stroke-width": 1.8 };
-        const dd = "M" + C[0] + "," + C[1] + " " + run.map(p => "L" + p.X.toFixed(1) + "," + p.Y.toFixed(1)).join(" ") + " Z";
+        // un seul tronçon (pas de nœud angulaire) : contour fermé sans passer par le centre (sinon un trait le traverse)
+        const dd = runs.length === 1 ? "M" + run.map(p => p.X.toFixed(1) + "," + p.Y.toFixed(1)).join(" L") + " Z"
+          : "M" + C[0] + "," + C[1] + " " + run.map(p => "L" + p.X.toFixed(1) + "," + p.Y.toFixed(1)).join(" ") + " Z";
         el("path", { d: dd, ...style }, ga);
       }
     }
@@ -2156,12 +2199,13 @@ function drawMOLevels() {
     el("text", { x: x - 4, y: (y0 + y1) / 2 + 4, "text-anchor": "end", "font-size": 10.5, fill: "var(--fermi)" }, svg)
       .textContent = `${fmt(E[MO.lumo] - E[MO.homo], 2)}`;
   }
-  const levels = E.map((e, i) => ({ e }));
+  const levels = E.map((e, i) => ({ e, lab: moSym(i) }));
   let lastLab = -1e9;
-  const tolE = Math.max(0.02, 8 * (S.emax - S.emin) / (H - m.t - m.b));   // < 8 px : côte à côte
-  for (const grp of groupLevels(levels, tolE, true).sort((a, b) => E[b[0]] - E[a[0]])) {   // du haut vers le bas
+  // côte à côte : niveaux dégénérés seulement (même énergie, même étiquette) ; niveaux proches distincts écartés
+  const dgroups = groupLevels(levels, DEG_TOL, true), ysOf = spreadY(dgroups, g => Y(E[g[0]]));
+  for (const grp of dgroups.sort((a, b) => E[b[0]] - E[a[0]])) {   // du haut vers le bas
     const e = E[grp[0]]; if (!visible(e)) continue;
-    const n = grp.length, tot = n * segW + (n - 1) * gap, y = Y(e);
+    const n = grp.length, tot = n * segW + (n - 1) * gap, y = ysOf.get(grp);
     grp.forEach((i, j) => {
       const x0 = cx - tot / 2 + j * (segW + gap), sel = i === S.band - 1;
       const g = el("g", { cursor: "pointer" }, svg);
@@ -2218,14 +2262,40 @@ const fragName = f => `${FR.fragments[f].formula} (F${f + 1})`;
 const pct = w => (100 * w).toFixed(w < 0.1 ? 1 : 0) + " %";
 
 // niveaux regroupés par dégénérescence (|ΔE| < tol)
+// Dégénérescence : écart < DEG_TOL (celui du calcul des étiquettes) ET même étiquette de symétrie quand les deux niveaux
+// en ont une (un niveau dégénéré reçoit la même étiquette, « 1e » ou « 1b2u/1b3u », pour tous ses partenaires) :
+// deux niveaux très proches mais d'étiquettes différentes ne sont pas dégénérés.
+const DEG_TOL = 2e-3;
+const sameSym = (a, b) => !a.lab || !b.lab || a.lab === b.lab;
 function groupLevels(levels, tol, on) {
   const idx = levels.map((l, i) => i).sort((a, b) => levels[a].e - levels[b].e);
   const out = [];
   for (const i of idx) {
     const last = out[out.length - 1];
-    if (on && last && Math.abs(levels[last[0]].e - levels[i].e) < tol) last.push(i); else out.push([i]);
+    if (on && last && Math.abs(levels[last[0]].e - levels[i].e) < tol && sameSym(levels[last[0]], levels[i])) last.push(i); else out.push([i]);
   }
   return out;
+}
+// hauteur de chaque groupe de niveaux (niveaux proches mais non dégénérés) : sa hauteur vraie, sauf quand deux groupes
+// distincts se chevaucheraient ; une grappe de groupes trop serrés est alors étalée (écart gap(a, b) entre voisins)
+// autour de la moyenne de ses hauteurs vraies, sans dériver. groups : listes d'indices ; yOf(groupe) -> y vrai (px).
+function spreadY(groups, yOf, gap = () => 6) {
+  const ord = groups.slice().sort((a, b) => yOf(a) - yOf(b)), y0 = ord.map(yOf);
+  const cum = [0];                                     // cum[k] : somme des écarts imposés entre ord[0] et ord[k]
+  for (let k = 1; k < ord.length; k++) cum.push(cum[k - 1] + gap(ord[k - 1], ord[k]));
+  const cl = [];                                       // grappes { s, e, top } : y(k) = top + cum[k] − cum[s]
+  const place = c => { let t = 0; for (let k = c.s; k <= c.e; k++) t += y0[k] - (cum[k] - cum[c.s]); c.top = t / (c.e - c.s + 1); };
+  for (let k = 0; k < ord.length; k++) {
+    cl.push({ s: k, e: k, top: y0[k] });
+    while (cl.length > 1) {
+      const b = cl[cl.length - 1], a = cl[cl.length - 2];
+      if (b.top >= a.top + cum[b.s] - cum[a.s] - 1e-9) break;   // pas de chevauchement
+      cl.splice(-2, 2, { s: a.s, e: b.e }); place(cl[cl.length - 1]);
+    }
+  }
+  const ys = new Map();
+  for (const c of cl) for (let k = c.s; k <= c.e; k++) ys.set(ord[k], c.top + cum[k] - cum[c.s]);
+  return ys;
 }
 
 // Diagramme d'interaction : colonnes de niveaux, la colonne « center » est reliée aux autres par des traits
@@ -2236,7 +2306,7 @@ function drawInteraction(host, { cols, center, weight, thr, deg, onClick, select
   // HP : hauteur du diagramme ; structs : dessin des atomes de chaque colonne, en dessous (tourne avec les OM)
   const HP = 520, HS = structs ? 150 : 0;
   const W = 150 * cols.length + 70, H = HP + HS, m = { l: 52, r: 10, t: 26, b: 12 };
-  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` }, host);
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, "data-hp": HP, "data-mtb": m.t + m.b }, host);
   const sh = shift();
   const Y = e => m.t + (S.emax - (e - sh)) / (S.emax - S.emin) * (HP - m.t - m.b);
   el("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff" }, svg);
@@ -2259,16 +2329,25 @@ function drawInteraction(host, { cols, center, weight, thr, deg, onClick, select
     el("text", { x: cx, y: 15, "text-anchor": "middle", "font-size": 12, "font-weight": 600,
                  fill: col.color || "var(--text)" }, svg).textContent = col.title;
     const P = new Array(col.levels.length);
-    // deg : « side » côte à côte (dégénérés ou à moins de 8 px), « brace » superposés avec une accolade, « none » confondus
+    // deg : « side » côte à côte, « brace » superposés avec une accolade (niveaux dégénérés seulement : même énergie et
+    // même étiquette), « none » confondus ; deux niveaux proches non dégénérés restent séparés (écartés au besoin)
     const mode = deg === true ? "side" : deg === false ? "none" : deg;
-    const tolE = Math.max(0.02, 8 * (S.emax - S.emin) / (HP - m.t - m.b));
-    if (mode === "side") for (const grp of groupLevels(col.levels, tolE, true)) {
-      const n = grp.length, w = n > 1 ? Math.max(6, (segW - 4 * (n - 1)) / n) : segW;
-      const tot = n * w + 4 * (n - 1);
-      grp.forEach((li, j) => { const x0 = cx - tot / 2 + j * (w + 4), y = Y(col.levels[li].e); P[li] = { x0, x1: x0 + w, y, yc: y }; });
-    } else if (mode === "brace") for (const grp of groupLevels(col.levels, 0.01, true)) {
-      const n = grp.length, gap = 5, yc = Y(col.levels[grp[0]].e);
-      grp.forEach((li, j) => { P[li] = { x0: cx - segW / 2, x1: cx + segW / 2, y: yc + (j - (n - 1) / 2) * gap, yc, n, first: j === 0 }; });
+    if (mode === "side") {
+      const groups = groupLevels(col.levels, DEG_TOL, true), ys = spreadY(groups, g => Y(col.levels[g[0]].e));
+      for (const grp of groups) {
+        const n = grp.length, w = n > 1 ? Math.max(6, (segW - 4 * (n - 1)) / n) : segW;
+        const tot = n * w + 4 * (n - 1), y = ys.get(grp);
+        // étiquette d'un niveau dégénéré écrite une fois, côté extérieur (gauche : 1er segment ; sinon : dernier)
+        grp.forEach((li, j) => { const x0 = cx - tot / 2 + j * (w + 4); P[li] = { x0, x1: x0 + w, y, yc: y, nolab: c < center ? j > 0 : j < n - 1 }; });
+      }
+    } else if (mode === "brace") {
+      const groups = groupLevels(col.levels, DEG_TOL, true), gap = 5, half = g => (g.length - 1) * gap / 2;
+      // écart entre deux piles voisines : leurs demi-hauteurs + 6 px
+      const ys = spreadY(groups, g => Y(col.levels[g[0]].e), (a, b) => half(a) + half(b) + 6);
+      for (const grp of groups) {
+        const n = grp.length, yc = ys.get(grp);
+        grp.forEach((li, j) => { P[li] = { x0: cx - segW / 2, x1: cx + segW / 2, y: yc + (j - (n - 1) / 2) * gap, yc, n, first: j === 0 }; });
+      }
     } else for (const grp of groupLevels(col.levels, 0.02, false))
       grp.forEach(li => { const y = Y(col.levels[li].e); P[li] = { x0: cx - segW / 2, x1: cx + segW / 2, y, yc: y }; });
     return P;
@@ -2278,7 +2357,7 @@ function drawInteraction(host, { cols, center, weight, thr, deg, onClick, select
                   (L.cis.has(selected) ? 0.3 : 0);
   // un seul trait entre un niveau (dégénéré ou non) de fragment et un niveau de la molécule : poids = somme des
   // contributions des orbitales du niveau de fragment, moyennée sur les orbitales du niveau moléculaire
-  const degGroups = col => groupLevels(col.levels, 0.01, true);
+  const degGroups = col => groupLevels(col.levels, DEG_TOL, true);
   const cGroups = degGroups(cols[center]);
   cGroups.forEach(gc => {
     if (!visible(cols[center].levels[gc[0]].e)) return;
@@ -2306,7 +2385,8 @@ function drawInteraction(host, { cols, center, weight, thr, deg, onClick, select
   cols.forEach((col, c) => col.levels.forEach((lv, li) => {
     if (!visible(lv.e)) return;
     const p = pos[c][li], sel = c === center ? selected === li : (fragSelected !== null && lv.key === fragSelected);
-    const g = el("g", { cursor: (c === center ? onClick : onFragClick) ? "pointer" : "default" }, gLev);
+    const g = el("g", { cursor: (c === center ? onClick : onFragClick) ? "pointer" : "default",
+                        "data-col": c === center ? "center" : "frag", "data-key": lv.key }, gLev);
     // sans points (solide, niveaux serrés) : niveau occupé en noir, vide en gris
     const base = c === center ? (dots || (lv.occ ?? 0) > 0.5 ? "#191919" : "#a0a0a0") : col.color;
     el("line", { x1: p.x0, x2: p.x1, y1: p.y, y2: p.y, stroke: sel ? "var(--sel)" : base,
@@ -2321,7 +2401,7 @@ function drawInteraction(host, { cols, center, weight, thr, deg, onClick, select
       if (c <= center) brace(p.x0 - 8, 5);
       if (c >= center) brace(p.x1 + 8, -5);
     }
-    if (lv.lab && !(p.n > 1 && !p.first)) {                                   // étiquette de symétrie : côté extérieur, au-dessus pour le centre
+    if (lv.lab && !(p.n > 1 && !p.first) && !p.nolab) {                                   // étiquette de symétrie : côté extérieur, au-dessus pour le centre
       const L = c < center, R = c > center;
       const off = p.n > 1 ? 10 : 0;
       const t = el("text", { x: L ? p.x0 - 4 - off : R ? p.x1 + 4 + off : p.x1, y: c === center ? p.yc - (p.n > 1 ? (p.n - 1) * 2.5 + 5 : 4) : p.yc + 3.5, "font-size": 10,
@@ -2339,9 +2419,10 @@ function drawInteraction(host, { cols, center, weight, thr, deg, onClick, select
   }));
   svg.addEventListener("wheel", ev => {            // zoom en énergie, partagé avec les autres graphes
     ev.preventDefault();
-    const r = svg.getBoundingClientRect();
-    if (ev.clientY - r.top > HP) return;
-    const yc = S.emax - (ev.clientY - r.top - m.t) / (HP - m.t - m.b) * (S.emax - S.emin);
+    const r = svg.getBoundingClientRect(), k = r.height ? H / r.height : 1;   // dessin réduit : pixels -> unités du svg
+    const yy = (ev.clientY - r.top) * k;
+    if (yy > HP) return;
+    const yc = S.emax - (yy - m.t) / (HP - m.t - m.b) * (S.emax - S.emin);
     const f = ev.deltaY > 0 ? 1.15 : 1 / 1.15;
     S.emin = yc - (yc - S.emin) * f; S.emax = yc + (S.emax - yc) * f;
     syncInputs(); drawPlots();
@@ -2438,16 +2519,18 @@ function fragCoefs(g, re, im) {
   return { coef: out.map(z => [z[0] * cr - z[1] * ci, z[0] * ci + z[1] * cr]), atoms };
 }
 // vignettes d'orbitales sous un diagramme de fragments : cards = [{ title, sub, draw(svg), file }]
-function fragOrbCards(host, cards, hint) {
-  host.innerHTML = "";
+function fragOrbCards(host, cards, hint, hintToo = false) {
+  host.innerHTML = ""; host._views = [];
   if (!cards.length) { host.innerHTML = `<p class="note">${hint}</p>`; return; }
+  if (hintToo) { const p = document.createElement("p"); p.className = "note"; p.style.flexBasis = "100%"; p.style.gridColumn = "1 / -1"; p.style.margin = "0"; p.innerHTML = hint; host.appendChild(p); }
   for (const cd of cards) {
     const card = document.createElement("div");
     card.className = "kcard";
     card.innerHTML = `<div class="kt"><b>${cd.title}</b><span>${cd.e}</span></div><div class="ks">${cd.sub}</div>`;
-    const svg = el("svg", { width: 230, height: 230, viewBox: "0 0 230 230" }, card);
+    const z = cd.size || 230, svg = el("svg", { width: z, height: z, viewBox: `0 0 ${z} ${z}` }, card);
     cd.draw(svg);
-    VIEWS.frag.push(() => cd.draw(svg));
+    VIEWS.frag.push(() => cd.draw(svg)); host._views.push(() => cd.draw(svg));
+    if (cd.place) Object.assign(card.style, cd.place);
     makeRotatable(svg);
     const b = document.createElement("button"); b.textContent = "SVG"; b.style.fontSize = "11px";
     b.onclick = ev => { ev.stopPropagation(); download(svg, cd.file); };
@@ -2455,10 +2538,85 @@ function fragOrbCards(host, cards, hint) {
     host.appendChild(card);
   }
 }
-const FRAG_HINT = () => tr("Clic sur un niveau d'un fragment (colonnes de côté) : son orbitale est dessinée ici, à côté de l'orbitale choisie au centre.",
-                           "Click a fragment level (side columns): its orbital is drawn here, next to the orbital chosen in the center.");
+const FRAG_HINT = () => tr("Clic sur une OM (centre) : elle est dessinée ici avec ses orbitales de fragments. Clic sur une orbitale de fragment (colonnes de côté) : elle est dessinée à côté de l'OM choisie.",
+                           "Click an MO (center): it is drawn here with its fragment orbitals. Click a fragment orbital (side columns): it is drawn next to the chosen MO.");
 
-function drawFragMol() {
+// ---- défilement du diagramme d'interaction (molécule) : ascenseur et glisser vertical ----
+// La fenêtre d'énergie [S.emin, S.emax] (partagée avec les autres graphes) glisse dans l'étendue des niveaux ± 2 eV.
+// Pendant le défilement, seul le diagramme est redessiné ; le reste de la page suit 250 ms après.
+let fragFullTimer = null;
+function fragPanTo(emax) {
+  const win = S.emax - S.emin;
+  S.emax = emax; S.emin = emax - win;
+  syncInputs(); drawFragMol({ diagOnly: true });
+  clearTimeout(fragFullTimer); fragFullTimer = setTimeout(drawPlots, 250);
+}
+function fragRange() {
+  const sh = shift(), es = FR.mol.E.concat(FR.fmo.map(o => o.e)).map(e => e - sh);
+  return [Math.min(...es, S.emin + 2) - 2, Math.max(...es, S.emax - 2) + 2];
+}
+function fragScrollSync() {
+  const box = $("fmol-scroll"), svg = $("fmol-diag").querySelector("svg");
+  if (!box || !svg) return;
+  const H = +svg.getAttribute("viewBox").split(" ")[3], HP = +svg.dataset.hp, r = svg.getBoundingClientRect();
+  const hp = r.height ? HP * r.height / H : HP;                    // hauteur affichée de la partie « énergies »
+  const [lo, hi] = fragRange(), win = S.emax - S.emin;
+  const th = Math.max(20, hp * win / (hi - lo)), top = (hi - S.emax) / (hi - lo - win || 1) * (hp - th);
+  box.style.height = hp.toFixed(0) + "px";
+  const t = box.firstElementChild; t.style.height = th.toFixed(1) + "px"; t.style.top = Math.max(0, Math.min(hp - th, top)).toFixed(1) + "px";
+  Object.assign(box, { _lo: lo, _hi: hi, _hp: hp, _th: th });
+  box.style.visibility = win < hi - lo - 1e-6 ? "visible" : "hidden";   // tout est visible : pas d'ascenseur
+}
+function initFragScroll() {
+  const box = $("fmol-scroll"), host = $("fmol-diag");
+  // curseur de l'ascenseur : position haute -> E_max = hi, basse -> E_min = lo
+  const emaxAt = top => { const win = S.emax - S.emin, span = box._hi - box._lo - win;
+    return box._hi - Math.max(0, Math.min(1, top / (box._hp - box._th || 1))) * span; };
+  let sdrag = null;
+  box.addEventListener("pointerdown", ev => {
+    const r = box.getBoundingClientRect(), t = box.firstElementChild, tt = parseFloat(t.style.top) || 0, y = ev.clientY - r.top;
+    if (y >= tt && y <= tt + box._th) sdrag = { y: ev.clientY, top: tt };        // tirer le curseur
+    else { const win = S.emax - S.emin; fragPanTo(y < tt ? Math.min(box._hi, S.emax + 0.9 * win) : Math.max(box._lo + win, S.emax - 0.9 * win)); return; }  // clic : une page
+    box.classList.add("drag"); try { box.setPointerCapture(ev.pointerId); } catch (e) {}
+    ev.preventDefault();
+  });
+  box.addEventListener("pointermove", ev => { if (sdrag) fragPanTo(emaxAt(sdrag.top + ev.clientY - sdrag.y)); });
+  const send = () => { sdrag = null; box.classList.remove("drag"); };
+  box.addEventListener("pointerup", send); box.addEventListener("pointercancel", send);
+  box.addEventListener("wheel", ev => {                              // molette sur l'ascenseur : défiler (sur le diagramme : zoom)
+    ev.preventDefault();
+    const win = S.emax - S.emin;
+    fragPanTo(Math.max(box._lo + win, Math.min(box._hi, S.emax - Math.sign(ev.deltaY) * 0.1 * win)));
+  }, { passive: false });
+  // glisser vertical dans la partie « énergies » du diagramme (pas sur les dessins de structure, qui tournent)
+  let drag = null;
+  host.addEventListener("pointerdown", ev => {
+    const svg = host.querySelector("svg"); if (!svg || ev.button !== 0) return;
+    const r = svg.getBoundingClientRect(), k = r.height ? +svg.getAttribute("viewBox").split(" ")[3] / r.height : 1;
+    if ((ev.clientY - r.top) * k > +svg.dataset.hp) return;
+    drag = { y: ev.clientY, emax: S.emax, k, moved: false };
+  });
+  host.addEventListener("pointermove", ev => {
+    if (!drag || !(ev.buttons & 1)) return;
+    const dy = ev.clientY - drag.y;
+    if (!drag.moved && Math.abs(dy) < 4) return;
+    if (!drag.moved) { drag.moved = true; host.classList.add("panning"); try { host.setPointerCapture(ev.pointerId); } catch (e) {} }
+    const svg = host.querySelector("svg"), win = S.emax - S.emin;
+    drag.target = drag.emax + dy * drag.k * win / (+svg.dataset.hp - +svg.dataset.mtb);   // vers le bas : énergies plus hautes
+    if (!drag.raf) drag.raf = requestAnimationFrame(() => { if (!drag) return; drag.raf = 0; fragPanTo(drag.target); });   // relâché entre-temps : rien
+  });
+  const end = () => {
+    if (drag && drag.moved) { host._dragged = true; if (drag.target !== undefined) fragPanTo(drag.target); }   // dernière position
+    drag = null; host.classList.remove("panning");
+  };
+  host.addEventListener("pointerup", end); host.addEventListener("pointercancel", end);
+  // un glisser n'est pas un clic sur un niveau
+  host.addEventListener("click", ev => { if (host._dragged) { host._dragged = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+}
+
+// réglages du panneau « Orbitales » de la section des fragments (molécule) : indépendants de la galerie
+const FCTL = () => ({ mode: $("fo-mode").value, isoval: +$("fo-isoval").value || 25, lobe: +$("fo-lobe").value || 1 });
+function drawFragMol(opt = {}) {
   $("fmolsec").style.display = "";
   const thr = +$("fthr").value; $("fthr-v").textContent = pct(thr);
   const major = Math.max(thr, +$("fmaj").value); $("fmaj-v").textContent = pct(major);
@@ -2476,28 +2634,58 @@ function drawFragMol() {
   const fst = FR.fragments.map((fr, f) => ({ idx: fr.atoms, colorOf: () => FCOL(f) }));
   const structs = [fst[0], { idx: D.atoms.map((a, i) => i), colorOf: i => fragOf.has(i) ? FCOL(fragOf.get(i)) : "#333" }, ...fst.slice(1)];
   drawInteraction($("fmol-diag"), { cols, center, weight: (i, g) => M.q[i][g], thr, major, deg: $("fdeg").value, structs,
-    selected: S.band - 1, file: "yargla-eht_diagramme_fragments.svg", onClick: i => setBand(i + 1),
+    selected: S.band - 1, file: "yargla-eht_diagramme_fragments.svg", onClick: i => { S.ffo = null; setBand(i + 1); },
     fragSelected: S.ffo, onFragClick: g => { S.ffo = S.ffo === g ? null : g; drawFragMol(); } });
+  fragScrollSync();
+  if (opt.diagOnly) { VIEWS.frag.push(...($("fmol-orb")._views || [])); return; }   // défilement : vignettes inchangées
   const i = S.band - 1;
-  // orbitale de fragment choisie (fragment isolé) et OM choisie
+  // vignettes : clic sur une OM -> l'OM et ses orbitales de fragments (part au-dessus du seuil des traits, 6 au plus) ;
+  // clic sur une OF -> l'OF (fragment isolé) et l'OM choisie. Tout est redessiné à chaque clic.
+  // disposition : l'OM en haut (toute la largeur), puis une colonne par fragment, dans l'ordre du diagramme
+  // (fragment 1 à gauche, les autres à droite) ; chaque rangée réunit une orbitale de chaque fragment (paires)
+  const nf = FR.fragments.length, Z = nf > 2 ? 170 : 230;
+  const colOf = f => f + 1;                                   // colonne de la grille du fragment f
   const cards = [];
+  const foCard = (g, share) => {
+    const o = FR.fmo[g], fc0 = fragCoefs(g, o.c, null);
+    return { title: `${fragName(o.f)} · ${tr("OF", "FO")} n°${o.n} ${symHTML(foSym(g))}`, e: `E = ${fmt(o.e - shift(), 2)} eV`,
+             sub: share !== undefined ? `${tr("part dans l'OM", "share in the MO")} ${pct(share)} · ${tr("occ. isolé", "isolated occ.")} ${fmt(o.occ0, 2)}`
+                                      : `${tr("fragment isolé", "isolated fragment")} · ${tr("occupation", "occupation")} ${fmt(o.occ0, 2)}`,
+             draw: svg => drawOrbital(svg, D.korb[0], 0, Z, { coef: fc0.coef, atoms: fc0.atoms, N: [1, 1, 1], cell: false, key: "FO" + g, ctl: FCTL() }), size: Z,
+             file: tr(`OF_${fragName(o.f)}_${o.n}.svg`, `FO_${fragName(o.f)}_${o.n}.svg`) };
+  };
+  const moCard = sub => ({ title: `${tr("OM", "MO")} n°${i + 1} ${symHTML(moSym(i))}`, e: `E = ${fmt(M.E[i] - shift(), 2)} eV`, sub,
+                           draw: svg => drawOrbital(svg, D.korb[0], i, Z, { ctl: FCTL(), N: [1, 1, 1], cell: false, key: "MO" + i }), size: Z,
+                           file: tr(`OM${i + 1}.svg`, `MO${i + 1}.svg`) });
+  const hasMO = D.korb.length && M.E[i] !== undefined;
+  const full = { gridColumn: "1 / -1", justifySelf: "center" };
   if (S.ffo !== null && FR.fmo[S.ffo] && FR.fmo[S.ffo].c) {
-    const o = FR.fmo[S.ffo], fc0 = fragCoefs(S.ffo, o.c, null);
-    cards.push({ title: `${fragName(o.f)} · ${tr("OF", "FO")} n°${o.n} ${symHTML(foSym(S.ffo))}`, e: `E = ${fmt(o.e - shift(), 2)} eV`,
-                 sub: `${tr("fragment isolé", "isolated fragment")} · ${tr("occupation", "occupation")} ${fmt(o.occ0, 2)}`,
-                 draw: svg => drawOrbital(svg, D.korb[0], 0, 230, { coef: fc0.coef, atoms: fc0.atoms, N: [1, 1, 1], cell: false, key: "FO" + S.ffo }),
-                 file: tr(`OF_${fragName(o.f)}_${o.n}.svg`, `FO_${fragName(o.f)}_${o.n}.svg`) });
+    if (hasMO) cards.push({ ...moCard(`${tr("molécule", "molecule")} · ${tr("part de cette OF", "share of this FO")} ${pct(M.q[i][S.ffo] || 0)}`), place: { ...full, gridRow: "1" } });
+    cards.push({ ...foCard(S.ffo), place: { gridColumn: String(colOf(FR.fmo[S.ffo].f)), gridRow: "2" } });
+  } else if (hasMO) {
+    cards.push({ ...moCard(tr("molécule", "molecule")), place: { ...full, gridRow: "1" } });
+    const byF = FR.fragments.map(() => []);
+    M.q[i].map((w, g) => ({ w, g })).filter(x => x.w >= thr && FR.fmo[x.g].c).sort((a, b) => b.w - a.w)
+      .forEach(x => byF[FR.fmo[x.g].f].push(x));
+    byF.forEach((list, f) => list.slice(0, 3).forEach((x, k) =>
+      cards.push({ ...foCard(x.g, x.w), place: { gridColumn: String(colOf(f)), gridRow: String(k + 2) } })));
   }
-  if (S.ffo !== null && D.korb.length && M.E[i] !== undefined) {
-    cards.push({ title: `${tr("OM", "MO")} n°${i + 1} ${symHTML(moSym(i))}`, e: `E = ${fmt(M.E[i] - shift(), 2)} eV`,
-                 sub: `${tr("molécule", "molecule")} · ${tr("part de cette OF", "share of this FO")} ${pct(M.q[i][S.ffo] || 0)}`,
-                 draw: svg => drawOrbital(svg, D.korb[0], i, 230), file: tr(`OM${i + 1}.svg`, `MO${i + 1}.svg`) });
-  }
-  fragOrbCards($("fmol-orb"), cards, FRAG_HINT());
+  const host = $("fmol-orb");
+  host.style.display = "grid"; host.style.gridTemplateColumns = `repeat(${nf}, max-content)`; host.style.justifyContent = "center";
+  fragOrbCards($("fmol-orb"), cards, FRAG_HINT(), cards.length < 2);
+  // OM choisie : une ligne ; composition et groupes ponctuels dans une bulle (survol, clic ou focus clavier)
+  const selInfo = M.E[i] === undefined ? "" : `<b>${tr("Composition", "Composition")}</b><br>` + compTip(M.q[i], tr("OF", "FO")) +
+    (SYM ? `<br><br><b>${tr("Groupes ponctuels", "Point groups")}</b><br>${tr("molécule", "molecule")} ${axesNote(SYM.pg)}` +
+      FR.fragments.map((fr, f) => SYM.fpg[f] ? `<br>${fragName(f)} ${SYM.fpg[f].mol ? tr("(étiquettes dans le groupe de la molécule)", "(labels in the molecule's group)") : axesNote(SYM.fpg[f])}` : "").join("") : "");
   $("fmol-sel").innerHTML = M.E[i] === undefined ? "" :
-    `<b>${tr("OM", "MO")} n°${i + 1}</b> ${symHTML(moSym(i))} · E = ${fmt(M.E[i] - shift(), 3)} eV · ${tr("occupation", "occupation")} ${fmt(M.occ[i], 2)}<br>` +
-    compTip(M.q[i], tr("OF", "FO")) + (SYM ? `<p>${tr("Groupes ponctuels", "Point groups")} : ${tr("molécule", "molecule")} ${axesNote(SYM.pg)}` +
-    FR.fragments.map((fr, f) => SYM.fpg[f] ? ` · ${fragName(f)} ${SYM.fpg[f].mol ? tr("(étiquettes dans le groupe de la molécule)", "(labels in the molecule's group)") : axesNote(SYM.fpg[f])}` : "").join("") + "</p>" : "");
+    `<b>${tr("OM", "MO")} n°${i + 1}</b> ${symHTML(moSym(i))} · E = ${fmt(M.E[i] - shift(), 2)} eV · ${tr("occ.", "occ.")} ${fmt(M.occ[i], 2)}` +
+    `<span class="info" tabindex="0">ⓘ ${tr("composition", "composition")}</span>`;
+  const info = $("fmol-sel").querySelector(".info");
+  if (info) {
+    const show = ev => { const r = info.getBoundingClientRect(); showTip(ev.clientX !== undefined ? ev : { clientX: r.left, clientY: r.bottom }, selInfo); };
+    info.addEventListener("mouseenter", show); info.addEventListener("click", show); info.addEventListener("focus", show);
+    info.addEventListener("mouseleave", hideTip); info.addEventListener("blur", hideTip);
+  }
   const rows = FR.fmo.filter(o => o.e - shift() >= S.emin && o.e - shift() <= S.emax)
     .map(o => ({ frag: fragName(o.f), ns: o.n, e: o.e, occ0: o.occ0, occ: o.occ, comp: o.comp }));
   occTable($("fmol-table"), rows, tr("occ. molécule", "occ. molecule"));
@@ -2589,7 +2777,8 @@ function drawFragSolid() {
                    draw: svg => drawOrbital(svg, ko, S.fsel, 230), file: `${tr("bande", "band")}${S.fsel + 1}_${K.label}.svg` });
     }
   }
-  fragOrbCards($("fsol-orb"), cards, FRAG_HINT());
+  fragOrbCards($("fsol-orb"), cards, tr("Clic sur un niveau d'un fragment (colonnes de côté) : son orbitale est dessinée ici, à côté de l'orbitale choisie au centre.",
+                                         "Click a fragment level (side columns): its orbital is drawn here, next to the orbital chosen in the center."));
   $("fsol-sel").innerHTML = (S.fsel === null || S.fsel === undefined || !K.E[S.fsel]) ? "" :
     `<b>${tr("bande", "band")} ${S.fsel + 1}</b> ${tr("en", "at")} ${greek(K.label)} · E = ${fmt(K.E[S.fsel] - shift(), 3)} eV<br>` + compTip(K.q[S.fsel], "FCO");
 }
@@ -2617,7 +2806,11 @@ function initFrag() {
     $("fsol-k").onchange = () => { S.fsel = null; drawFragSolid(); };
     for (const id of ["fsthr", "fsdeg"]) $(id).oninput = $(id).onchange = drawFragSolid;
   } else {
-    for (const id of ["fthr", "fmaj", "fdeg"]) $(id).oninput = $(id).onchange = drawFragMol;
+    for (const id of ["fthr", "fmaj", "fdeg"]) $(id).oninput = $(id).onchange = () => drawFragMol();
+    initFragScroll();
+    const foSync = () => { $("fo-isoval-w").style.display = $("fo-mode").value === "iso" ? "" : "none"; $("fo-isoval-t").textContent = $("fo-isoval").value + " %"; };
+    for (const id of ["fo-mode", "fo-isoval", "fo-lobe"]) $(id).oninput = $(id).onchange = () => { foSync(); drawFragMol(); };
+    foSync();
   }
 }
 

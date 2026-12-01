@@ -40,6 +40,8 @@ if (!window.I18N) (function () {
   #lang button.on { opacity: 1; border-color: #888; font-weight: 600; }
   main { max-width: 1420px; margin: 0 auto; padding: 16px 22px 40px; }
   .cols { display: grid; grid-template-columns: minmax(520px, 1fr) minmax(480px, 1fr); gap: 16px; align-items: start; }
+  #view-setup { max-width: 900px; margin: 0 auto; }
+  #view-setup .card { margin-bottom: 16px; }
   @media (max-width: 1150px) { .cols { grid-template-columns: 1fr; } }
   .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
   h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; }
@@ -94,9 +96,18 @@ if (!window.I18N) (function () {
 </header>
 
 <main>
-<div class="cols">
-  <div>
-    <div class="card">
+<div id="view-setup">
+  <div class="card" id="card-run">
+    <h2><span data-l="fr">Lancer le calcul et visualiser le diagramme de Walsh et les orbitales</span><span data-l="en">Run the calculation and view the Walsh diagram and the orbitals</span></h2>
+    <div class="bar">
+      <button class="b go" id="run"><span data-l="fr">Calculer le diagramme</span><span data-l="en">Compute the diagram</span></button>
+      <span id="busy"><span class="spin"></span> <span data-l="fr">calcul…</span><span data-l="en">computing…</span></span>
+      <button class="b" id="tores" hidden><span data-l="fr">Revoir le dernier diagramme →</span><span data-l="en">Back to the last diagram →</span></button>
+    </div>
+    <p class="help" style="margin:4px 0 0"><span data-l="fr">Choisissez la molécule et la coordonnée à faire varier (panneau ci-dessous), puis lancez : le diagramme de Walsh et les orbitales s'ouvrent dans une page dédiée.</span><span data-l="en">Choose the molecule and the coordinate to vary (panel below), then run: the Walsh diagram and the orbitals open in a dedicated page.</span></p>
+    <div id="msg"></div>
+  </div>
+  <div class="card">
       <h2><span class="n">1</span><span data-l="fr">Molécule et paramètre de distorsion</span><span data-l="en">Molecule and distortion parameter</span></h2>
       <div class="bar">
         <select id="ex"></select>
@@ -119,15 +130,12 @@ if (!window.I18N) (function () {
         <label title="Wolfsberg–Helmholz, K = 1,75" data-en-title="Wolfsberg–Helmholz, K = 1.75">H<sub>ij</sub>
           <select id="hij"><option value="weighted" data-en="weighted (bind)">pondérée (bind)</option>
             <option value="nonweighted" data-en="non-weighted (Hoffmann 1963)">non pondérée (Hoffmann 1963)</option></select></label>
-        <button class="b go" id="run"><span data-l="fr">Calculer le diagramme</span><span data-l="en">Compute the diagram</span></button>
-        <span id="busy"><span class="spin"></span> <span data-l="fr">calcul…</span><span data-l="en">computing…</span></span>
       </div>
       <div class="bar">
         <span class="muted"><span data-l="fr">aperçu du chemin</span><span data-l="en">path preview</span></span>
         <input type="range" id="prev" min="0" max="18" value="0" style="flex:1;min-width:160px">
         <span id="prevval" class="muted"></span>
       </div>
-      <div id="msg"></div>
       <div id="fraglink" class="help"></div>
       <details><summary><span data-l="fr">Coller ou charger une structure (XYZ)</span><span data-l="en">Paste or load a structure (XYZ)</span></summary>
         <textarea id="xyz" rows="7" spellcheck="false"></textarea>
@@ -137,29 +145,13 @@ if (!window.I18N) (function () {
           <span data-l="en">XYZ format: number of atoms, a title line, then “element x y z” in Å. Molecules of at most 40 atoms.</span></p>
       </details>
     </div>
-
-    <div class="card">
-      <h2><span class="n">3</span><span data-l="fr">Orbitale le long du chemin</span><span data-l="en">Orbital along the path</span></h2>
-      <div class="bar">
-        <button class="b" id="pm">◀</button><button class="b" id="pp">▶</button>
-        <button class="b" id="play"><span data-l="fr">▶ animer</span><span data-l="en">▶ animate</span></button>
-        <input type="range" id="ptr" min="0" max="18" value="0" style="flex:1;min-width:140px">
-      </div>
-      <div class="bar" id="isobar">
-        <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
-        <label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> <input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></label>
-      </div>
-      <div class="sum" id="moinfo"><span class="muted"><span data-l="fr">Cliquez un point d'une courbe du diagramme.</span><span data-l="en">Click a point on a curve of the diagram.</span></span></div>
-      <svg id="movw" height="300" viewBox="0 0 600 300" style="width:100%;border:1px solid var(--grid);border-radius:6px;cursor:grab;touch-action:none"></svg>
-      <p class="help"><span data-l="fr">Lobes pleins : coefficient positif ; lobes vides : négatif. La taille est proportionnelle au coefficient.
-        Isosurfaces : ψ = +t en bleu, ψ = −t en rouge, calculées avec les orbitales de Slater de bind (t : fraction de max|ψ|).
-        Glisser pour tourner (la vue est la même que celle de la molécule).</span>
-        <span data-l="en">Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient.
-        Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|).
-        Drag to rotate (the view is the same as the molecule's).</span></p>
-    </div>
+</div>
+<div id="view-res" hidden>
+  <div class="bar" style="margin:0 0 12px">
+    <button class="b" id="back">← <span data-l="fr">Molécule et paramètre de distorsion</span><span data-l="en">Molecule and distortion parameter</span></button>
+    <span class="muted" id="ressum"></span>
   </div>
-
+  <div class="cols">
   <div class="card">
     <h2><span class="n">2</span><span data-l="fr">Diagramme de Walsh</span><span data-l="en">Walsh diagram</span></h2>
     <div class="groups" id="groups"></div>
@@ -199,6 +191,30 @@ if (!window.I18N) (function () {
         (H₂O: linear with the former, bent near 150° with the latter).<br>
         Bottom curve: sum of the occupied MO energies, Walsh's argument. Changing the number of electrons shows why BeH₂
         is linear and H₂O bent.</span></p></details>
+  </div>
+    <div class="card">
+      <h2><span class="n">3</span><span data-l="fr">Orbitale le long du chemin</span><span data-l="en">Orbital along the path</span></h2>
+      <div class="bar">
+        <button class="b" id="pm">◀</button><button class="b" id="pp">▶</button>
+        <button class="b" id="play"><span data-l="fr">▶ animer</span><span data-l="en">▶ animate</span></button>
+        <input type="range" id="ptr" min="0" max="18" value="0" style="flex:1;min-width:140px">
+      </div>
+      <div class="bar" id="rendbar">
+        <label><span data-l="fr">Rendu</span><span data-l="en">Rendering</span> <select id="wmode">
+          <option value="hyb" data-en="hybrid orbitals (s+p)" selected>orbitales hybrides (s+p)</option>
+          <option value="lobes" data-en="lobes (s, p, d)">lobes (s, p, d)</option>
+          <option value="iso" data-en="isosurfaces (Slater)">isosurfaces (Slater)</option></select></label>
+        <label id="isovalw"><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> <input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></label>
+      </div>
+      <div class="sum" id="moinfo"><span class="muted"><span data-l="fr">Cliquez un point d'une courbe du diagramme.</span><span data-l="en">Click a point on a curve of the diagram.</span></span></div>
+      <svg id="movw" height="300" viewBox="0 0 600 300" style="width:100%;border:1px solid var(--grid);border-radius:6px;cursor:grab;touch-action:none"></svg>
+      <p class="help"><span data-l="fr">Orbitales hybrides : s et p de chaque atome réunies en une seule forme (c<sub>s</sub> + √3 c<sub>p</sub> cos θ). Lobes pleins : coefficient positif ; lobes vides : négatif. La taille est proportionnelle au coefficient.
+        Isosurfaces : ψ = +t en bleu, ψ = −t en rouge, calculées avec les orbitales de Slater de bind (t : fraction de max|ψ|).
+        Glisser pour tourner (la vue est la même que celle de la molécule).</span>
+        <span data-l="en">Hybrid orbitals: the s and p of each atom combined into one shape (c<sub>s</sub> + √3 c<sub>p</sub> cos θ). Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient.
+        Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|).
+        Drag to rotate (the view is the same as the molecule's).</span></p>
+    </div>
   </div>
 </div>
 </main>
@@ -931,7 +947,10 @@ async function run() {
     analyse(og, path, gi, j);
     S.nel = j.electrons; $("nel").value = j.electrons; S.emin = S.emax = null;
     S.pt = 0; S.cur = null;
-    drawAll();
+    { const occ = occupations(0, S.nel); let best = -1;          // HO au premier point : orbitale dessinée d'emblée
+      SCAN.curves.forEach((c, i) => { if (occ[i] > 1e-6 && (best < 0 || c.pts[0].e > SCAN.curves[best].pts[0].e)) best = i; });
+      if (best >= 0) S.cur = best; }
+    showView("res", true);
   } catch (e) {
     setMsg(esc(e.message), "warn err");
   } finally { $("busy").style.display = "none"; $("run").disabled = !pathValues(); }
@@ -1165,12 +1184,33 @@ const LOBES = (() => { const R2 = Math.SQRT1_2; return {
   dyz: [[[0, R2, R2], 1], [[0, -R2, -R2], 1], [[0, R2, -R2], -1], [[0, -R2, R2], -1]],
   dz2: [[[0, 0, 1], 1], [[0, 0, -1], 1], [[0.5, 0, 0], -1], [[-0.5, 0, 0], -1], [[0, 0.5, 0], -1], [[0, -0.5, 0], -1]] }; })();
 const ISO_CACHE = new WeakMap();                // SCAN -> Map(clé -> maillage)
+// squelette de la molécule pour le dessin d'une OM : liaisons en trait fin, atomes en points noirs étiquetés
+// (comme dans les autres modules ; pas de boules)
+function drawSkeleton(svg, atoms, fit) {
+  const gb = el("g", { stroke: "#555", "stroke-width": 1.6, "stroke-linecap": "round" }, svg);
+  for (const [a, b] of bondList(atoms)) {
+    const p = fit(project(atoms[a].r)), q = fit(project(atoms[b].r));
+    el("line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1] }, gb);
+  }
+}
+function drawDots(svg, atoms, fit) {
+  const g = el("g", {}, svg);
+  atoms.forEach((a, i) => {
+    const C = fit(project(a.r));
+    el("circle", { cx: C[0], cy: C[1], r: 2.3, fill: "#191919" }, g);
+    el("text", { x: C[0] + 4, y: C[1] - 4, "font-size": 10, fill: "#555" }, g).textContent = a.s + (i + 1);
+  });
+}
 function drawOrbital() {
   const svg = $("movw"), W = 600, H = 300;
   $("ptr").max = SCAN ? SCAN.values.length - 1 : 0; $("ptr").value = S.pt;
   if (!SCAN || S.cur === null) {
     svg.innerHTML = "";
-    if (SCAN) drawStructure(svg, SCAN.geoms[S.pt], W, H, { fit: frameOf(SCAN.geoms, W, H, 2.4) });
+    if (SCAN) {
+      const fit0 = frameOf(SCAN.geoms, W, H, 2.6);
+      el("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff" }, svg);
+      drawSkeleton(svg, SCAN.geoms[S.pt], fit0); drawDots(svg, SCAN.geoms[S.pt], fit0);
+    }
     return;
   }
   const c = SCAN.curves[S.cur], st = c.pts[S.pt], atoms = SCAN.geoms[S.pt], aos = SCAN.aos;
@@ -1187,7 +1227,8 @@ function drawOrbital() {
     `${tr("occupation", "occupation")} ${occ.toFixed(occ % 1 ? 2 : 0)} · ${fmtV(SCAN.values[S.pt])} ${unitOf(SCAN.kind)}` +
     `<br><span class="muted">${tr("poids |c|² approchés :", "approximate |c|² weights:")} ${comp}</span>`;
   const fit = frameOf(SCAN.geoms, W, H, 2.6);
-  drawStructure(svg, atoms, W, H, { fit, small: true });
+  svg.innerHTML = ""; el("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff" }, svg);
+  drawSkeleton(svg, atoms, fit);
   const per = atoms.map(() => ({ s: 0, p: [0, 0, 0], d: {} }));
   aos.forEach((o, m) => {
     const A = per[o.atom - 1], v = st.c[m];
@@ -1196,7 +1237,7 @@ function drawOrbital() {
   });
   const cmax = Math.max(...st.c.map(Math.abs)) || 1, sc = fit([0, 0, 0])[2], L0 = 0.62 * sc;
   // isosurfaces de ψ (orbitales de Slater) : maillage gardé par point, courbe et isovaleur ; liaisons redessinées par-dessus
-  const isoOn = typeof isoMesh === "function" && $("iso").checked;
+  const mode = $("wmode").value, isoOn = mode === "iso" && typeof isoMesh === "function", hybMode = mode === "hyb";
   if (isoOn) {
     const fr = (+$("isoval").value || 25) / 100, key = [S.pt, S.cur, fr].join("|");
     if (!ISO_CACHE.has(SCAN)) ISO_CACHE.set(SCAN, new Map());
@@ -1225,10 +1266,35 @@ function drawOrbital() {
   const g = el("g", {}, svg);
   for (const i of order) {
     const C = fit(project(atoms[i].r)), A = per[i], ga = el("g", {}, g);
-    const ls = isoOn ? 0 : Math.abs(A.s) / cmax * L0 * 0.75;
+    // hybride s+p : f(θ) = c_s + √3·|c_p|·cos θ autour de l'axe p (figure de révolution projetée) ; vu le long de
+    // son axe, la figure se réduit à un trait : on dessine alors les lobes
+    const pn0 = norm(A.p), faceOn = pn0 > 1e-9 && Math.abs(dot(unit(A.p), ROT[2])) > 0.9;
+    const hybOn = !isoOn && hybMode && pn0 > 1e-9 && !faceOn;
+    if (hybOn) {
+      const ax = unit(A.p); let ev = cross(ROT[2], ax); ev = unit(norm(ev) < 1e-6 ? ROT[0] : ev);
+      const NS = 90, K = 0.6 * L0 / cmax, pts = [];
+      for (let t = 0; t < NS; t++) {
+        const th = 2 * Math.PI * t / NS, n3 = add(mul(ax, Math.cos(th)), mul(ev, Math.sin(th)));
+        const f = A.s + Math.sqrt(3) * pn0 * Math.cos(th);
+        pts.push({ f, X: C[0] + Math.abs(f) * K * dot(n3, ROT[0]), Y: C[1] - Math.abs(f) * K * dot(n3, ROT[1]), z: dot(n3, ROT[2]) * f });
+      }
+      let s0 = 0; for (let t = 0; t < NS; t++) if (pts[t].f * pts[(t + 1) % NS].f < 0) { s0 = (t + 1) % NS; break; }
+      const runs = []; let cur = [pts[s0]];
+      for (let k = 1; k < NS; k++) { const P = pts[(s0 + k) % NS]; if (P.f * cur[0].f < 0) { runs.push(cur); cur = []; } cur.push(P); }
+      runs.push(cur);
+      runs.sort((a, b) => a.reduce((t, p) => t + p.z, 0) - b.reduce((t, p) => t + p.z, 0));
+      for (const run of runs) {
+        const st2 = run[0].f > 0 ? { fill: "var(--pos)", "fill-opacity": 0.82, stroke: "var(--pos)", "stroke-width": 1 }
+                                 : { fill: "#fff", "fill-opacity": 0.88, stroke: "var(--neg)", "stroke-width": 1.8 };
+        const d = runs.length === 1 ? "M" + run.map(p => p.X.toFixed(1) + "," + p.Y.toFixed(1)).join(" L") + " Z"
+          : "M" + C[0] + "," + C[1] + " " + run.map(p => "L" + p.X.toFixed(1) + "," + p.Y.toFixed(1)).join(" ") + " Z";
+        el("path", { d, ...st2 }, ga);
+      }
+    }
+    const ls = isoOn || hybOn ? 0 : Math.abs(A.s) / cmax * L0 * 0.75;
     if (ls > 1.2) el("circle", { cx: C[0], cy: C[1], r: ls, ...(A.s > 0 ? { fill: "var(--pos)", "fill-opacity": 0.75, stroke: "var(--pos)" }
                                                                   : { fill: "#fff", "fill-opacity": 0.85, stroke: "var(--neg)", "stroke-width": 1.8 }) }, ga);
-    const pn = isoOn ? 0 : norm(A.p);
+    const pn = isoOn || hybOn ? 0 : norm(A.p);
     if (pn > 1e-9) {
       const u = unit(A.p);
       [[u, pn], [mul(u, -1), -pn]].sort((a, b) => dot(ROT[2], a[0]) - dot(ROT[2], b[0])).forEach(([v, val]) => lobe(ga, C, v, val));
@@ -1296,9 +1362,28 @@ const stepPt = d => { if (!SCAN) return; S.pt = Math.max(0, Math.min(SCAN.values
 $("pm").onclick = () => stepPt(-1); $("pp").onclick = () => stepPt(1);
 $("ptr").addEventListener("input", () => { if (SCAN) { S.pt = +$("ptr").value; drawWalsh(); drawOrbital(); } });
 // isosurfaces : code servi par eht-gui (/eht_iso.js) ; page ouverte hors du serveur : option masquée
-if (typeof isoMesh !== "function") $("isobar").style.display = "none";
-$("iso").addEventListener("change", drawOrbital);
-$("isoval").addEventListener("input", () => { $("isoval_t").textContent = $("isoval").value + " %"; if ($("iso").checked) drawOrbital(); });
+if (typeof isoMesh !== "function") $("wmode").querySelector('option[value="iso"]').remove();   // hors du serveur : pas d'isosurfaces
+const wmodeSync = () => { $("isovalw").style.display = $("wmode").value === "iso" ? "" : "none"; };
+$("wmode").addEventListener("change", () => { wmodeSync(); drawOrbital(); });
+wmodeSync();
+$("isoval").addEventListener("input", () => { $("isoval_t").textContent = $("isoval").value + " %"; if ($("wmode").value === "iso") drawOrbital(); });
+// ---- deux vues : réglage (molécule, lancement) et page dédiée (diagramme de Walsh | orbitale le long du chemin)
+function showView(v, push) {
+  const res = v === "res" && !!SCAN;
+  $("view-setup").hidden = res; $("view-res").hidden = !res;
+  $("tores").hidden = !SCAN;
+  if (res) {
+    const ex = $("ex").selectedOptions[0];
+    $("ressum").innerHTML = `${ex && ex.value ? esc(ex.textContent) : tr("structure XYZ", "XYZ structure")} · ${fmtV(SCAN.values[0])} → ` +
+      `${fmtV(SCAN.values[SCAN.values.length - 1])} ${unitOf(SCAN.kind)} · ${SCAN.values.length} ${tr("points", "points")}`;
+    drawAll();
+  }
+  if (push && (location.hash === "#diagramme") !== res) history.pushState({ v }, "", res ? "#diagramme" : location.pathname + location.search);
+  window.scrollTo(0, 0);
+}
+window.addEventListener("popstate", () => showView(location.hash === "#diagramme" ? "res" : "setup", false));
+$("back").onclick = () => { if (history.state && history.state.v === "res") history.back(); else showView("setup", true); };
+$("tores").onclick = () => showView("res", true);
 $("play").onclick = () => {
   if (S.play) { clearInterval(S.play); S.play = null; return; }
   if (!SCAN) return;

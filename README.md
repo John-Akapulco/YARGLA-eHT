@@ -3,8 +3,7 @@
 [![Licence : BSD-2-Clause](https://img.shields.io/badge/licence-BSD--2--Clause-blue.svg)](LICENSE)
 [![Fortran 2018](https://img.shields.io/badge/Fortran-2018-734f96.svg?logo=fortran&logoColor=white)](src/)
 
-> **YARGLA-eHT** : *Y'A des Réseaux, des Gaps, des Liaisons et des Atomes* (*Yet Another Resource for Grasping LCAO
-> Approaches*). Environnement d'enseignement des interactions orbitalaires par la méthode de Hückel étendue,
+> **YARGLA-eHT** : *Yet Another Resource for Grasping LCAO Approaches*. Environnement d'enseignement des interactions orbitalaires par la méthode de Hückel étendue,
 > des molécules aux solides : `yargla-eht` (ci-dessous), l'interface web `eht-gui` et l'outil Hückel π (`/huckel`).
 > Concepteur : Gilles Frapper (IC2MP, UMR 7285 CNRS – Université de Poitiers).
 
@@ -402,7 +401,7 @@ hétéroatomes N, N:, O, O:, O⁻, S, S:, F, Cl, B, 29 modèles), deux méthodes
 - **eHT π** : Hückel étendu restreint aux orbitales p_π (paramètres de `eht_parms.dat`), recouvrements de Slater
   calculés à la géométrie dessinée (intégration en coordonnées sphéroïdales ; C–C à 1,40 Å : S = 0,24430, formule
   analytique 0,24430), H_ij = 1,75 S_ij (H_ii + H_jj)/2, HC = SCE ;
-- **Hückel simple** : α, β, hétéroatomes α_X = α + h_X β, β_CX = k_CX β (Streitwieser 1961, tableau modifiable).
+- **Hückel simple** (méthode par défaut) : α, β, hétéroatomes α_X = α + h_X β, β_CX = k_CX β (Streitwieser 1961, tableau modifiable).
 
 Résultats : niveaux et électrons, OM dessinées, charges π, indices de liaison de Coulson, énergie π et énergie de
 délocalisation (référence : n/2 éthylènes), écart HO–BV, densités des orbitales frontières, valence libre.
@@ -410,7 +409,7 @@ Vérifié sur les valeurs de manuel (benzène 2β, butadiène 0,472β, naphtalè
 libre du butadiène 0,838).
 
 Aussi : énergie de résonance de Hückel d'un monocycle (comparé à la chaîne ouverte), moment dipolaire π, indices de
-superdélocalisabilité de Fukui S<sup>élec</sup> et S<sup>nuc</sup>, onglet Woodward–Hoffmann (électrocyclisation d'une
+superdélocalisabilité de Fukui S<sup>élec</sup> et S<sup>nuc</sup>, panneau 4 « Propositions d'applications, exercices complémentaires » avec l'analyse de Woodward–Hoffmann (électrocyclisation d'une
 chaîne ouverte ; orbitales frontières, règles de sélection et régiosélectivité de deux molécules séparées), OM en 3D
 que l'on fait tourner, en lobes ou en isosurfaces (case « isosurfaces (Slater) » : ψ = Σ cᵢ pz(i) avec l'orbitale de
 Slater 2p ou 3p de chaque élément, celle de l'eHT π ; en Hückel simple, les coefficients sont placés sur ces mêmes
@@ -441,8 +440,11 @@ de points (61 au plus).
 - **Étiquettes.** Aux extrémités, et pour l'OM choisie à chaque point, les étiquettes sont données dans le groupe
   propre de la géométrie. Les molécules linéaires reçoivent les noms D∞h ou C∞v (σg⁺, πu…). Pour un groupe non
   abélien (D3h, D2d…), les étiquettes sont dans son plus grand sous-groupe de D2h.
-- **Orbitales.** L'OM choisie est dessinée au point courant du chemin, en lobes schématiques ou, case
-  « isosurfaces (Slater) », en surfaces ψ = ±t calculées avec les orbitales de Slater de `eht_parms.dat`
+- **Deux pages.** La page du module montre « Lancer le calcul et visualiser le diagramme de Walsh et les orbitales »
+  au-dessus de « Molécule et paramètre de distorsion ». Le calcul ouvre une page dédiée (adresse `#diagramme`, bouton
+  « Précédent » du navigateur) : « Diagramme de Walsh » à gauche, « Orbitale le long du chemin » à droite.
+- **Orbitales.** L'OM choisie est dessinée au point courant du chemin, en orbitales hybrides s+p (par défaut), en
+  lobes schématiques ou, au choix, en surfaces ψ = ±t calculées avec les orbitales de Slater de `eht_parms.dat`
   (isovaleur réglable). Le code des isosurfaces est celui de la page des résultats : `eht-gui` le sert en
   `/eht_iso.js`, extrait du gabarit `share/yargla_eht_template.html` (une seule source, utilisée aussi par
   `/huckel`). Page ouverte hors du serveur : option masquée.

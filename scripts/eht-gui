@@ -44,6 +44,7 @@ EDITOR = ROOT / "share" / "eht_editor.html"
 SPACE = ROOT / "share" / "eht_space.html"
 ADMIN = ROOT / "share" / "eht_admin.html"
 AUTHOR = ROOT / "share" / "eht_author.html"
+METHOD = ROOT / "share" / "eht_methode.html"   # page détaillée sur la méthode eHT (/methode)
 TEACHER = ROOT / "share" / "eht_teacher.html"      # administration pédagogique (enseignants)        # présentation du concepteur
 HUCKEL = ROOT / "share" / "eht_huckel.html"        # Hückel simple / eHT π : tout se calcule dans la page
 PRIVACY = ROOT / "share" / "eht_privacy.html"   # page de confidentialité (RGPD)
@@ -293,11 +294,12 @@ def poscar2bind_args(o):
     if pdos not in ("element-l", "orbital", "element", "atom", "none"):
         raise BadInput("PDOS : choix inconnu", "PDOS: unknown choice")
     a += ["--pdos", pdos]
+    # critère de liaison : COOP, et aussi découpage « auto » des fragments (transmis même sans COOP)
+    if o.get("bond_mode") == "rcut":
+        a += ["--rcut", str(_num(o, "rcut", 0.5, 8.0))]
+    else:
+        a += ["--bond-scale", str(_num(o, "bond_scale", 0.5, 3.0))]
     if o.get("coop", True):
-        if o.get("bond_mode") == "rcut":
-            a += ["--rcut", str(_num(o, "rcut", 0.5, 8.0))]
-        else:
-            a += ["--bond-scale", str(_num(o, "bond_scale", 0.5, 3.0))]
         a += ["--max-shells", str(_num(o, "max_shells", 1, 50, int))]
         if o.get("cohp", True):
             a.append("--cohp")
@@ -1378,6 +1380,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"signup": signup_conf()["mode"], "contact": CONF["contact"]})
         if path in ("/confidentialite", "/confidentialite/", "/privacy"):
             return self._send(200, PRIVACY.read_bytes(), "text/html; charset=utf-8")
+        if path in ("/methode", "/methode/"):
+            return self._send(200, METHOD.read_bytes(), "text/html; charset=utf-8")
         if path in ("/auteur", "/auteur/"):
             return self._send(200, AUTHOR.read_bytes(), "text/html; charset=utf-8")
         if path == "/api/remerciements":                # lecture publique ; « admin » : l'éditeur s'affiche
