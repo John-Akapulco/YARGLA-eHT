@@ -930,7 +930,6 @@
  "FO_{0}_{1}.svg": "OF_{0}_{1}.svg",
  "Isovalue": "Isovalor",
  "crystal orbital of the fragment alone": "orbital cristalino del fragmento solo",
- "hybrid orbitals (s+p)": "orbitales híbridos (s+p)",
  "isolated fragment": "fragmento aislado",
  "isosurfaces (Slater)": "isosuperficies (Slater)",
  "share of this FCO": "parte de este FCO",
@@ -993,7 +992,7 @@
  "Choose the molecule and the coordinate to vary (panel below), then run: the Walsh diagram and the orbitals open in a dedicated page.": "Elija la molécula y la coordenada que se hará variar (panel de abajo) y lance el cálculo: el diagrama de Walsh y los orbitales se abren en una página dedicada.",
  "Run the calculation and view the Walsh diagram and the orbitals": "Lanzar el cálculo y visualizar el diagrama de Walsh y los orbitales",
  "XYZ structure": "estructura XYZ",
- "Hybrid orbitals: the s and p of each atom combined into one shape (c<sub>s</sub> + √3 c<sub>p</sub> cos θ). Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).": "Orbitales híbridos: el s y el p de cada átomo reunidos en una sola forma (c<sub>s</sub> + √3 c<sub>p</sub> cos θ). Lóbulos llenos: coeficiente positivo; lóbulos huecos: negativo. El tamaño es proporcional al coeficiente. Isosuperficies: ψ = +t en azul, ψ = −t en rojo, calculadas con los orbitales de Slater de bind (t: fracción de max|ψ|). Arrastrar para girar (la vista es la misma que la de la molécula).",
+ "Hybrid orbitals: the s and p of each atom combined into one shape (c<sub>s</sub> + √3 c<sub>p</sub> cos θ); for a metal, s, p and d combined into one surface c<sub>s</sub> + √3 c<sub>p</sub>·n + √15 d(n) (blue +, red −). Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).": "Orbitales híbridos: el s y el p de cada átomo reunidos en una sola forma (c<sub>s</sub> + √3 c<sub>p</sub> cos θ); para un metal, s, p y d reunidos en una superficie c<sub>s</sub> + √3 c<sub>p</sub>·n + √15 d(n) (azul +, roja −). Lóbulos llenos: coeficiente positivo; lóbulos huecos: negativo. El tamaño es proporcional al coeficiente. Isosuperficies: ψ = +t en azul, ψ = −t en rojo, calculadas con los orbitales de Slater de bind (t: fracción de max|ψ|). Arrastrar para girar (la vista es la misma que la de la molécula).",
  "Previous page": "Página anterior",
  "Back to the previous page": "Volver a la página anterior",
  "1D H chain with 2 atoms per cell: a' = 2a = 2.8 Å (a = 1.4 Å), H–H 1.4 Å": "cadena H 1D con 2 átomos por celda: a' = 2a = 2,8 Å (a = 1,4 Å), H–H 1,4 Å",
@@ -1047,5 +1046,6 @@
  "degenerate levels: usual orbitals": "niveles degenerados: orbitales usuales",
  "(NiH₄)⁴⁻: tetrahedron → square plane (H–Ni–H 109.5° → 180°), compare 18 and 16 electrons": "(NiH₄)⁴⁻: tetraedro → plano cuadrado (H–Ni–H 109,5° → 180°), comparar 18 y 16 electrones",
  "D2d twist: 109.47° tetrahedron (Td), 180° square plane (D4h); Ni–H fixed at 1.55 Å. Electrons: 18 for Ni(0) d¹⁰, 16 (charge −2) for Ni(II) d⁸": "Torsión D2d: 109,47° tetraedro (Td), 180° plano cuadrado (D4h); Ni–H fijo en 1,55 Å. Electrones: 18 para Ni(0) d¹⁰, 16 (carga −2) para Ni(II) d⁸",
- "H–Ni–H angle": "ángulo H–Ni–H"
+ "H–Ni–H angle": "ángulo H–Ni–H",
+ "hybrid orbitals (s+p+d)": "orbitales híbridos (s+p+d)"
 }

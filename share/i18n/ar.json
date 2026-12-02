@@ -930,7 +930,6 @@
  "FO_{0}_{1}.svg": "FO_{0}_{1}.svg",
  "Isovalue": "القيمة المتساوية",
  "crystal orbital of the fragment alone": "المدار البلّوري للشظية وحدها",
- "hybrid orbitals (s+p)": "مدارات مهجّنة (s+p)",
  "isolated fragment": "شظية معزولة",
  "isosurfaces (Slater)": "أسطح متساوية القيمة (Slater)",
  "share of this FCO": "حصة هذا FCO",
@@ -993,7 +992,7 @@
  "Choose the molecule and the coordinate to vary (panel below), then run: the Walsh diagram and the orbitals open in a dedicated page.": "اختر الجزيء والإحداثي المراد تغييره (اللوحة أدناه)، ثم شغّل الحساب: يُفتح مخطط Walsh والمدارات في صفحة مخصّصة.",
  "Run the calculation and view the Walsh diagram and the orbitals": "تشغيل الحساب وعرض مخطط Walsh والمدارات",
  "XYZ structure": "بنية XYZ",
- "Hybrid orbitals: the s and p of each atom combined into one shape (c<sub>s</sub> + √3 c<sub>p</sub> cos θ). Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).": "المدارات المهجّنة: يُجمع s و p لكل ذرة في شكل واحد (c<sub>s</sub> + √3 c<sub>p</sub> cos θ). الفصوص الممتلئة: معامل موجب؛ الفصوص المفرغة: سالب. الحجم متناسب مع المعامل. الأسطح متساوية القيمة: ψ = +t بالأزرق، ψ = −t بالأحمر، محسوبة بمدارات Slater في bind (t: كسر من max|ψ|). اسحب للتدوير (العرض هو نفسه عرض الجزيء).",
+ "Hybrid orbitals: the s and p of each atom combined into one shape (c<sub>s</sub> + √3 c<sub>p</sub> cos θ); for a metal, s, p and d combined into one surface c<sub>s</sub> + √3 c<sub>p</sub>·n + √15 d(n) (blue +, red −). Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).": "المدارات المهجّنة: يُجمع s و p لكل ذرة في شكل واحد (c<sub>s</sub> + √3 c<sub>p</sub> cos θ)؛ وللفلز، تُجمع s وp وd في سطح واحد c<sub>s</sub> + √3 c<sub>p</sub>·n + √15 d(n) (أزرق +، أحمر −). الفصوص الممتلئة: معامل موجب؛ الفصوص المفرغة: سالب. الحجم متناسب مع المعامل. الأسطح متساوية القيمة: ψ = +t بالأزرق، ψ = −t بالأحمر، محسوبة بمدارات Slater في bind (t: كسر من max|ψ|). اسحب للتدوير (العرض هو نفسه عرض الجزيء).",
  "Previous page": "الصفحة السابقة",
  "Back to the previous page": "العودة إلى الصفحة السابقة",
  "1D H chain with 2 atoms per cell: a' = 2a = 2.8 Å (a = 1.4 Å), H–H 1.4 Å": "سلسلة H أحادية البعد بذرّتين في الخلية: a' = 2a = 2.8 Å (a = 1.4 Å)، H–H = 1.4 Å",
@@ -1047,5 +1046,6 @@
  "degenerate levels: usual orbitals": "المستويات المنحلّة: المدارات المعتادة",
  "(NiH₄)⁴⁻: tetrahedron → square plane (H–Ni–H 109.5° → 180°), compare 18 and 16 electrons": "(NiH₄)⁴⁻: رباعي أوجه → مربع مستوٍ (H–Ni–H من 109.5° إلى 180°)، قارن 18 و16 إلكترونًا",
  "D2d twist: 109.47° tetrahedron (Td), 180° square plane (D4h); Ni–H fixed at 1.55 Å. Electrons: 18 for Ni(0) d¹⁰, 16 (charge −2) for Ni(II) d⁸": "التواء D2d: ‏109.47° رباعي أوجه (Td)، ‏180° مربع مستوٍ (D4h)؛ طول Ni–H ثابت عند 1.55 Å. الإلكترونات: 18 لـ Ni(0) d¹⁰، و16 (الشحنة −2) لـ Ni(II) d⁸",
- "H–Ni–H angle": "الزاوية H–Ni–H"
+ "H–Ni–H angle": "الزاوية H–Ni–H",
+ "hybrid orbitals (s+p+d)": "مدارات مهجّنة (s+p+d)"
 }

@@ -301,7 +301,7 @@ page ajoute un panneau selon le cas :
   orbitales cristallines de fragments (FCO) au point k choisi. Ce diagramme vaut aussi pour les fragments étendus.
 
 **Dessin des orbitales de fragments.** Un clic sur un niveau d'une colonne de fragment le dessine sous le diagramme,
-avec les mêmes réglages que la galerie (vue, lobes, hybrides s+p, isosurfaces de Slater) et la même rotation à la
+avec les mêmes réglages que la galerie (vue, lobes, hybrides s+p+d, isosurfaces de Slater) et la même rotation à la
 souris. Molécule : l'orbitale du fragment isolé (OF), à côté de l'OM choisie au centre, avec la part de cette OF dans
 l'OM. Solide : la FCO au point k du diagramme (phase de Bloch, supermaille de la galerie), l'orbitale du fragment
 isolé pour un fragment fini, et l'orbitale cristalline choisie au centre. Les coefficients des FCO sont lus dans
@@ -369,8 +369,8 @@ Développement > Autoriser l'automatisation à distance).
 - **Isosurfaces des orbitales** : la case « isosurfaces (Slater) » trace ψ = ±t (bleu +, rouge −) avec les
   orbitales de Slater de `eht_parms.dat` (s, p, d double zêta), pour les molécules et les cristaux (supermaille et
   phase de Bloch). L'isovaleur est une fraction de max|ψ|. La table `const STO` du modèle de page est produite par
-  `python3 scripts/gen_sto_table.py eht_parms.dat`. La case « orbitales hybrides (s+p) » donne une représentation
-  schématique plus rapide.
+  `python3 scripts/gen_sto_table.py eht_parms.dat`. La case « orbitales hybrides (s+p+d) » réunit s, p et d de chaque atome en une seule
+  fonction angulaire (parties radiales supposées égales) : représentation plus rapide.
 - **Zone de Brillouin** : première zone (cellule de Wigner-Seitz du réseau réciproque, calculée dans la page),
   points spéciaux, chemin des bandes en orange et tableau des coordonnées réduites. Le survol de la structure
   de bandes place un cercle bleu sur le point k correspondant. Chaîne : segment [−π/a, π/a] ; couche : polygone
@@ -462,8 +462,8 @@ de points (61 au plus).
 - **Deux pages.** La page du module montre « Lancer le calcul et visualiser le diagramme de Walsh et les orbitales »
   au-dessus de « Molécule et paramètre de distorsion ». Le calcul ouvre une page dédiée (adresse `#diagramme`, bouton
   « Précédent » du navigateur) : « Diagramme de Walsh » à gauche, « Orbitale le long du chemin » à droite.
-- **Orbitales.** L'OM choisie est dessinée au point courant du chemin, en orbitales hybrides s+p (par défaut), en
-  lobes schématiques ou, au choix, en surfaces ψ = ±t calculées avec les orbitales de Slater de `eht_parms.dat`
+- **Orbitales.** L'OM choisie est dessinée au point courant du chemin, en orbitales hybrides s+p+d (par défaut), en
+  lobes ou, au choix, en surfaces ψ = ±t calculées avec les orbitales de Slater de `eht_parms.dat`
   (isovaleur réglable). Le code des isosurfaces est celui de la page des résultats : `eht-gui` le sert en
   `/eht_iso.js`, extrait du gabarit `share/yargla_eht_template.html` (une seule source, utilisée aussi par
   `/huckel`). Page ouverte hors du serveur : option masquée.

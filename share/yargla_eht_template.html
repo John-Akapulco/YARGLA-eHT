@@ -217,7 +217,7 @@ if (!window.I18N) (function () {
       <h3><span data-l="fr">Orbitales</span><span data-l="en">Orbitals</span></h3>
       <div class="controls" style="padding:0 0 8px;border:0">
         <span><label><span data-l="fr">Rendu</span><span data-l="en">Rendering</span> </label><select id="fo-mode">
-          <option value="hyb" data-en="hybrid orbitals (s+p)" selected>orbitales hybrides (s+p)</option>
+          <option value="hyb" data-en="hybrid orbitals (s+p+d)" selected>orbitales hybrides (s+p+d)</option>
           <option value="lobes" data-en="lobes (s, p, d)">lobes (s, p, d)</option>
           <option value="iso" data-en="isosurfaces (Slater)">isosurfaces (Slater)</option></select></span>
         <span id="fo-isoval-w"><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="fo-isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="fo-isoval-t">25 %</span></span>
@@ -326,7 +326,7 @@ if (!window.I18N) (function () {
       <input type="number" id="n3" min="1" max="6" value="1" style="width:46px"></span></span>
     <span><label><span data-l="fr">Taille des lobes</span><span data-l="en">Lobe size</span> </label><input type="range" id="lobe" min="0.2" max="2.5" step="0.05" value="1"></span>
     <label class="cryst"><input type="checkbox" id="showcell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
-    <label title="Combine s et p de chaque atome en une seule orbitale hybride (fonction angulaire c_s + √3·c_p·cosθ) / Combines the s and p of each atom into one hybrid orbital"><input type="checkbox" id="hyb" checked> <span data-l="fr">orbitales hybrides (s+p)</span><span data-l="en">hybrid orbitals (s+p)</span></label>
+    <label title="Combine s, p et d de chaque atome en une seule orbitale hybride (fonction angulaire c_s + √3·c_p·n + √15·d(n), parties radiales supposées égales) / Combines the s, p and d of each atom into one hybrid orbital"><input type="checkbox" id="hyb" checked> <span data-l="fr">orbitales hybrides (s+p+d)</span><span data-l="en">hybrid orbitals (s+p+d)</span></label>
     <label title="Niveau dégénéré : partenaires recombinés pour être les plus purs possible (max Σc⁴), ex. dxy, dxz, dyz ; sinon, mélange arbitraire du diagonaliseur / Degenerate level: partners recombined to be as pure as possible (max Σc⁴), e.g. dxy, dxz, dyz; otherwise, the diagonalizer's arbitrary mixing"><input type="checkbox" id="degfix" checked> <span data-l="fr">niveaux dégénérés : orbitales usuelles</span><span data-l="en">degenerate levels: usual orbitals</span></label>
     <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
     <span><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></span>
@@ -1638,13 +1638,16 @@ const norm = u => Math.hypot(u[0], u[1], u[2]);
 const unit = u => mul(u, 1 / (norm(u) || 1));
 const crossp = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 
-// d : surface angulaire exacte r(n) = 2|f(n)|·kpx, f = Σ c_m d_m(n) sur la sphère unité. Toute combinaison réelle des
-// cinq d est une seule orbitale d (forme quadratique de trace nulle) : on dessine sa vraie forme, pas la somme de
-// lobes de chaque composante. Maillage peint (faces triées par profondeur) sur un petit canevas placé en C.
-// ex, ey, ez : axes écran x, y (vers le haut) et profondeur (vers l'observateur).
-function dSurface(g, C, cd, kpx, ex, ey, ez) {
-  const a = cd.dxy || 0, b = cd.dxz || 0, c = cd.dyz || 0, e = (cd.dx2y2 || 0) / 2, h = (cd.dz2 || 0) / (2 * Math.sqrt(3));
-  const est = 2 * kpx * Math.hypot(a / 2, b / 2, c / 2, e, 2 * h);
+// Surface angulaire exacte r(n) = |f(n)|·K d'une combinaison d'orbitales d'un même atome (parties radiales supposées
+// égales), harmoniques réelles normées : f = c_s + √3 c_p·n + √15 (c_xy xy + c_xz xz + c_yz yz + c_x²−y² (x²−y²)/2
+// + c_z² (3z²−1)/(2√3)). A = { s, p: [px, py, pz], d: { dxy, … } } (champs facultatifs). Toute combinaison réelle des d
+// est une seule orbitale d tournée : on dessine sa vraie forme, pas la somme de lobes de chaque composante. Avec s et p
+// (mode hybride), c'est l'hybride s+p+d de l'atome. Maillage peint (faces triées par profondeur) sur un petit canevas
+// placé en C ; ex, ey, ez : axes écran x, y (vers le haut) et profondeur (vers l'observateur).
+function angSurface(g, C, A, K, ex, ey, ez) {
+  const cd = A.d || {}, q = Math.sqrt(15), cs = A.s || 0, p = A.p || [0, 0, 0], r3 = Math.sqrt(3);
+  const a = q * (cd.dxy || 0), b = q * (cd.dxz || 0), c = q * (cd.dyz || 0), e = q * (cd.dx2y2 || 0) / 2, h = q * (cd.dz2 || 0) / (2 * r3);
+  const est = K * (Math.abs(cs) + r3 * Math.hypot(...p) + Math.hypot(a / 2, b / 2, c / 2, e, 2 * h));
   if (est < 1.5) return;
   const NT = est < 14 ? 14 : 28, NP = 2 * NT, P = [];
   let rmax = 0;
@@ -1652,7 +1655,8 @@ function dSurface(g, C, cd, kpx, ex, ey, ez) {
     const th = Math.PI * i / NT, st = Math.sin(th), z = Math.cos(th);
     for (let j = 0; j < NP; j++) {
       const ph = 2 * Math.PI * j / NP, x = st * Math.cos(ph), y = st * Math.sin(ph);
-      const v = a * x * y + b * x * z + c * y * z + e * (x * x - y * y) + h * (3 * z * z - 1), r = 2 * Math.abs(v) * kpx;
+      const v = cs + r3 * (p[0] * x + p[1] * y + p[2] * z) + a * x * y + b * x * z + c * y * z + e * (x * x - y * y) + h * (3 * z * z - 1);
+      const r = Math.abs(v) * K;
       rmax = Math.max(rmax, r);
       const X = r * x, Y = r * y, Z = r * z;
       P.push([X * ex[0] + Y * ex[1] + Z * ex[2], -(X * ey[0] + Y * ey[1] + Z * ey[2]), X * ez[0] + Y * ez[1] + Z * ez[2], v]);
@@ -1667,8 +1671,8 @@ function dSurface(g, C, cd, kpx, ex, ey, ez) {
   }
   const zc = t => P[t[0]][2] + P[t[1]][2] + P[t[2]][2];
   T.sort((s, t) => zc(s) - zc(t));
-  const K = 2, S = Math.ceil(2 * rmax + 4), cv = document.createElement("canvas");
-  cv.width = cv.height = S * K;
+  const KS = 2, S = Math.ceil(2 * rmax + 4), cv = document.createElement("canvas");
+  cv.width = cv.height = S * KS;
   const gx = cv.getContext("2d");
   gx.lineWidth = 0.5; gx.lineJoin = "round";
   for (const t of T) {
@@ -1681,7 +1685,7 @@ function dSurface(g, C, cd, kpx, ex, ey, ez) {
     const col = `rgba(${Math.round(base[0] * lum + 40 * (1 - lum))},${Math.round(base[1] * lum + 40 * (1 - lum))},${Math.round(base[2] * lum + 40 * (1 - lum))},0.95)`;
     gx.fillStyle = gx.strokeStyle = col;
     gx.beginPath();
-    gx.moveTo((S / 2 + A[0]) * K, (S / 2 + A[1]) * K); gx.lineTo((S / 2 + B[0]) * K, (S / 2 + B[1]) * K); gx.lineTo((S / 2 + Cc[0]) * K, (S / 2 + Cc[1]) * K);
+    gx.moveTo((S / 2 + A[0]) * KS, (S / 2 + A[1]) * KS); gx.lineTo((S / 2 + B[0]) * KS, (S / 2 + B[1]) * KS); gx.lineTo((S / 2 + Cc[0]) * KS, (S / 2 + Cc[1]) * KS);
     gx.closePath(); gx.fill(); gx.stroke();
   }
   const img = document.createElementNS("http://www.w3.org/2000/svg", "image"), url = cv.toDataURL("image/png");
@@ -1895,7 +1899,7 @@ function degRecombine(V, feat) {
   return R.map((r, j) => [r, lead(F[j])]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
 }
 // caractéristiques d'une orbitale de cage de ligands vue du centre G : Σ_atomes (c_s + c_p·n̂) · Y(n̂), Y = 1, x, y, z
-// et les cinq d (mêmes formes que dSurface) ; vecteur réel sur toutes les OA (D.orbitals)
+// et les cinq d (mêmes formes que angSurface) ; vecteur réel sur toutes les OA (D.orbitals)
 function cageFeat(atoms, G) {
   const dirs = new Map([...atoms].map(a => [a, unit(sub(D.atoms[a].r, G))]));
   return r => {
@@ -2329,11 +2333,14 @@ function drawOrbital(svg, ko, nb, size, opt = {}) {
   for (const it of items) {
     const C = PX([dot(it.R, u), dot(it.R, w)]);
     const ga = el("g", {}, g);
-    // mode hybride : s et p de l'atome réunies en une seule fonction angulaire f(θ) = c_s + √3·|c_p|·cosθ
+    // mode hybride, atome sans d : s et p de l'atome réunies en une seule fonction angulaire f(θ) = c_s + √3·|c_p|·cosθ
     // (figure de révolution autour de l'axe du vecteur p ; parties radiales supposées égales)
     // hybride vu le long de son axe : la figure de révolution se projette en trait ; on dessine alors les lobes (disque)
+    // atome avec des d (métal) : hybride s+p+d, une seule surface angulaire (angSurface) à la place de tout le reste
+    const hybSet = ctl ? ctl.mode === "hyb" : $("hyb") && $("hyb").checked;
+    const hybD = !isoOn && hybSet && Object.values(it.d).some(v => Math.abs(v) > 1e-9);
     const pn0 = norm(it.p), faceOn = pn0 > 1e-9 && Math.abs(dot(unit(it.p), d)) > 0.9;
-    const hybOn = !isoOn && !faceOn && (ctl ? ctl.mode === "hyb" : $("hyb") && $("hyb").checked);
+    const hybOn = !isoOn && !hybD && !faceOn && hybSet;
     if (hybOn && pn0 > 1e-9) {
       const ax = unit(it.p);
       let ev = crossp(d, ax); if (norm(ev) < 1e-6) ev = u; ev = unit(ev);   // dans le plan de l'écran, ⟂ à l'axe
@@ -2364,7 +2371,7 @@ function drawOrbital(svg, ko, nb, size, opt = {}) {
       }
     }
     // s : disque
-    const ls = isoOn || (hybOn && pn0 > 1e-9) ? 0 : Math.abs(it.s) / cmax * L0 * 0.75;
+    const ls = isoOn || hybD || (hybOn && pn0 > 1e-9) ? 0 : Math.abs(it.s) / cmax * L0 * 0.75;
     if (ls > 1.2) {
       const st = it.s > 0 ? { fill: "var(--pos)", "fill-opacity": 0.8, stroke: "var(--pos)" }
                           : { fill: "#fff", "fill-opacity": 0.9, stroke: "var(--neg)", "stroke-width": 1.8 };
@@ -2372,12 +2379,13 @@ function drawOrbital(svg, ko, nb, size, opt = {}) {
     }
     // p : une orbitale p orientée selon (cx, cy, cz)
     const pv = it.p, pn = norm(pv);
-    if (pn > 1e-9 && !hybOn && !isoOn) {                          // lobe arrière d'abord, lobe avant par-dessus
+    if (pn > 1e-9 && !hybOn && !hybD && !isoOn) {                          // lobe arrière d'abord, lobe avant par-dessus
       const dir = unit(pv), L = [[dir, pn], [mul(dir, -1), -pn]].sort((a, b) => dot(a[0], d) - dot(b[0], d));
       for (const [v, val] of L) lobe(C, v, val, ga);
     }
-    // d : vraie forme angulaire de la combinaison des d de l'atome
-    if (!isoOn && Object.keys(it.d).length) dSurface(ga, C, it.d, L0 / cmax, u, w, d);
+    // d : vraie forme angulaire de la combinaison des d de l'atome (hybride s+p+d en mode hybride)
+    if (hybD) angSurface(ga, C, { s: it.s, p: it.p, d: it.d }, 0.6 * L0 / cmax, u, w, d);
+    else if (!isoOn && Object.keys(it.d).length) angSurface(ga, C, { d: it.d }, 2 * L0 / cmax / Math.sqrt(15), u, w, d);
     // atome
     el("circle", { cx: C[0], cy: C[1], r: 2.2, fill: "#191919" }, ga);
     const tx = el("text", { x: C[0] + 3, y: C[1] - 3, "font-size": 9, fill: "#555" }, ga);
