@@ -359,8 +359,10 @@ if (!window.I18N) (function () {
       Re[c<sub>μ</sub> e<sup>2iπ k·n</sup>]. Lobes <span style="color:var(--pos)">pleins bleus</span> : phase +.
       Lobes <span style="color:var(--neg)">creux rouges</span> : phase −. La taille est proportionnelle au coefficient.
       Les orbitales p d'un même atome sont combinées en une seule orbitale p orientée.</p>
-      <p><b>Jauge.</b> Une fonction de Bloch est définie à une phase près. On choisit la phase qui rend réel et
-      positif le plus grand coefficient. Pour un niveau dégénéré, le mélange entre partenaires est arbitraire
+      <p><b>Jauge.</b> Une fonction de Bloch est définie à une phase près. On choisit la phase e<sup>iα</sup> qui
+      rend les coefficients le plus réels possible (α = −½ arg Σ c<sub>μ</sub>²), puis le plus grand coefficient positif :
+      un déphasage entre atomes de la maille est partagé entre eux (chaîne H₂ alternée à k = ¼ : paire liante sur ses
+      deux atomes une maille sur deux, faible reste entre les deux). Pour un niveau dégénéré, le mélange entre partenaires est arbitraire
       (c'est celui du diagonaliseur) : seul le sous-espace a un sens.</p>
       <p><b>Coefficients.</b> Les coefficients ne sont pas normés à 1 (normalisation c<sup>†</sup>Sc = 1). La colonne
       « Mulliken » donne la part de chaque orbitale atomique (somme = 1).</p>
@@ -373,8 +375,10 @@ if (!window.I18N) (function () {
       Re[c<sub>μ</sub> e<sup>2iπ k·n</sup>]. <span style="color:var(--pos)">Filled blue</span> lobes: + phase.
       <span style="color:var(--neg)">Hollow red</span> lobes: − phase. The size is proportional to the coefficient.
       The p orbitals of one atom are combined into a single oriented p orbital.</p>
-      <p><b>Gauge.</b> A Bloch function is defined up to a phase. The phase is chosen so that the largest
-      coefficient is real and positive. For a degenerate level, the mixing between partners is arbitrary
+      <p><b>Gauge.</b> A Bloch function is defined up to a phase. The phase e<sup>iα</sup> is chosen to make the
+      coefficients as real as possible (α = −½ arg Σ c<sub>μ</sub>²), then the largest coefficient positive: a phase
+      shift between atoms of the cell is shared between them (alternating H₂ chain at k = ¼: bonding pair on its two
+      atoms every other cell, small remainder in between). For a degenerate level, the mixing between partners is arbitrary
       (it is the diagonalizer's): only the subspace is meaningful.</p>
       <p><b>Coefficients.</b> The coefficients are not normalized to 1 (normalization c<sup>†</sup>Sc = 1). The
       “Mulliken” column gives the share of each atomic orbital (sum = 1).</p>
@@ -1712,14 +1716,34 @@ function viewBasis0() {
   return { d, u, w };
 }
 
+// Jauge d'une fonction de Bloch, z = [[re, im], ...] : la phase globale e^{iα} rend les coefficients « le plus
+// réels possible », α = −½ arg(Σ c_μ²), ce qui maximise Σ (Re c_μ)² ; un déphasage entre atomes de la maille est
+// ainsi partagé en deux (paire liante dessinée sur deux atomes). Puis le plus grand coefficient est rendu positif.
+// Si Σ c_μ² ≈ 0 (onde progressive : toutes les phases équivalentes), le plus grand coefficient est rendu réel positif.
+function gaugeFix(z) {
+  let sr = 0, si = 0, n2 = 0;
+  for (const [r, i] of z) { sr += r * r - i * i; si += 2 * r * i; n2 += r * r + i * i; }
+  let cr, ci;
+  if (Math.hypot(sr, si) > 1e-3 * n2) {
+    const al = -0.5 * Math.atan2(si, sr);
+    cr = Math.cos(al); ci = Math.sin(al);
+  } else {
+    let best = -1, cm = [1, 0];
+    for (const c of z) { const a = c[0] * c[0] + c[1] * c[1]; if (a > best) { best = a; cm = c; } }
+    const a = Math.hypot(cm[0], cm[1]) || 1;
+    cr = cm[0] / a; ci = -cm[1] / a;                 // multiplier par conj(c_max)/|c_max|
+  }
+  const out = z.map(([r, i]) => [r * cr - i * ci, r * ci + i * cr]);
+  let mx = 0;
+  for (const c of out) mx = Math.max(mx, Math.abs(c[0]));
+  const big = out.find(c => Math.abs(c[0]) >= 0.999 * mx);   // premier des plus grands (égalités : ordre des OA)
+  return big && big[0] < 0 ? out.map(([r, i]) => [-r, -i]) : out;
+}
+
 // coefficients de la bande nb (0..) au point ko, jauge fixée
 function bandCoefs(ko, nb) {
   const re = ko.re[nb], im = ko.im[nb];
-  let imax = 0, best = -1;
-  for (let i = 0; i < re.length; i++) { const a = re[i] * re[i] + im[i] * im[i]; if (a > best) { best = a; imax = i; } }
-  const a = Math.hypot(re[imax], im[imax]) || 1;
-  const cr = re[imax] / a, ci = -im[imax] / a;       // multiplier par conj(c_max)/|c_max|
-  return re.map((r, i) => [r * cr - im[i] * ci, r * ci + im[i] * cr]);
+  return gaugeFix(re.map((r, i) => [r, im[i]]));
 }
 
 // distance minimale entre atomes (pour l'échelle des lobes)
@@ -2645,16 +2669,13 @@ function fmoGroups() {
 let FGROUPS = null;
 
 // coefficients d'une orbitale de fragment (sur les OA du fragment, ordre de bind) -> [re, im] sur toutes les OA,
-// phase globale choisie comme pour les bandes (plus gros coefficient réel positif)
+// phase globale choisie comme pour les bandes (gaugeFix)
 function fragCoefs(g, re, im) {
   const f = FR.fmo[g].f, atoms = new Set(FR.fragments[f].atoms);
   const out = D.orbitals.map(() => [0, 0]);
   let j = 0;
   D.orbitals.forEach((o, i) => { if (atoms.has(o.atom - 1)) { out[i] = [re[j] || 0, im ? (im[j] || 0) : 0]; j++; } });
-  let best = -1, cm = [1, 0];
-  for (const z of out) { const a = z[0] * z[0] + z[1] * z[1]; if (a > best) { best = a; cm = z; } }
-  const a = Math.hypot(cm[0], cm[1]) || 1, cr = cm[0] / a, ci = -cm[1] / a;
-  return { coef: out.map(z => [z[0] * cr - z[1] * ci, z[0] * ci + z[1] * cr]), atoms };
+  return { coef: gaugeFix(out), atoms };
 }
 // vignettes d'orbitales sous un diagramme de fragments : cards = [{ title, sub, draw(svg), file }]
 function fragOrbCards(host, cards, hint, hintToo = false) {
