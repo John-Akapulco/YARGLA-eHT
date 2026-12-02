@@ -88,15 +88,15 @@ if (!window.I18N) (function () {
   .fsel .info:hover, .fsel .info:focus { border-color: var(--sel); color: var(--text); outline: none; }
   details summary { cursor: pointer; color: var(--text2); }
   /* bandes + DOS | zone de Brillouin */
-  .bdgrid { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-start; }
+  .bdgrid { display: grid; grid-template-columns: var(--lw, auto) minmax(380px, 1fr); gap: 14px 22px; align-items: start; }
+  @media (max-width: 1150px) { .bdgrid { grid-template-columns: minmax(0, 1fr); } }
   .bdleft { display: flex; gap: 6px; align-items: flex-start; max-width: 100%; }
   .bdleft > #plots-bd { min-width: 0; }
   #bd-scroll { margin-top: 28px; }                     /* aligné sur la zone de tracé (titre 22 px + marge 6 px) */
-  #bzslot { flex: 1 1 380px; min-width: 0; }
+  #bzslot, #orbslot, #coopslot { min-width: 0; }
+  #coopslot { padding-top: 4px; }                     /* même haut que le titre des orbitales (marge du h2) */
   #bzslot > section, #orbslot > section { padding: 0; }
-  #orbslot > section { margin-top: 14px; }
-  #bdcol-l { flex: 0 1 auto; min-width: 0; max-width: 100%; }
-  #bzslot > #plots { margin-top: 14px; }
+
   body.mol #bdgrid { display: none; }
   #plots:empty { display: none; }
   /* langue */
@@ -803,14 +803,13 @@ const DATA = {"title":"H2 from H_chaine_double_alternee.xyz","source":"H_chaine_
 </section>
 
 <section id="plotsec">
-  <!-- solide, deux colonnes : à gauche bandes et DOS (avec l'ascenseur des énergies) puis orbitales cristallines ;
-       à droite zone de Brillouin puis COOP et COHP -->
+  <!-- solide, grille 2 × 2 : bandes et DOS (avec l'ascenseur des énergies) | zone de Brillouin ;
+       orbitales cristallines | COOP et COHP (les deux panneaux du bas commencent à la même hauteur) -->
   <div class="bdgrid" id="bdgrid">
-    <div id="bdcol-l">
-      <div class="bdleft"><div class="row" id="plots-bd"></div><div class="escroll" id="bd-scroll" title=""><div class="thumb"></div></div></div>
-      <div id="orbslot"></div>
-    </div>
+    <div class="bdleft"><div class="row" id="plots-bd"></div><div class="escroll" id="bd-scroll" title=""><div class="thumb"></div></div></div>
     <div id="bzslot"></div>
+    <div id="orbslot"></div>
+    <div id="coopslot"></div>
   </div>
   <div class="row" id="plots"></div>
 </section>
@@ -969,7 +968,7 @@ const DATA = {"title":"H2 from H_chaine_double_alternee.xyz","source":"H_chaine_
       <input type="number" id="n3" min="1" max="6" value="1" style="width:46px"></span></span>
     <span><label><span data-l="fr">Taille des lobes</span><span data-l="en">Lobe size</span> </label><input type="range" id="lobe" min="0.2" max="2.5" step="0.05" value="1"></span>
     <label class="cryst"><input type="checkbox" id="showcell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
-    <label title="Combine s et p de chaque atome en une seule orbitale hybride (fonction angulaire c_s + √3·c_p·cosθ) / Combines the s and p of each atom into one hybrid orbital"><input type="checkbox" id="hyb"> <span data-l="fr">orbitales hybrides (s+p)</span><span data-l="en">hybrid orbitals (s+p)</span></label>
+    <label title="Combine s et p de chaque atome en une seule orbitale hybride (fonction angulaire c_s + √3·c_p·cosθ) / Combines the s and p of each atom into one hybrid orbital"><input type="checkbox" id="hyb" checked> <span data-l="fr">orbitales hybrides (s+p)</span><span data-l="en">hybrid orbitals (s+p)</span></label>
     <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
     <span><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></span>
   </div>
@@ -1614,7 +1613,7 @@ function drawPlots(opt = {}) {
     bdScrollSync();
     // colonne de gauche : largeur des bandes + DOS ; la galerie d'orbitales passe à la ligne dedans
     const w = $("plots-bd").scrollWidth + 6 + 12;          // bandes + DOS, écart, ascenseur (12 px)
-    if (w) $("bdcol-l").style.width = w + "px";
+    if (w) $("bdgrid").style.setProperty("--lw", w + "px");
   }
   if (opt.bdOnly) return;
   const root = $("plots");
@@ -3668,7 +3667,7 @@ function init() {
   initFrag();
   initLang(() => { texts(); drawPlots(); drawGallery(); if (BZV) { BZV.draw(); bzTable(BZS); bzNote(); } });
   if (!MOL) {                     // à droite des bandes : zone de Brillouin puis COOP/COHP ; sous les bandes : orbitales cristallines
-    $("bzslot").append($("bzsec"), $("plots")); $("orbslot").appendChild($("orbsec")); initBdScroll();
+    $("bzslot").appendChild($("bzsec")); $("coopslot").appendChild($("plots")); $("orbslot").appendChild($("orbsec")); initBdScroll();
   }
   drawPlots(); drawGallery(); setupBZ();
 }
