@@ -537,7 +537,7 @@ const DATA = {"title":"Chaine 1D de H, a = 2.0 A (exemple de R. Hoffmann, Solids
 </section>
 
 <section id="orbsec">
-  <h2 class="cryst"><span data-l="fr">Orbitale cristalline d'une bande aux points k choisis</span><span data-l="en">Crystal orbital of a band at selected k-points</span></h2>
+  <h2 class="cryst"><span data-l="fr">Orbitale de Bloch et orbitale cristalline d'une bande aux points k choisis</span><span data-l="en">Bloch orbital and crystal orbital of a band at selected k-points</span></h2>
   <h2 class="molonly"><span data-l="fr">Orbitales moléculaires : l'OM choisie et ses voisines</span><span data-l="en">Molecular orbitals: the chosen MO and its neighbors</span></h2>
   <div class="controls" style="padding-left:0;border:0">
     <span><label><span class="cryst"><span data-l="fr">Bande n°</span><span data-l="en">Band no.</span></span><span class="molonly"><span data-l="fr">OM n°</span><span data-l="en">MO no.</span></span> </label><button id="bprev">◀</button>
@@ -554,8 +554,8 @@ const DATA = {"title":"Chaine 1D de H, a = 2.0 A (exemple de R. Hoffmann, Solids
     <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
     <span><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></span>
     <span class="cryst" title="Orbitale de Bloch : l'orbitale de la maille de cette bande en Γ, répétée de maille en maille avec la phase e^{2iπk·n} / Bloch orbital: the cell orbital of this band at Γ, repeated from cell to cell with the phase e^{2iπk·n}"><label><span data-l="fr">Dessin</span><span data-l="en">Drawing</span> </label><select id="orbkind">
-      <option value="co" data-en="crystal orbital" selected>orbitale cristalline</option>
-      <option value="bloch" data-en="Bloch orbital (Γ motif)">orbitale de Bloch (motif de Γ)</option></select></span>
+      <option value="co" data-en="crystal orbital">orbitale cristalline</option>
+      <option value="bloch" data-en="Bloch orbital (Γ motif)" selected>orbitale de Bloch (motif de Γ)</option></select></span>
   </div>
   <div class="gallery" id="gallery"></div>
   <div class="flex" style="margin-top:12px">

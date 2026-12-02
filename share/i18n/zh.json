@@ -109,7 +109,7 @@
  "Copy the text:": "复制文本：",
  "Coulson free valence F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> (carbons): the longer the arrow, the more π bonding capacity the atom keeps; sites of large free valence react with radicals (butadiene: C1 and C4, F = 0.838).": "Coulson 自由价 F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub>（碳原子）：箭头越长，该原子保留的 π 成键能力越大；自由价大的位点易与自由基反应（丁二烯：C1 和 C4，F = 0.838）。",
  "Create my space": "创建我的空间",
- "Crystal orbital of a band at selected k-points": "选定 k 点处某能带的晶体轨道",
+ "Bloch orbital and crystal orbital of a band at selected k-points": "一条能带在所选 k 点的 Bloch 轨道与晶体轨道",
  "Crystal orbitals (1D, 2D, 3D)": "晶体轨道（1D、2D、3D）",
  "Crystal orbitals: orbital interactions in solids (1D, 2D, 3D)": "晶体轨道：固体中的轨道相互作用（1D、2D、3D）",
  "Crystal structure": "晶体结构",

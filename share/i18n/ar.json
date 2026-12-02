@@ -109,7 +109,7 @@
  "Copy the text:": "انسخ النص:",
  "Coulson free valence F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> (carbons): the longer the arrow, the more π bonding capacity the atom keeps; sites of large free valence react with radicals (butadiene: C1 and C4, F = 0.838).": "التكافؤ الحر لـ Coulson F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> (الكربونات): كلما طال السهم، احتفظت الذرة بقدرة ربط π أكبر؛ تتفاعل المواقع ذات التكافؤ الحر الكبير مع الجذور الحرة (البوتادايين: C1 و C4، F = 0.838).",
  "Create my space": "إنشاء فضائي",
- "Crystal orbital of a band at selected k-points": "المدار البلّوري لحزمة عند نقاط k مختارة",
+ "Bloch orbital and crystal orbital of a band at selected k-points": "مدار بلوخ والمدار البلّوري لحزمة عند نقاط k المختارة",
  "Crystal orbitals (1D, 2D, 3D)": "المدارات البلّورية (1D، 2D، 3D)",
  "Crystal orbitals: orbital interactions in solids (1D, 2D, 3D)": "المدارات البلّورية: التآثرات المدارية في المواد الصلبة (1D، 2D، 3D)",
  "Crystal structure": "البنية البلّورية",

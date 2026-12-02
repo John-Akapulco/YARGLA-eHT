@@ -109,7 +109,7 @@
  "Copy the text:": "Copie el texto:",
  "Coulson free valence F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> (carbons): the longer the arrow, the more π bonding capacity the atom keeps; sites of large free valence react with radicals (butadiene: C1 and C4, F = 0.838).": "Valencia libre de Coulson F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> (carbonos): cuanto más larga la flecha, más capacidad de enlace π conserva el átomo; los sitios de gran valencia libre reaccionan con los radicales (butadieno: C1 y C4, F = 0.838).",
  "Create my space": "Crear mi espacio",
- "Crystal orbital of a band at selected k-points": "Orbital cristalino de una banda en puntos k seleccionados",
+ "Bloch orbital and crystal orbital of a band at selected k-points": "Orbital de Bloch y orbital cristalino de una banda en los puntos k elegidos",
  "Crystal orbitals (1D, 2D, 3D)": "Orbitales cristalinos (1D, 2D, 3D)",
  "Crystal orbitals: orbital interactions in solids (1D, 2D, 3D)": "Orbitales cristalinos: interacciones orbitales en sólidos (1D, 2D, 3D)",
  "Crystal structure": "Estructura cristalina",
