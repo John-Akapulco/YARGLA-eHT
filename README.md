@@ -343,6 +343,9 @@ d double zêta), lobes + du côté du coefficient positif, et pour H₂O, l'éth
 pour chaque OM. `tests/check_pages.py` ouvre la page de H₂O et celle du diamant dans Chrome sans fenêtre (variable
 `CHROME`, sinon Chrome ou Chromium cherché) et vérifie, case « isosurfaces » cochée ou non, qu'il n'y a pas d'erreur
 JavaScript et que chaque vignette est dessinée (surfaces bleues et rouges comptées en pixels).
+Sur macOS, `EHT_BROWSER=safari python tests/check_pages.py` fait le même test dans Safari (par `safaridriver`,
+après avoir autorisé l'automatisation une fois : `sudo safaridriver --enable` dans un terminal, ou menu
+Développement > Autoriser l'automatisation à distance).
 
 `tests/check_dim.py` compare des calculs qui doivent coïncider : graphène 2D dans le plan (a, b) et dans le plan
 (b, c), et en 3D avec du vide ; chaîne H 1D écrite par `poscar2bind.py` et chaîne écrite à la main ; benzène 0D
