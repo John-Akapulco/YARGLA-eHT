@@ -447,6 +447,7 @@ const DATA = {"title":"Chaine 1D de H, a = 2.0 A (exemple de R. Hoffmann, Solids
           <option value="iso" data-en="isosurfaces (Slater)">isosurfaces (Slater)</option></select></span>
         <span id="fo-isoval-w"><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="fo-isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="fo-isoval-t">25 %</span></span>
         <span><label><span data-l="fr">Taille</span><span data-l="en">Size</span> </label><input type="range" id="fo-lobe" min="0.2" max="2.5" step="0.05" value="1" style="width:90px"></span>
+        <label title="Niveau dégénéré : partenaires recombinés pour être les plus purs possible (max Σc⁴), ex. dxy, dxz, dyz ; sinon, mélange arbitraire du diagonaliseur / Degenerate level: partners recombined to be as pure as possible (max Σc⁴), e.g. dxy, dxz, dyz; otherwise, the diagonalizer's arbitrary mixing"><input type="checkbox" id="fo-deg" checked> <span data-l="fr">niveaux dégénérés : orbitales usuelles</span><span data-l="en">degenerate levels: usual orbitals</span></label>
       </div>
       <div id="fmol-sel" class="fsel"></div>
       <div class="gallery" id="fmol-orb"></div>
@@ -551,6 +552,7 @@ const DATA = {"title":"Chaine 1D de H, a = 2.0 A (exemple de R. Hoffmann, Solids
     <span><label><span data-l="fr">Taille des lobes</span><span data-l="en">Lobe size</span> </label><input type="range" id="lobe" min="0.2" max="2.5" step="0.05" value="1"></span>
     <label class="cryst"><input type="checkbox" id="showcell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
     <label title="Combine s et p de chaque atome en une seule orbitale hybride (fonction angulaire c_s + √3·c_p·cosθ) / Combines the s and p of each atom into one hybrid orbital"><input type="checkbox" id="hyb" checked> <span data-l="fr">orbitales hybrides (s+p)</span><span data-l="en">hybrid orbitals (s+p)</span></label>
+    <label title="Niveau dégénéré : partenaires recombinés pour être les plus purs possible (max Σc⁴), ex. dxy, dxz, dyz ; sinon, mélange arbitraire du diagonaliseur / Degenerate level: partners recombined to be as pure as possible (max Σc⁴), e.g. dxy, dxz, dyz; otherwise, the diagonalizer's arbitrary mixing"><input type="checkbox" id="degfix" checked> <span data-l="fr">niveaux dégénérés : orbitales usuelles</span><span data-l="en">degenerate levels: usual orbitals</span></label>
     <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
     <span><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></span>
     <span class="cryst" title="Orbitale de Bloch : l'orbitale de la maille de cette bande en Γ, répétée de maille en maille avec la phase e^{2iπk·n} / Bloch orbital: the cell orbital of this band at Γ, repeated from cell to cell with the phase e^{2iπk·n}"><label><span data-l="fr">Dessin</span><span data-l="en">Drawing</span> </label><select id="orbkind">
@@ -591,7 +593,9 @@ const DATA = {"title":"Chaine 1D de H, a = 2.0 A (exemple de R. Hoffmann, Solids
       rend les coefficients le plus réels possible (α = −½ arg Σ c<sub>μ</sub>²), puis le plus grand coefficient positif :
       un déphasage entre atomes de la maille est partagé entre eux (chaîne H₂ alternée à k = ¼ : paire liante sur ses
       deux atomes une maille sur deux, faible reste entre les deux). Pour un niveau dégénéré, le mélange entre partenaires est arbitraire
-      (c'est celui du diagonaliseur) : seul le sous-espace a un sens.</p>
+      (c'est celui du diagonaliseur) : seul le sous-espace a un sens. Avec la case « niveaux dégénérés : orbitales usuelles »
+      (par défaut), les partenaires sont recombinés pour être les plus purs possible (maximum de Σ c⁴) : dxy, dxz, dyz pour t2g,
+      dz² et dx²−y² pour eg.</p>
       <p><b>Coefficients.</b> Les coefficients ne sont pas normés à 1 (normalisation c<sup>†</sup>Sc = 1). La colonne
       « Mulliken » donne la part de chaque orbitale atomique (somme = 1).</p>
       <p>Les orbitales f ne sont pas dessinées. Les d d'un atome sont réunies en une seule fonction angulaire (une combinaison de d est une
@@ -607,7 +611,9 @@ const DATA = {"title":"Chaine 1D de H, a = 2.0 A (exemple de R. Hoffmann, Solids
       coefficients as real as possible (α = −½ arg Σ c<sub>μ</sub>²), then the largest coefficient positive: a phase
       shift between atoms of the cell is shared between them (alternating H₂ chain at k = ¼: bonding pair on its two
       atoms every other cell, small remainder in between). For a degenerate level, the mixing between partners is arbitrary
-      (it is the diagonalizer's): only the subspace is meaningful.</p>
+      (it is the diagonalizer's): only the subspace is meaningful. With the “degenerate levels: usual orbitals” box
+      (default), the partners are recombined to be as pure as possible (maximum of Σ c⁴): dxy, dxz, dyz for t2g,
+      dz² and dx²−y² for eg.</p>
       <p><b>Coefficients.</b> The coefficients are not normalized to 1 (normalization c<sup>†</sup>Sc = 1). The
       “Mulliken” column gives the share of each atomic orbital (sum = 1).</p>
       <p>f orbitals are not drawn. The d orbitals of one atom are combined into a single angular function (a combination of d
@@ -2033,8 +2039,123 @@ function gaugeFix(z) {
   return big && big[0] < 0 ? out.map(([r, i]) => [-r, -i]) : out;
 }
 
-// coefficients de la bande nb (0..) au point ko, jauge fixée
+// ---- Partenaires d'un niveau dégénéré. Le diagonaliseur en donne un mélange arbitraire ; option (case « niveaux
+// dégénérés : orbitales usuelles ») : on prend une base réelle du sous-espace (possible quand H est réel : molécule, Γ),
+// puis la rotation orthogonale qui maximise Σ c⁴ (quartimax), d'où les partenaires les plus purs : dxy, dxz, dyz pour
+// t2g ; dz², dx²−y² pour eg ; p alignées sur les axes... Les rotations conservent c†Sc = 1 et l'orthogonalité.
+const degOn = () => !$("degfix") || $("degfix").checked;
+function cSolve(A, b) {                                 // système complexe g×g (pivot partiel), [re, im]
+  const g = b.length, M = A.map((r, i) => [...r.map(z => [...z]), [...b[i]]]);
+  const cm = (x, y) => [x[0] * y[0] - x[1] * y[1], x[0] * y[1] + x[1] * y[0]];
+  const cdv = (x, y) => { const q = y[0] * y[0] + y[1] * y[1]; return [(x[0] * y[0] + x[1] * y[1]) / q, (x[1] * y[0] - x[0] * y[1]) / q]; };
+  for (let k = 0; k < g; k++) {
+    let p = k; for (let i = k + 1; i < g; i++) if (Math.hypot(...M[i][k]) > Math.hypot(...M[p][k])) p = i;
+    [M[k], M[p]] = [M[p], M[k]];
+    if (Math.hypot(...M[k][k]) < 1e-12) return null;
+    for (let i = k + 1; i < g; i++) {
+      const f = cdv(M[i][k], M[k][k]);
+      for (let j = k; j <= g; j++) { const t = cm(f, M[k][j]); M[i][j] = [M[i][j][0] - t[0], M[i][j][1] - t[1]]; }
+    }
+  }
+  const x = new Array(g);
+  for (let i = g - 1; i >= 0; i--) {
+    let s = [...M[i][g]];
+    for (let j = i + 1; j < g; j++) { const t = cm(M[i][j], x[j]); s = [s[0] - t[0], s[1] - t[1]]; }
+    x[i] = cdv(s, M[i][i]);
+  }
+  return x;
+}
+// V : g vecteurs [[re, im], ...] (c†Sc = 1, orthogonaux) -> g vecteurs réels recombinés, ou null.
+// feat (facultatif) : fonction linéaire vecteur réel -> caractéristiques sur lesquelles porte le critère Σ⁴
+// (cage de ligands : composantes s, p, d vues du centre), sinon les coefficients eux-mêmes.
+function degRecombine(V, feat) {
+  const g = V.length, n = V[0].length;
+  const dotH = (x, y) => { let r = 0, i = 0; for (let m = 0; m < n; m++) { r += x[m][0] * y[m][0] + x[m][1] * y[m][1]; i += x[m][0] * y[m][1] - x[m][1] * y[m][0]; } return [r, i]; };
+  const G = V.map(x => V.map(y => dotH(x, y)));
+  const cand = [];
+  for (const v of V) for (const part of [0, 1]) {
+    const r = v.map(z => [z[part], 0]), b = V.map(x => dotH(x, r)), a = cSolve(G, b);
+    if (!a) return null;
+    // C·a doit redonner r (sous-espace stable par conjugaison), sinon pas de base réelle (k quelconque)
+    let res = 0, nr = 0;
+    for (let m = 0; m < n; m++) {
+      let re = 0, im = 0;
+      for (let j = 0; j < g; j++) { re += V[j][m][0] * a[j][0] - V[j][m][1] * a[j][1]; im += V[j][m][0] * a[j][1] + V[j][m][1] * a[j][0]; }
+      res += (re - r[m][0]) ** 2 + im * im; nr += r[m][0] ** 2;
+    }
+    if (nr > 1e-8) { if (res > 1e-5 * nr + 1e-10) return null; cand.push(a); }
+  }
+  // Gram-Schmidt sur les a (produit scalaire hermitien = produit c†Sc des vecteurs)
+  const adot = (x, y) => x.reduce((s, z, j) => [s[0] + z[0] * y[j][0] + z[1] * y[j][1], s[1] + z[0] * y[j][1] - z[1] * y[j][0]], [0, 0]);
+  const basis = [];
+  cand.sort((x, y) => adot(y, y)[0] - adot(x, x)[0]);
+  for (let a of cand) {
+    for (const e of basis) { const p = adot(e, a); a = a.map((z, j) => [z[0] - (p[0] * e[j][0] - p[1] * e[j][1]), z[1] - (p[0] * e[j][1] + p[1] * e[j][0])]); }
+    const nn = Math.sqrt(adot(a, a)[0]);
+    if (nn > 0.3) basis.push(a.map(z => [z[0] / nn, z[1] / nn]));
+    if (basis.length === g) break;
+  }
+  if (basis.length < g) return null;
+  const R = basis.map(a => Array.from({ length: n }, (_, m) => {
+    let re = 0; for (let j = 0; j < g; j++) re += V[j][m][0] * a[j][0] - V[j][m][1] * a[j][1]; return re; }));
+  // quartimax : rotations de Jacobi, angle θ = ¼ atan2(2Σuv, Σ(u²−v²)), u = x²−y², v = 2xy, sur F ; même rotation sur R
+  const F = feat ? R.map(feat) : R.map(r => r.slice());
+  const nf = F[0].length;
+  if (F.some(f => Math.hypot(...f) < 1e-6)) return R;        // caractéristiques nulles : pas de critère, base réelle telle quelle
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let moved = 0;
+    for (let i = 0; i < g; i++) for (let j = i + 1; j < g; j++) {
+      let A = 0, B = 0;
+      for (let m = 0; m < nf; m++) { const x = F[i][m], y = F[j][m], u = x * x - y * y, v = 2 * x * y; A += u * u - v * v; B += 2 * u * v; }
+      const th = 0.25 * Math.atan2(B, A);
+      if (Math.abs(th) < 1e-9) continue;
+      moved = Math.max(moved, Math.abs(th));
+      const c = Math.cos(th), s = Math.sin(th);
+      for (const Z of [F, R]) for (let m = 0; m < Z[i].length; m++) { const x = Z[i][m], y = Z[j][m]; Z[i][m] = c * x + s * y; Z[j][m] = -s * x + c * y; }
+    }
+    if (moved < 1e-8) break;
+  }
+  // ordre : selon la caractéristique dominante (ex. dxy, dxz, dyz dans l'ordre de bind)
+  const lead = r => { let b = 0; r.forEach((x, m) => { if (Math.abs(x) > Math.abs(r[b]) + 1e-6) b = m; }); return b; };
+  return R.map((r, j) => [r, lead(F[j])]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+}
+// caractéristiques d'une orbitale de cage de ligands vue du centre G : Σ_atomes (c_s + c_p·n̂) · Y(n̂), Y = 1, x, y, z
+// et les cinq d (mêmes formes que dSurface) ; vecteur réel sur toutes les OA (D.orbitals)
+function cageFeat(atoms, G) {
+  const dirs = new Map([...atoms].map(a => [a, unit(sub(D.atoms[a].r, G))]));
+  return r => {
+    const w = new Map();
+    D.orbitals.forEach((o, m) => {
+      const a = o.atom - 1; if (!dirs.has(a)) return;
+      const n = dirs.get(a), k = o.name === "s" ? 1 : o.name === "px" ? n[0] : o.name === "py" ? n[1] : o.name === "pz" ? n[2] : 0;
+      w.set(a, (w.get(a) || 0) + k * r[m]);
+    });
+    const f = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (const [a, c] of w) {
+      const [x, y, z] = dirs.get(a);
+      const Y = [1, x, y, z, x * y, x * z, y * z, (x * x - y * y) / 2, (3 * z * z - 1) / (2 * Math.sqrt(3))];
+      Y.forEach((v, i) => f[i] += c * v);
+    }
+    return f;
+  };
+}
+const DEG_CACHE = new WeakMap();
+// partenaire recombiné de la bande nb au point ko (tableau réel), ou null (niveau simple, ou pas de base réelle)
+function degPartner(ko, nb) {
+  let cache = DEG_CACHE.get(ko);
+  if (!cache) DEG_CACHE.set(ko, cache = new Map());
+  if (!cache.has(nb)) {
+    const set = ko.E.map((e, m) => m).filter(m => Math.abs(ko.E[m] - ko.E[nb]) < DEG_TOL);
+    const R = set.length > 1 ? degRecombine(set.map(m => ko.re[m].map((r, i) => [r, ko.im[m][i]]))) : null;
+    set.forEach((m, j) => cache.set(m, R ? R[j] : null));
+  }
+  return cache.get(nb);
+}
+
+// coefficients de la bande nb (0..) au point ko, jauge fixée (partenaire recombiné si niveau dégénéré et option)
 function bandCoefs(ko, nb) {
+  const R = degOn() ? degPartner(ko, nb) : null;
+  if (R) return gaugeFix(R.map(r => [r, 0]));
   const re = ko.re[nb], im = ko.im[nb];
   return gaugeFix(re.map((r, i) => [r, im[i]]));
 }
@@ -2595,8 +2716,9 @@ function drawTable() {
       "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.")}</p>`;
     return;
   }
-  const c = bandCoefs(ko, nb);
-  const rows = D.orbitals.map((o, i) => ({ o, re: c[i][0], im: c[i][1], q: ko.q[nb][i] }));
+  const c = bandCoefs(ko, nb), rec = degOn() && degPartner(ko, nb);
+  // partenaire recombiné : la part de Mulliken de bind est celle du partenaire du diagonaliseur (S inconnue ici) ; non montrée
+  const rows = D.orbitals.map((o, i) => ({ o, re: c[i][0], im: c[i][1], q: rec ? c[i][0] * c[i][0] : ko.q[nb][i] }));
   rows.sort((a, b) => b.q - a.q);
   $("ctitle").innerHTML = (MOL ? tr(`Coefficients : OM n°${S.band} ${symHTML(moSym(nb))} ${moTag(nb)}, E = `, `Coefficients: MO no. ${S.band} ${symHTML(moSym(nb))} ${moTag(nb)}, E = `)
     : tr(`Coefficients : bande ${S.band} en ${greek(ko.label)}, E = `, `Coefficients: band ${S.band} at ${greek(ko.label)}, E = `)) +
@@ -2605,9 +2727,9 @@ function drawTable() {
   for (const r of rows.slice(0, 14)) {
     if (r.q < 0.005 && Math.hypot(r.re, r.im) < 0.02) continue;
     h += `<tr><td>${D.atoms[r.o.atom - 1].s}${r.o.atom} ${r.o.name}</td><td>${fmt(r.re, 3)}</td><td>${fmt(r.im, 3)}</td>
-          <td>${fmt(Math.hypot(r.re, r.im), 3)}</td><td>${(100 * r.q).toFixed(1)} %</td></tr>`;
+          <td>${fmt(Math.hypot(r.re, r.im), 3)}</td><td>${rec ? "—" : (100 * r.q).toFixed(1) + " %"}</td></tr>`;
   }
-  $("ctable").innerHTML = h + "</table>";
+  $("ctable").innerHTML = h + "</table>" + (rec ? `<p class="note" style="max-width:520px">${tr("Niveau dégénéré : partenaire recombiné (orbitales usuelles). Les parts de Mulliken d'un partenaire dépendent du mélange ; celles de bind (partenaires du diagonaliseur) sont visibles en décochant « niveaux dégénérés : orbitales usuelles ».", "Degenerate level: recombined partner (usual orbitals). The Mulliken shares of a partner depend on the mixing; bind's (the diagonalizer's partners) are shown when “degenerate levels: usual orbitals” is unchecked.")}</p>` : "");
 }
 
 function setBand(n) {
@@ -3036,7 +3158,23 @@ let FGROUPS = null;
 
 // coefficients d'une orbitale de fragment (sur les OA du fragment, ordre de bind) -> [re, im] sur toutes les OA,
 // phase globale choisie comme pour les bandes (gaugeFix)
+const FDEG_CACHE = new Map();
+// OF g recombinée avec ses partenaires dégénérés du même fragment (fragment isolé, coefficients réels), ou null
+function fragDeg(g) {
+  if (!FDEG_CACHE.has(g)) {
+    const o = FR.fmo[g];
+    const set = FR.fmo.map((x, m) => m).filter(m => FR.fmo[m].f === o.f && FR.fmo[m].c && Math.abs(FR.fmo[m].e - o.e) < DEG_TOL);
+    const fa = FR.fragments[o.f].atoms, gc = ghostCentre(fa.map(a => D.atoms[a].r), fa.map(a => D.atoms[a].s));
+    const lift = v => { const out = D.orbitals.map(() => 0); let j = 0;      // coefficients du fragment -> toutes les OA
+      D.orbitals.forEach((x, i) => { if (fa.includes(x.atom - 1)) out[i] = v[j++] || 0; }); return out; };
+    const R = set.length > 1 ? degRecombine(set.map(m => lift(FR.fmo[m].c).map(r => [r, 0])), gc ? cageFeat(new Set(fa), gc) : null) : null;
+    // retour aux coefficients du fragment (ordre de bind)
+    set.forEach((m, j) => FDEG_CACHE.set(m, R ? R[j].filter((_, i) => fa.includes(D.orbitals[i].atom - 1)) : null));
+  }
+  return FDEG_CACHE.get(g);
+}
 function fragCoefs(g, re, im) {
+  if (!im && degOn() && FR.fmo[g].c && re === FR.fmo[g].c) re = fragDeg(g) || re;
   const f = FR.fmo[g].f, atoms = new Set(FR.fragments[f].atoms);
   const out = D.orbitals.map(() => [0, 0]);
   let j = 0;
@@ -3335,6 +3473,7 @@ function initFrag() {
     initFragScroll();
     const foSync = () => { $("fo-isoval-w").style.display = $("fo-mode").value === "iso" ? "" : "none"; $("fo-isoval-t").textContent = $("fo-isoval").value + " %"; };
     for (const id of ["fo-mode", "fo-isoval", "fo-lobe"]) $(id).oninput = $(id).onchange = () => { foSync(); drawFragMol(); };
+    $("fo-deg").onchange = () => { $("degfix").checked = $("fo-deg").checked; drawFragMol(); drawGallery(); };
     foSync();
   }
 }
@@ -3455,7 +3594,7 @@ function init() {
   $("band").onchange = () => setBand(+$("band").value);
   $("bprev").onclick = () => setBand(S.band - 1);
   $("bnext").onclick = () => setBand(S.band + 1);
-  for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell", "hyb", "iso", "isoval", "orbkind"]) $(id).oninput = () => { if (id === "isoval") $("isoval_t").textContent = $("isoval").value + " %"; if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
+  for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell", "hyb", "iso", "isoval", "orbkind", "degfix"]) $(id).oninput = () => { if (id === "degfix" && $("fo-deg")) $("fo-deg").checked = $("degfix").checked; if (id === "isoval") $("isoval_t").textContent = $("isoval").value + " %"; if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
   initFrag();
   initLang(() => { texts(); drawPlots(); drawGallery(); if (BZV) { BZV.draw(); bzTable(BZS); bzNote(); } });
   if (!MOL) {                     // à droite des bandes : zone de Brillouin puis COOP/COHP ; sous les bandes : orbitales cristallines
