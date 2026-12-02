@@ -1044,5 +1044,8 @@
  "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "将编辑器中的结构按原样（对于 XYZ 文件，连同重复矢量）保存到您的空间",
  "dummy centre (fragment centroid), joined to each atom to show the polyhedron": "虚拟中心（片段的质心），与每个原子相连以显示多面体",
  "Degenerate level: recombined partner (usual orbitals). The Mulliken shares of a partner depend on the mixing; bind's (the diagonalizer's partners) are shown when “degenerate levels: usual orbitals” is unchecked.": "简并能级：重新组合的伙伴（常用轨道）。伙伴的 Mulliken 份额取决于混合方式；取消勾选“简并能级：常用轨道”可看到 bind 的份额（对角化程序给出的伙伴）。",
- "degenerate levels: usual orbitals": "简并能级：常用轨道"
+ "degenerate levels: usual orbitals": "简并能级：常用轨道",
+ "(NiH₄)⁴⁻: tetrahedron → square plane (H–Ni–H 109.5° → 180°), compare 18 and 16 electrons": "(NiH₄)⁴⁻：四面体 → 平面正方形（H–Ni–H 109.5° → 180°），比较 18 与 16 个电子",
+ "D2d twist: 109.47° tetrahedron (Td), 180° square plane (D4h); Ni–H fixed at 1.55 Å. Electrons: 18 for Ni(0) d¹⁰, 16 (charge −2) for Ni(II) d⁸": "D2d 扭转：109.47° 为四面体（Td），180° 为平面正方形（D4h）；Ni–H 固定为 1.55 Å。电子数：Ni(0) d¹⁰ 为 18，Ni(II) d⁸ 为 16（电荷 −2）",
+ "H–Ni–H angle": "H–Ni–H 角"
 }

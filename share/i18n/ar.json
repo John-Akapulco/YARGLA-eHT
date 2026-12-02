@@ -1044,5 +1044,8 @@
  "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "يحفظ البنية كما هي في المحرّر (ولملف XYZ، متجهات التكرار) في مساحتك",
  "dummy centre (fragment centroid), joined to each atom to show the polyhedron": "مركز وهمي (مركز ثقل الشظية)، موصول بكل ذرة لإظهار متعدد الأوجه",
  "Degenerate level: recombined partner (usual orbitals). The Mulliken shares of a partner depend on the mixing; bind's (the diagonalizer's partners) are shown when “degenerate levels: usual orbitals” is unchecked.": "مستوى منحلّ: شريك مُعاد تركيبه (المدارات المعتادة). تعتمد حصص Mulliken لشريك ما على الخلط؛ تظهر حصص bind (شركاء برنامج القطرنة) عند إلغاء تحديد «المستويات المنحلّة: المدارات المعتادة».",
- "degenerate levels: usual orbitals": "المستويات المنحلّة: المدارات المعتادة"
+ "degenerate levels: usual orbitals": "المستويات المنحلّة: المدارات المعتادة",
+ "(NiH₄)⁴⁻: tetrahedron → square plane (H–Ni–H 109.5° → 180°), compare 18 and 16 electrons": "(NiH₄)⁴⁻: رباعي أوجه → مربع مستوٍ (H–Ni–H من 109.5° إلى 180°)، قارن 18 و16 إلكترونًا",
+ "D2d twist: 109.47° tetrahedron (Td), 180° square plane (D4h); Ni–H fixed at 1.55 Å. Electrons: 18 for Ni(0) d¹⁰, 16 (charge −2) for Ni(II) d⁸": "التواء D2d: ‏109.47° رباعي أوجه (Td)، ‏180° مربع مستوٍ (D4h)؛ طول Ni–H ثابت عند 1.55 Å. الإلكترونات: 18 لـ Ni(0) d¹⁰، و16 (الشحنة −2) لـ Ni(II) d⁸",
+ "H–Ni–H angle": "الزاوية H–Ni–H"
 }

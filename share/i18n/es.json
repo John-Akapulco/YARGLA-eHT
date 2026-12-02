@@ -1044,5 +1044,8 @@
  "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "Guarda la estructura tal como está en el editor (y, para un archivo XYZ, los vectores de repetición) en su espacio",
  "dummy centre (fragment centroid), joined to each atom to show the polyhedron": "centro ficticio (baricentro del fragmento), unido a cada átomo para mostrar el poliedro",
  "Degenerate level: recombined partner (usual orbitals). The Mulliken shares of a partner depend on the mixing; bind's (the diagonalizer's partners) are shown when “degenerate levels: usual orbitals” is unchecked.": "Nivel degenerado: compañero recombinado (orbitales usuales). Las partes de Mulliken de un compañero dependen de la mezcla; las de bind (compañeros del diagonalizador) se ven al desmarcar «niveles degenerados: orbitales usuales».",
- "degenerate levels: usual orbitals": "niveles degenerados: orbitales usuales"
+ "degenerate levels: usual orbitals": "niveles degenerados: orbitales usuales",
+ "(NiH₄)⁴⁻: tetrahedron → square plane (H–Ni–H 109.5° → 180°), compare 18 and 16 electrons": "(NiH₄)⁴⁻: tetraedro → plano cuadrado (H–Ni–H 109,5° → 180°), comparar 18 y 16 electrones",
+ "D2d twist: 109.47° tetrahedron (Td), 180° square plane (D4h); Ni–H fixed at 1.55 Å. Electrons: 18 for Ni(0) d¹⁰, 16 (charge −2) for Ni(II) d⁸": "Torsión D2d: 109,47° tetraedro (Td), 180° plano cuadrado (D4h); Ni–H fijo en 1,55 Å. Electrones: 18 para Ni(0) d¹⁰, 16 (carga −2) para Ni(II) d⁸",
+ "H–Ni–H angle": "ángulo H–Ni–H"
 }

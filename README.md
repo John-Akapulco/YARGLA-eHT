@@ -440,7 +440,7 @@ recalcule le corrigé et écrit `examples/09_huckel/resultats.json`.
 ## Diagrammes de Walsh (`/walsh`)
 
 Module « Diagrammes de Walsh : OM et géométrie moléculaire » (compte requis : chaque géométrie est un calcul bind).
-On choisit une molécule (exemples : H₂O, AH₂, H₃⁺ (pliage 180° → 40°), CO₂, éthylène, H₂O₂, H₂, N₂, ou un fichier XYZ), on clique 2, 3 ou 4
+On choisit une molécule (exemples : H₂O, AH₂, H₃⁺ (pliage 180° → 40°), (NiH₄)⁴⁻ (tétraèdre → plan carré, torsion D2d, comparer 18 et 16 électrons), CO₂, éthylène, H₂O₂, H₂, N₂, ou un fichier XYZ), on clique 2, 3 ou 4
 atomes (distance, angle de valence, angle dièdre), puis on donne la valeur de départ, la valeur d'arrivée et le nombre
 de points (61 au plus).
 

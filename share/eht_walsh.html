@@ -263,6 +263,8 @@ const EXAMPLES = [
     xyz: "B 0 0 0\nH 1.19 0 0\nH -0.595 1.0306 0\nH -0.595 -1.0306 0", coord: [1, 2, 3, 4], mode4: "pyr", v0: 0, v1: 40, npts: 21, frag: ["bh3", "BH₃ = B + H₃"] },
   { key: "dimer", fr: "2 C₂H₄ → cyclobutane : cycloaddition [2+2] face à face (3,0 → 1,4 Å)", en: "2 C₂H₄ → cyclobutane: face-to-face [2+2] cycloaddition (3.0 → 1.4 Å)", charge: 0,
     custom: true, coord: [1, 3], v0: 3.0, v1: 1.4, npts: 17 },
+  { key: "nih4", fr: "(NiH₄)⁴⁻ : tétraèdre → plan carré (H–Ni–H 109,5° → 180°), comparer 18 et 16 électrons", en: "(NiH₄)⁴⁻: tetrahedron → square plane (H–Ni–H 109.5° → 180°), compare 18 and 16 electrons", charge: -4,
+    custom: "nih4", coord: [2, 1, 3], v0: 109.47, v1: 180, npts: 19, frag: ["nih4", "NiH₄ = Ni + H₄"] },
   { key: "co2", fr: "CO₂ : pliage (180° → 100°)", en: "CO₂: bending (180° → 100°)", charge: 0,
     xyz: "C 0 0 0\nO 0 1.16 0\nO 0 -1.16 0", coord: [2, 1, 3], v0: 180, v1: 100 },
   { key: "c2h4", fr: "Éthylène : torsion (0° → 90°)", en: "Ethylene: twisting (0° → 90°)", charge: 0,
@@ -288,6 +290,12 @@ function dimerGeom(d, tilt) {
     at.push({ s: "H", r: [sx * (cc + dx * Math.cos(t)), dy, sz * (d / 2 + dx * Math.sin(t))] });
   }
   return at;
+}
+// ML₄ tétraèdre → plan carré (D2d) : Ni au centre, Ni–H 1,55 Å ; les deux angles H–Ni–H opposés (H2–Ni–H3 et
+// H4–Ni–H5, plans perpendiculaires) s'ouvrent ensemble de 109,47° (Td) à 180° (D4h)
+function ml4Geom(alpha) {
+  const d = 1.55, th = alpha / 2 / DEG, s = d * Math.sin(th), c = d * Math.cos(th);
+  return [{ s: "Ni", r: [0, 0, 0] }, { s: "H", r: [s, 0, c] }, { s: "H", r: [-s, 0, c] }, { s: "H", r: [0, s, -c] }, { s: "H", r: [0, -s, -c] }];
 }
 let CUSTOM = null;                             // chemin prédéfini d'un exemple : { sel, gen(v) }
 
@@ -899,7 +907,10 @@ function drawCoord() {
           : n === 5 ? tr("les trois liaisons partant de l'atome central s'inclinent ensemble hors du plan des trois atomes liés (0° : plan)", "the three bonds from the central atom tilt together out of the plane of the three bonded atoms (0°: planar)")
           : tr("les deux moitiés tournent en sens opposés autour de la liaison centrale", "both halves rotate in opposite directions about the central bond")}</span>`;
   }
-  if (CUSTOM && CUSTOM.sel.join() === SEL.join()) h = `<b>${tr("distance entre les deux plans moléculaires", "distance between the two molecular planes")}</b> ` +
+  if (CUSTOM && CUSTOM.kind === "nih4" && CUSTOM.sel.join() === SEL.join()) h = `<b>${tr("angle H–Ni–H", "H–Ni–H angle")}</b> ` +
+    `H2–Ni1–H3 = H4–Ni1–H5 = ${measure(at, SEL).toFixed(1)}° <span class="muted">· ${tr("torsion D2d : 109,47° tétraèdre (Td), 180° plan carré (D4h) ; Ni–H fixe à 1,55 Å. Électrons : 18 pour Ni(0) d¹⁰, 16 (charge −2) pour Ni(II) d⁸",
+      "D2d twist: 109.47° tetrahedron (Td), 180° square plane (D4h); Ni–H fixed at 1.55 Å. Electrons: 18 for Ni(0) d¹⁰, 16 (charge −2) for Ni(II) d⁸")}</span>`;
+  else if (CUSTOM && CUSTOM.sel.join() === SEL.join()) h = `<b>${tr("distance entre les deux plans moléculaires", "distance between the two molecular planes")}</b> ` +
     `C1···C3 = ${measure(at, SEL).toFixed(2)} Å <span class="muted">· ${tr("chemin du manuel de CACAO (ETHYLDM.IN) : C=C fixe à 1,40 Å, cycle C₄ carré à 1,40 Å",
       "path from the CACAO manual (ETHYLDM.IN): C=C fixed at 1.40 Å, square C₄ ring at 1.40 Å")}</span>` +
     `<div class="bar" style="margin:6px 0 0"><label><input type="checkbox" id="dimtilt"${CUSTOM.tilt === false ? "" : " checked"}> ` +
@@ -1361,8 +1372,9 @@ function loadExample(key) {
   CUSTOM = null;
   if (ex.custom) {
     const tilt = () => CUSTOM.tilt !== false;
-    M.atoms = dimerGeom(ex.v0, true);
-    CUSTOM = { sel: ex.coord.map(i => i - 1), gen: v => dimerGeom(v, tilt()) };
+    const gen = ex.custom === "nih4" ? ml4Geom : dimerGeom;
+    M.atoms = gen(ex.v0, true);
+    CUSTOM = { kind: ex.custom === "nih4" ? "nih4" : "dimer", sel: ex.coord.map(i => i - 1), gen: v => gen(v, tilt()) };
     ex.xyz = M.atoms.map(a => `${a.s} ${a.r.map(x => x.toFixed(4)).join(" ")}`).join("\n");
   }
   M.atoms = parseXYZ(ex.xyz); $("charge").value = ex.charge;
