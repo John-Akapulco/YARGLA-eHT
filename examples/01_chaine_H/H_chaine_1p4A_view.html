@@ -2555,6 +2555,7 @@ const S = {
   activeK: 0,
   fat: -1,
   hidden: new Set(),
+  coopMode: "total",            // COOP/COHP : "total" (liant / antiliant), "both" (total + par type de liaison), "bonds"
 };
 const shift = () => (S.fzero && D.has_fermi) ? D.fermi : 0;
 
@@ -2700,7 +2701,10 @@ function drawPlots(opt = {}) {
   if (!MOL) root.innerHTML = "";
   const coops = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind !== "HP");
   const hps = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind === "HP");
-  if (coops.length) drawCurves(root, E, coops, tr("COOP par liaison", "COOP per bond"), "COOP", 1, "yargla-eht_coop.svg");
+  if (coops.length) drawCurves(root, E, coops, { total: MOL ? tr("COOP (molécule)", "COOP (molecule)") : tr("COOP par maille", "COOP per cell"),
+                                                 both: MOL ? tr("COOP (total : molécule ; types : par liaison)", "COOP (total: molecule; types: per bond)")
+                                                           : tr("COOP (total : maille ; types : par liaison)", "COOP (total: cell; types: per bond)"),
+                                                 bonds: tr("COOP par liaison", "COOP per bond") }, "COOP", 1, "yargla-eht_coop.svg");
   if (hps.length) drawCurves(root, E, hps, "−HP ≈ −COHP (eV)", "−HP", -1, "yargla-eht_hp.svg");
   if (D.lobster) drawLobster(root, D.lobster, "−COHP LOBSTER (eV)", -1);
   if (D.lobster_coop) drawLobster(root, D.lobster_coop, "COOP LOBSTER", 1);
@@ -2889,21 +2893,65 @@ function drawDOS(root, E) {
   legend(P.div, items);
 }
 
+// COOP ou −HP. Total par maille = Σ (nombre de liaisons du type × courbe moyenne du type), rempli en bleu là où il
+// est liant (> 0) et en rouge là où il est antiliant (< 0) ; nul : non liant. Décomposition par type de liaison
+// (élément–élément et distance) en option (S.coopMode).
 function drawCurves(root, E, curves, xlabel, title, sign, file) {
+  const unit = curves.length && curves[0].kind === "HP" ? " eV" : "";
   const items = curves.map((c, j) => ({
     key: "coop:" + c.i, color: COLORS[j % 8], y: c.y.map(v => sign * v),
     label: `${c.label} ${fmt(c.d, 3)} Å`,
-    title: tr(`${c.nbonds} liaison(s) moyennée(s) · ∫ jusqu'à E_F = `, `${c.nbonds} bond(s) averaged · ∫ up to E_F = `) +
-           `${fmt(c.avg, 4)}${c.kind === "HP" ? " eV" : ""}`,
+    title: tr(`${c.nbonds} liaison(s) par maille, courbe moyenne par liaison · ∫ jusqu'à E_F = `,
+              `${c.nbonds} bond(s) per cell, average curve per bond · ∫ up to E_F = `) + `${fmt(c.avg, 4)}${unit}`,
   }));
-  const shown = items.filter(it => !S.hidden.has(it.key));
-  const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
-  const P = makePanel(root, { title: title + tr(" (liant > 0)", " (bonding > 0)"), width: 200, xlabel, xmin: -mx, xmax: mx,
+  const tot = E.map((_, k) => curves.reduce((a, c) => a + c.nbonds * sign * c.y[k], 0));
+  const totInt = curves.reduce((a, c) => a + c.nbonds * c.avg, 0);
+  const totKey = "cooptot:" + title;
+  const showTot = S.coopMode !== "bonds" && !S.hidden.has(totKey);
+  const shown = S.coopMode === "total" ? [] : items.filter(it => !S.hidden.has(it.key));
+  const mx = visibleMax(E, [...shown.map(it => it.y), ...(showTot ? [tot] : [])]) * 1.05;
+  if (typeof xlabel === "object") xlabel = xlabel[S.coopMode];     // libellé selon l'affichage (par maille / par liaison)
+  const P = makePanel(root, { title: title + tr(" (liant > 0)", " (bonding > 0)"), width: 230, xlabel, xmin: -mx, xmax: mx,
                               symmetric: true, file });
-  el("line", { x1: P.X(0), x2: P.X(0), y1: P.m.t, y2: P.H - P.m.b, stroke: "#aaa" }, P.plot);
+  const { X, Y, m, H } = P;
+  // côtés : antiliant à gauche, liant à droite
+  for (const [x, txt, col, anchor] of [[X(0) - 6, tr("← antiliant", "← antibonding"), "var(--neg)", "end"],
+                                       [X(0) + 6, tr("liant →", "bonding →"), "var(--pos)", "start"]]) {
+    const t = el("text", { x, y: m.t + 13, "text-anchor": anchor, "font-size": 10.5, fill: col, stroke: "var(--surface)",
+                           "stroke-width": 3, "paint-order": "stroke" }, P.svg);
+    t.textContent = txt;
+  }
+  el("line", { x1: X(0), x2: X(0), y1: m.t, y2: H - m.b, stroke: "#aaa" }, P.plot);
+  if (showTot) {
+    // aires liante (> 0) et antiliante (< 0) entre la courbe et l'axe
+    for (const [f, col] of [[v => Math.max(v, 0), "var(--pos)"], [v => Math.min(v, 0), "var(--neg)"]]) {
+      let d = `M${X(0).toFixed(1)},${Y(E[0]).toFixed(1)}`;
+      for (let k = 0; k < E.length; k++) d += `L${X(f(tot[k])).toFixed(1)},${Y(E[k]).toFixed(1)}`;
+      d += `L${X(0).toFixed(1)},${Y(E[E.length - 1]).toFixed(1)}Z`;
+      el("path", { d, fill: col, "fill-opacity": 0.28, stroke: "none" }, P.plot);
+    }
+    el("path", { d: pathFrom(tot, E, X, Y), fill: "none", stroke: "var(--text)", "stroke-width": 1.4 }, P.plot);
+  }
   for (const it of shown)
-    el("path", { d: pathFrom(it.y, E, P.X, P.Y), fill: "none", stroke: it.color, "stroke-width": 1.5 }, P.plot);
-  legend(P.div, items);
+    el("path", { d: pathFrom(it.y, E, X, Y), fill: "none", stroke: it.color, "stroke-width": 1.5 }, P.plot);
+  // choix de l'affichage
+  const sel = document.createElement("select");
+  sel.style.cssText = "font-size:11px;margin:4px 0 2px;max-width:100%";
+  for (const [v, fr, en] of [["total", "total : liant / non liant / antiliant", "total: bonding / nonbonding / antibonding"],
+                             ["both", "total + par type de liaison (distance)", "total + by bond type (distance)"],
+                             ["bonds", "par type de liaison (distance)", "by bond type (distance)"]]) {
+    const o = document.createElement("option"); o.value = v; o.textContent = tr(fr, en); sel.appendChild(o);
+  }
+  sel.value = S.coopMode;
+  sel.onchange = () => { S.coopMode = sel.value; drawPlots(); };
+  P.div.appendChild(sel);
+  const leg = [];
+  if (S.coopMode !== "bonds")
+    leg.push({ key: totKey, color: "var(--text)", label: MOL ? tr("total (molécule)", "total (molecule)") : tr("total par maille", "total per cell"),
+               title: tr(`somme sur les ${curves.reduce((a, c) => a + c.nbonds, 0)} liaisons ${MOL ? "de la molécule" : "de la maille"} · ∫ jusqu'à E_F = `,
+                         `sum over the ${curves.reduce((a, c) => a + c.nbonds, 0)} bonds of the ${MOL ? "molecule" : "cell"} · ∫ up to E_F = `) + `${fmt(totInt, 4)}${unit}` });
+  if (S.coopMode !== "total") leg.push(...items);
+  legend(P.div, leg);
 }
 
 function drawLobster(root, L, xlabel, sign) {
