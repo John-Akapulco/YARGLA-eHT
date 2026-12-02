@@ -1035,5 +1035,11 @@
  "crystal orbital": "orbital cristalino",
  "motif (band at Γ)": "motivo (banda en Γ)",
  "weight": "peso",
- "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.": "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (suma de Bloch del motivo de la banda m de Γ). Pesos |a<sub>m</sub>|² / Σ|a|², sin el solapamiento entre sumas de Bloch: indicativos. Nivel degenerado en Γ: motivos definidos salvo una mezcla."
+ "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.": "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (suma de Bloch del motivo de la banda m de Γ). Pesos |a<sub>m</sub>|² / Σ|a|², sin el solapamiento entre sumas de Bloch: indicativos. Nivel degenerado en Γ: motivos definidos salvo una mezcla.",
+ "Nothing to save: the editor is empty.": "Nada que guardar: el editor está vacío.",
+ "Save as": "Guardar como",
+ "Save to my space": "Guardar en mi espacio",
+ "file_name": "nombre_del_archivo",
+ "open in the editor": "abrir en el editor",
+ "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "Guarda la estructura tal como está en el editor (y, para un archivo XYZ, los vectores de repetición) en su espacio"
 }

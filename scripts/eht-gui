@@ -1131,28 +1131,62 @@ else:
 """
 
 
+FORM_EXT = {"vasp": ".POSCAR", "cif": ".cif", "xyz": ".xyz"}      # format du formulaire -> extension du fichier
+VEC_RE = re.compile(r'vectors\s*=\s*"[^"]*"')
+
+
+def xyz_with_vectors(text, vec):
+    """Vecteurs de répétition du formulaire (« ax ay az; bx by bz ») écrits sur la ligne de commentaire d'un XYZ,
+    à la place de ceux qui y seraient déjà : le fichier enregistré décrit seul la chaîne ou la couche."""
+    if not vec:
+        return text
+    try:
+        vs = [[float(x) for x in v.split()] for v in vec.split(";") if v.strip()]
+    except ValueError:
+        vs = []
+    if not vs or len(vs) > 2 or any(len(v) != 3 for v in vs):
+        raise BadInput("vecteurs de répétition : 3 nombres par vecteur (Å), vecteurs séparés par « ; »",
+                       "repetition vectors: 3 numbers per vector (Å), vectors separated by “;”")
+    lines = text.split("\n")
+    if len(lines) < 2:
+        return text
+    tag = 'vectors="' + "; ".join(" ".join(f"{x:g}" for x in v) for v in vs) + '"'
+    c = lines[1]
+    lines[1] = VEC_RE.sub(tag, c) if VEC_RE.search(c) else (c.rstrip() + " ; " + tag if c.strip() else tag)
+    return "\n".join(lines)
+
+
 def save_user_file(b, login, env):
     """Enregistre le texte édité SOUS UN AUTRE NOM dans l'espace de l'utilisateur, après vérification."""
     if not login:
         raise BadInput("connectez-vous ou créez votre espace pour enregistrer", "log in or create your space to save")
     src, opath = str(b.get("src") or ""), str(b.get("path") or "")
-    orig = resolve_file(src, opath, login)
-    kind = file_kind(orig.name)
     text = b.get("text")
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
         raise BadInput("fichier vide ou trop gros", "empty or too large file")
     name = Path(str(b.get("name") or "").strip()).name
-    # extension imposée par le type du fichier d'origine
+    if not src and not opath:
+        # structure du formulaire de calcul (exemple chargé, fichier ou texte collé, puis modifié) : pas de fichier
+        # d'origine, l'extension vient du format choisi dans le formulaire
+        fmt = str(b.get("format") or "")
+        if fmt not in FORM_EXT:
+            raise BadInput("format de structure inconnu", "unknown structure format")
+        orig, kind, ext = None, "structure", FORM_EXT[fmt]
+        if fmt == "xyz":
+            text = xyz_with_vectors(text, str(b.get("vectors") or "").strip())
+    else:
+        orig = resolve_file(src, opath, login)
+        kind = file_kind(orig.name)
+        ext = Path(orig.name).suffix if Path(orig.name.lower()).suffix in STRUCT_EXT else ".POSCAR"
+    # extension imposée par le type du fichier d'origine (ou le format du formulaire)
     if kind == "params":
         if Path(name.lower()).suffix not in PARAM_EXT:
             name += ".parms"
-    else:
-        ext = Path(orig.name).suffix if Path(orig.name.lower()).suffix in STRUCT_EXT else ".POSCAR"
-        if Path(name.lower()).suffix not in STRUCT_EXT:
-            name += ext
+    elif Path(name.lower()).suffix not in STRUCT_EXT:
+        name += ext
     if not NAME_RE.match(name) or name.startswith("."):
         raise BadInput("nom : lettres, chiffres, _ . + - (64 caractères au plus)", "name: letters, digits, _ . + - (64 characters max)")
-    if name.lower() == orig.name.lower():
+    if orig is not None and name.lower() == orig.name.lower():
         raise BadInput("enregistrez sous un autre nom que le fichier ouvert", "save under a name other than the opened file")
     dest = USERS / login / name
     if dest.exists():

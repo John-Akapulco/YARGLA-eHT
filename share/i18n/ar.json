@@ -1035,5 +1035,11 @@
  "crystal orbital": "مدار بلّوري",
  "motif (band at Γ)": "الوحدة (حزمة عند Γ)",
  "weight": "الوزن",
- "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.": "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (مجموع بلوخ لوحدة الحزمة m عند Γ). الأوزان |a<sub>m</sub>|² / Σ|a|²، مع إهمال التداخل بين مجاميع بلوخ: قيم استرشادية. مستوى منحلّ عند Γ: الوحدات معرَّفة بتقريب مزج."
+ "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.": "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (مجموع بلوخ لوحدة الحزمة m عند Γ). الأوزان |a<sub>m</sub>|² / Σ|a|²، مع إهمال التداخل بين مجاميع بلوخ: قيم استرشادية. مستوى منحلّ عند Γ: الوحدات معرَّفة بتقريب مزج.",
+ "Nothing to save: the editor is empty.": "لا شيء للحفظ: المحرّر فارغ.",
+ "Save as": "حفظ باسم",
+ "Save to my space": "حفظ في مساحتي",
+ "file_name": "اسم_الملف",
+ "open in the editor": "فتح في المحرّر",
+ "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "يحفظ البنية كما هي في المحرّر (ولملف XYZ، متجهات التكرار) في مساحتك"
 }

@@ -1035,5 +1035,11 @@
  "crystal orbital": "晶体轨道",
  "motif (band at Γ)": "基元（Γ 点能带）",
  "weight": "权重",
- "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.": "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> ·（Γ 点能带 m 基元的 Bloch 和）。权重 |a<sub>m</sub>|² / Σ|a|²，忽略 Bloch 和之间的重叠：仅供参考。Γ 点简并能级：基元只确定到一个混合。"
+ "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.": "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> ·（Γ 点能带 m 基元的 Bloch 和）。权重 |a<sub>m</sub>|² / Σ|a|²，忽略 Bloch 和之间的重叠：仅供参考。Γ 点简并能级：基元只确定到一个混合。",
+ "Nothing to save: the editor is empty.": "没有可保存的内容：编辑器为空。",
+ "Save as": "另存为",
+ "Save to my space": "保存到我的空间",
+ "file_name": "文件名",
+ "open in the editor": "在编辑器中打开",
+ "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "将编辑器中的结构按原样（对于 XYZ 文件，连同重复矢量）保存到您的空间"
 }

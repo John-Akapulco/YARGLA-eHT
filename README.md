@@ -122,6 +122,10 @@ vide, ou parti d'un exemple ou d'un de ses fichiers), éditeur de fichiers, ses 
 l'accueil, chaque exemple propose alors « Ouvrir dans le formulaire » (structure, paramètres ajustés et réglages de la
 fiche déjà en place). Le formulaire (`/calcul`, `/calcul?ex=graphite`) et la page de l'utilisateur demandent d'être
 connecté : sinon, retour à l'accueil.
+Sous l'éditeur de coordonnées du formulaire, **« Enregistrer dans mon espace »** garde la structure telle qu'elle
+est (exemple chargé puis modifié, fichier ou texte collé) sous le nom choisi ; l'extension suit le format (.POSCAR,
+.cif, .xyz) et, pour un XYZ, les vecteurs de répétition des champs a, b sont écrits sur la ligne de commentaire
+(`vectors="…"`). La structure est vérifiée par ASE avant l'enregistrement ; un nom déjà pris est refusé.
 
 **Calculs et données par utilisateur.** Chaque calcul est rangé dans `eht_utilisateurs/<login>/calculs/<nom>/` ;
 un utilisateur ne voit et n'ouvre que ses calculs et ses fichiers (et les exemples). **Administrateurs** : les logins

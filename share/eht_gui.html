@@ -200,6 +200,13 @@ if (!window.I18N) (function () {
     <textarea id="structure" spellcheck="false"
       placeholder="Choisissez un fichier, ou collez ici le contenu d'un POSCAR ou d'un CIF."
       data-en-placeholder="Choose a file, or paste the contents of a POSCAR or CIF file here."></textarea>
+    <div class="row" id="save-row">
+      <label><span data-l="fr">Enregistrer sous</span><span data-l="en">Save as</span>
+        <input type="text" id="save-name" size="20" placeholder="nom_du_fichier" data-en-placeholder="file_name"></label>
+      <button type="button" id="btn-save" title="Enregistre la structure telle qu'elle est dans l'éditeur (et, pour un XYZ, les vecteurs de répétition) dans votre espace"
+        data-en-title="Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space"><span data-l="fr">Enregistrer dans mon espace</span><span data-l="en">Save to my space</span></button>
+      <span id="save-msg" class="muted"></span>
+    </div>
     <p class="help per"><span data-l="fr">Périodicité « auto » : une direction de la maille est non périodique si la structure
       y laisse un vide d'au moins 6 Å (feuillet 2D, chaîne 1D ou molécule 0D dans une boîte VASP) ; un fichier XYZ est une
       molécule. « directions » impose les directions périodiques (ex. <code>ab</code>, <code>c</code>, <code>none</code>).</span><span data-l="en">“auto” periodicity: a cell direction is non-periodic when the structure leaves a vacuum
@@ -587,6 +594,29 @@ async function post(url, body) {
   return j;
 }
 function showError(where, msg) { $(where).innerHTML = `<div class="msg err">${esc(msg)}</div>`; }
+
+// ---------------------------------------------------------------- enregistrement de la structure dans l'espace
+// Le texte de l'éditeur (exemple chargé, fichier ou texte collé, modifié ou non) devient un fichier de l'espace ;
+// l'extension suit le format choisi, les vecteurs d'un XYZ vont sur sa ligne de commentaire (côté serveur).
+function saveName() {
+  const v = $("save-name").value.trim();
+  return v || (($("name").value.trim() || "structure") + "_modif");
+}
+$("btn-save").onclick = async () => {
+  const m = $("save-msg");
+  if (!$("structure").value.trim()) { m.className = "status err"; m.textContent = tr("Rien à enregistrer : l'éditeur est vide.", "Nothing to save: the editor is empty."); return; }
+  try {
+    const j = await post("/api/userfile/save", { src: "", path: "", name: saveName(), text: $("structure").value,
+                                                 format: $("format").value, vectors: $("format").value === "xyz" ? vectorsText() : "" });
+    const [f, n] = String(j.check || "").split("|");
+    m.className = "status ok";
+    m.innerHTML = `${tr("Enregistré : ", "Saved: ")}<b>${esc(j.name)}</b>${f ? ` (${esc(f)}, ${esc(n)} ${tr("atomes", "atoms")})` : ""} · ` +
+      `<a href="/editeur?src=moi&path=${encodeURIComponent(j.name)}">${tr("ouvrir dans l'éditeur", "open in the editor")}</a> · ` +
+      `<a href="/espace">${tr("mon espace", "my space")}</a>`;
+    $("save-name").value = "";
+  } catch (e) { m.className = "status err"; m.textContent = e.message; }
+};
+$("structure").addEventListener("input", () => { if ($("save-msg").className.includes("ok")) { $("save-msg").textContent = ""; $("save-msg").className = "muted"; } });
 
 // ---------------------------------------------------------------- structure
 function setName(fromFile) {
