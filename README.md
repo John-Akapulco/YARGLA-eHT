@@ -557,7 +557,7 @@ Une page de résultats ouverte comme fichier, hors du serveur, ne propose que le
 
 ## Limites connues
 
-- Orbitales f : non dessinées. Orbitales d : dessin schématique.
+- Orbitales f : non dessinées. Orbitales d : les d d'un atome sont réunies en une seule fonction angulaire, dessinée en vraie forme (surface |f(θ,φ)|).
 - Grosses mailles : la sortie « fat » de bind grossit comme N_k × N_orb². Au-delà de 3·10⁷ valeurs, les fat bands
   sont abandonnées avec un avertissement. Pour KC8 (72 orbitales, 391 points k) : 45 Mo, 26 s la première fois,
   6 s ensuite.
