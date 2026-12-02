@@ -395,9 +395,9 @@ if (!window.I18N) (function () {
         <p>Bands, DOS and projected DOS (tetrahedron method), COOP and Hamilton population (≈ COHP), drawn crystal orbitals,
         Brillouin zone, gap and effective masses, fragments in the solid.</p></div>
       <div class="acts">
-        <a class="btn small" href="/calcul?ex=chaine-h"><span data-l="fr">Chaîne H (1D)</span><span data-l="en">H chain (1D)</span></a>
-        <a class="btn small" href="/calcul?ex=graphene"><span data-l="fr">Graphène (2D)</span><span data-l="en">Graphene (2D)</span></a>
-        <a class="btn small" href="/calcul?ex=diamant"><span data-l="fr">Diamant (3D)</span><span data-l="en">Diamond (3D)</span></a>
+        <a class="btn small" href="/calcul?module=solides&amp;ex=chaine-h"><span data-l="fr">Chaîne H (1D)</span><span data-l="en">H chain (1D)</span></a>
+        <a class="btn small" href="/calcul?module=solides&amp;ex=graphene"><span data-l="fr">Graphène (2D)</span><span data-l="en">Graphene (2D)</span></a>
+        <a class="btn small" href="/calcul?module=solides&amp;ex=diamant"><span data-l="fr">Diamant (3D)</span><span data-l="en">Diamond (3D)</span></a>
       </div>
     </div>
 
@@ -587,7 +587,7 @@ function markdown(src) {
     const h = l.match(/^(#{1,4})\s+(.*)$/);
     if (h) { out.push(`<h${h[1].length}>${mdInline(h[2])}</h${h[1].length}>`); i++; continue; }
     if (/^\s*\|/.test(l) && i + 1 < L.length && /^\s*\|?\s*:?-{2,}/.test(L[i + 1])) {
-      const cells = r => r.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => mdInline(c.trim().replace(/\\\|/g, "|")));
+      const cells = r => r.trim().replace(/^\||\|$/g, "").replace(/\\\|/g, "\u0000").split("|").map(c => mdInline(c.trim().replace(/\u0000/g, "|")));   // pas de lookbehind (Safari 15)
       let t = "<table><tr>" + cells(l).map(c => `<th>${c}</th>`).join("") + "</tr>";
       i += 2;
       while (i < L.length && /^\s*\|/.test(L[i])) t += "<tr>" + cells(L[i++]).map(c => `<td>${c}</td>`).join("") + "</tr>";

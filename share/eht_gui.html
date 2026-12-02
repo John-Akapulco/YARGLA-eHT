@@ -142,6 +142,13 @@ if (!window.I18N) (function () {
   body.mod-mol #card-adv { grid-column: 2; grid-row: 4; }
   body.mod-mol #card-preview { grid-column: 2; grid-row: 5; }
   body.mod-mol #card-bz { display: none !important; }
+  /* module « orbitales cristallines » : barre en haut, Calculer à gauche, état du calcul et « Ouvrir » à droite */
+  #sol-top { display: flex; align-items: center; gap: 10px; padding: 12px 22px 0; flex-wrap: wrap; }
+  #sol-top .actions { position: static; padding: 0; background: none; }
+  #sol-top .actions button { flex: 0 1 auto; min-width: 140px; }
+  #sol-top #btn-run { order: -1; }                    /* Calculer tout à gauche */
+  #run-top { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #run-top .open-btn { margin: 0; }
   @media (max-width: 900px) { body.mod-mol main > *, body.mod-mol #form > *, body.mod-mol #rightcol > * { grid-column: 1 !important; grid-row: auto !important; } }
 </style>
 </head>
@@ -1027,7 +1034,7 @@ const MODULES = {
   solides: { title: ["Module : orbitales cristallines (interactions orbitalaires des solides, 1D, 2D, 3D)", "Module: crystal orbitals (orbital interactions in solids, 1D, 2D, 3D)"],
              text: ["Chaîne ou couche : fichier XYZ du motif et un ou deux vecteurs de répétition (sans vide) ; cristal : POSCAR ou CIF. La page de résultats montre les bandes, la DOS (tétraèdres), les COOP, les orbitales cristallines, la zone de Brillouin, le gap et les masses effectives.",
                     "Chain or layer: XYZ file of the repeat unit and one or two repetition vectors (no vacuum); crystal: POSCAR or CIF. The results page shows bands, DOS (tetrahedra), COOP, crystal orbitals, Brillouin zone, gap and effective masses."],
-             ex: ["chaine-h", "graphene", "diamant", "silicium", "graphite"] },
+             ex: ["chaine-h", "chaine-h2", "chaine-h2-alt", "graphene", "diamant", "silicium", "graphite"] },
 };
 function showModule(mod, list, loaded) {
   const M = MODULES[mod], b = $("module-banner");
@@ -1039,6 +1046,13 @@ function showModule(mod, list, loaded) {
   b.hidden = false;
   applyLang();                                            // bandeau ajouté après la mise en langue (es, ar, zh)
   b.querySelectorAll("button[data-ex]").forEach(btn => btn.addEventListener("click", () => { $("ex-sel").value = btn.dataset.ex; loadExample(btn.dataset.ex); }));
+  if (mod === "solides" && !$("sol-top")) {              // Calculer en haut à gauche, « Calcul terminé · Ouvrir » en haut à droite
+    document.body.classList.add("mod-sol");
+    const top = document.createElement("div"); top.id = "sol-top";
+    top.appendChild(document.querySelector("#form > .actions"));
+    top.insertAdjacentHTML("beforeend", `<div id="run-top"><span id="run-top-status" class="status"></span><span id="run-top-open"></span></div>`);
+    document.querySelector("main").before(top);
+  }
   if (M.mol) {                                            // molécules seules : notions périodiques masquées
     document.body.classList.add("mod-mol");
     for (const o of [...$("ex-sel").options]) if (o.value && !M.ex.includes(o.value)) o.remove();
@@ -1196,7 +1210,10 @@ $("btn-run").addEventListener("click", async () => {
     showError("run-result", err.message);
   }
 });
-function setStatus(cls, text) { const s = $("run-status"); s.className = "status " + cls; s.textContent = text; }
+function setStatus(cls, text) {
+  for (const id of ["run-status", "run-top-status"]) { const s = $(id); if (s) { s.className = "status " + cls; s.textContent = text; } }
+  if ($("run-top-open")) $("run-top-open").innerHTML = "";
+}
 async function poll(id) {
   clearTimeout(pollTimer);
   let job;
@@ -1230,6 +1247,10 @@ function showJob(job) {
     const page = job.base + encodeURIComponent(job.name) + "_view.html";       // dossier de calculs de l'utilisateur
     const label = MODMOL() ? tr("Ouvrir la page du diagramme d'OM par les fragments", "Open the fragment MO diagram page")
                            : tr("Ouvrir la page yargla-eht", "Open the yargla-eht page");
+    if ($("run-top-open")) {                                // module « orbitales cristallines » : « Calcul terminé · Ouvrir » en haut à droite
+      $("run-top-status").textContent = tr(`Calcul terminé (${job.seconds} s)`, `Run finished (${job.seconds} s)`);
+      $("run-top-open").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${tr("Ouvrir", "Open")} ↗</a>`;
+    }
     $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${label} ↗</a>
       <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(job.cmd)}</pre></details>`;
   } else {

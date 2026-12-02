@@ -13,6 +13,8 @@ build/
 *.fat.bind
 *_view.html
 !examples/01_chaine_H/H_chaine_2A_view.html
+!examples/01_chaine_H/H_chaine_double_view.html
+!examples/01_chaine_H/H_chaine_double_alternee_view.html
 
 # macOS
 .DS_Store

@@ -87,6 +87,15 @@ if (!window.I18N) (function () {
                 font-size: 11px; color: var(--text2); cursor: help; }
   .fsel .info:hover, .fsel .info:focus { border-color: var(--sel); color: var(--text); outline: none; }
   details summary { cursor: pointer; color: var(--text2); }
+  /* bandes + DOS | zone de Brillouin */
+  .bdgrid { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-start; }
+  .bdleft { display: flex; gap: 6px; align-items: flex-start; max-width: 100%; }
+  .bdleft > #plots-bd { min-width: 0; }
+  #bd-scroll { margin-top: 28px; }                     /* aligné sur la zone de tracé (titre 22 px + marge 6 px) */
+  #bzslot { flex: 1 1 380px; min-width: 0; }
+  #bzslot > section { padding: 0; }
+  body.mol #bdgrid { display: none; }
+  #plotsec > #plots:empty { display: none; }
   /* langue */
   html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
   header { position: relative; padding-right: 90px; }
@@ -144,6 +153,11 @@ if (!window.I18N) (function () {
 </section>
 
 <section id="plotsec">
+  <!-- solide : bandes et DOS à gauche (avec l'ascenseur des énergies), zone de Brillouin à droite ; COOP et COHP dessous -->
+  <div class="bdgrid" id="bdgrid">
+    <div class="bdleft"><div class="row" id="plots-bd"></div><div class="escroll" id="bd-scroll" title=""><div class="thumb"></div></div></div>
+    <div id="bzslot"></div>
+  </div>
   <div class="row" id="plots"></div>
 </section>
 
@@ -934,12 +948,18 @@ function makePanel(parent, { title, width, xlabel, xmin, xmax, yaxis = false, sy
 }
 
 // ------------------------------------------------------------------ graphes
-function drawPlots() {
-  const root = $("plots"); root.innerHTML = "";
+function drawPlots(opt = {}) {
   const sh = shift();
   const E = D.dos.E.map(e => e - sh);
-  if (D.bands) drawBands(root, sh);
-  drawDOS(root, E);
+  // solide : bandes et DOS dans le cadre de gauche (à côté de la zone de Brillouin), le reste dessous
+  const bd = MOL ? $("plots") : $("plots-bd");
+  bd.innerHTML = "";
+  if (D.bands) drawBands(bd, sh);
+  drawDOS(bd, E);
+  if (!MOL) bdScrollSync();
+  if (opt.bdOnly) return;
+  const root = $("plots");
+  if (!MOL) root.innerHTML = "";
   const coops = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind !== "HP");
   const hps = D.coop.map((c, i) => ({ ...c, i })).filter(c => c.kind === "HP");
   if (coops.length) drawCurves(root, E, coops, tr("COOP par liaison", "COOP per bond"), "COOP", 1, "yargla-eht_coop.svg");
@@ -950,6 +970,61 @@ function drawPlots() {
   if (MOL) drawMOLevels();
   drawGap();
   drawFrag();
+}
+
+// ---- ascenseur des énergies sous les bandes et la DOS (solide) ----
+// La fenêtre [S.emin, S.emax] (partagée par tous les graphes) glisse dans l'étendue des bandes (ou de la DOS) ± 2 eV.
+// Pendant le défilement, seules les bandes et la DOS sont redessinées ; le reste suit 250 ms après.
+let bdFullTimer = null, bdRaf = 0, bdTarget = null;
+function bdRange() {
+  const sh = shift();
+  let lo = Infinity, hi = -Infinity;
+  if (D.bands) for (const r of D.bands.E) for (const e of r) { if (e < lo) lo = e; if (e > hi) hi = e; }
+  else for (const e of D.dos.E) { if (e < lo) lo = e; if (e > hi) hi = e; }
+  return [Math.min(lo - sh, S.emin + 2) - 2, Math.max(hi - sh, S.emax - 2) + 2];
+}
+function bdPanTo(emax) {
+  bdTarget = emax;
+  if (bdRaf) return;
+  bdRaf = requestAnimationFrame(() => {
+    bdRaf = 0;
+    const win = S.emax - S.emin;
+    S.emax = bdTarget; S.emin = bdTarget - win;
+    syncInputs(); drawPlots({ bdOnly: true });
+    clearTimeout(bdFullTimer); bdFullTimer = setTimeout(drawPlots, 250);
+  });
+}
+function bdScrollSync() {
+  const box = $("bd-scroll"); if (!box) return;
+  const hp = 470 - 6 - 40;                                       // hauteur de la zone de tracé (makePanel : H − m.t − m.b)
+  const [lo, hi] = bdRange(), win = S.emax - S.emin;
+  const th = Math.max(20, hp * win / (hi - lo)), top = (hi - S.emax) / (hi - lo - win || 1) * (hp - th);
+  box.style.height = hp + "px";
+  const t = box.firstElementChild; t.style.height = th.toFixed(1) + "px"; t.style.top = Math.max(0, Math.min(hp - th, top)).toFixed(1) + "px";
+  Object.assign(box, { _lo: lo, _hi: hi, _hp: hp, _th: th });
+  box.style.visibility = win < hi - lo - 1e-6 ? "visible" : "hidden";   // tout est visible : pas d'ascenseur
+  box.title = tr("Faire défiler les énergies (la molette sur un graphe zoome)", "Scroll the energies (the wheel on a plot zooms)");
+}
+function initBdScroll() {
+  const box = $("bd-scroll"); if (!box) return;
+  const emaxAt = top => { const win = S.emax - S.emin, span = box._hi - box._lo - win;
+    return box._hi - Math.max(0, Math.min(1, top / (box._hp - box._th || 1))) * span; };
+  let sdrag = null;
+  box.addEventListener("pointerdown", ev => {
+    const r = box.getBoundingClientRect(), t = box.firstElementChild, tt = parseFloat(t.style.top) || 0, y = ev.clientY - r.top;
+    if (y >= tt && y <= tt + box._th) sdrag = { y: ev.clientY, top: tt };        // tirer le curseur
+    else { const win = S.emax - S.emin; bdPanTo(y < tt ? Math.min(box._hi, S.emax + 0.9 * win) : Math.max(box._lo + win, S.emax - 0.9 * win)); return; }  // clic : une page
+    box.classList.add("drag"); try { box.setPointerCapture(ev.pointerId); } catch (e) {}
+    ev.preventDefault();
+  });
+  box.addEventListener("pointermove", ev => { if (sdrag) bdPanTo(emaxAt(sdrag.top + ev.clientY - sdrag.y)); });
+  const send = () => { sdrag = null; box.classList.remove("drag"); };
+  box.addEventListener("pointerup", send); box.addEventListener("pointercancel", send);
+  box.addEventListener("wheel", ev => {                              // molette sur l'ascenseur : défiler (sur un graphe : zoom)
+    ev.preventDefault();
+    const win = S.emax - S.emin;
+    bdPanTo(Math.max(box._lo + win, Math.min(box._hi, S.emax - Math.sign(ev.deltaY) * 0.1 * win)));
+  }, { passive: false });
 }
 
 function drawBands(root, sh) {
@@ -2933,6 +3008,7 @@ function init() {
   for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell", "hyb", "iso", "isoval"]) $(id).oninput = () => { if (id === "isoval") $("isoval_t").textContent = $("isoval").value + " %"; if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
   initFrag();
   initLang(() => { texts(); drawPlots(); drawGallery(); if (BZV) { BZV.draw(); bzTable(BZS); bzNote(); } });
+  if (!MOL) { $("bzslot").appendChild($("bzsec")); initBdScroll(); }   // zone de Brillouin à droite des bandes
   drawPlots(); drawGallery(); setupBZ();
 }
 init();
