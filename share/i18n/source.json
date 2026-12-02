@@ -699,6 +699,7 @@
 "drag the drawing: rotate",
 "drag: rotate · double-click: reset view",
 "drag: rotate · wheel: zoom · double-click: reset view",
+"dummy centre (fragment centroid), joined to each atom to show the polyhedron",
 "eHT parameters",
 "each entry: a name (200 characters max) and a text (2000 max)",
 "edit",

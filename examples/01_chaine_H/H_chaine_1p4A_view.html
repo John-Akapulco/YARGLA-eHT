@@ -3401,6 +3401,21 @@ function makeRotatable(svg) {
 const RCOV = { H: 0.31, B: 0.84, C: 0.76, N: 0.71, O: 0.66, F: 0.57, Si: 1.11, P: 1.07, S: 1.05, Cl: 1.02, Br: 1.2, I: 1.39 };
 const CPK = { H: "#ffffff", B: "#ffb5b5", C: "#909090", N: "#3050f8", O: "#ff0d0d", F: "#90e050", Si: "#f0c8a0", P: "#ff8000",
               S: "#ffff30", Cl: "#1ff01f", Br: "#a62929", I: "#940094" };
+// Centre fictif d'un fragment dont aucun atome n'est lié à un autre (cage de ligands : octaèdre H₆, tétraèdre ou
+// carré H₄, pyramide H₅, trigone O₃…) : barycentre, relié à chaque atome par un bâtonnet pour montrer le polyèdre.
+// null si moins de 2 atomes ou si deux atomes sont liés (même critère que le squelette des liaisons).
+function ghostCentre(R, sy) {
+  if (R.length < 2) return null;
+  const rc = s => RCOV[s] || 1.3;
+  for (let a = 0; a < R.length; a++) for (let b = a + 1; b < R.length; b++) {
+    const cut = sy[a] === "H" && sy[b] === "H" ? 1.1 : 1.2 * (rc(sy[a]) + rc(sy[b]));
+    if (norm(sub(R[a], R[b])) < cut) return null;
+  }
+  return mul(R.reduce((t, r) => add(t, r), [0, 0, 0]), 1 / R.length);
+}
+const GHOST_TITLE = () => tr("centre fictif (barycentre du fragment), relié à chaque atome pour montrer le polyèdre",
+                             "dummy centre (fragment centroid), joined to each atom to show the polyhedron");
+
 function drawStructure(svg, idx, Wd, Hd, colorOf) {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   const { d, u, w } = viewBasis();
@@ -3411,6 +3426,14 @@ function drawStructure(svg, idx, Wd, Hd, colorOf) {
   const sc = Math.min(45, Math.min(Wd, Hd) / span);
   const X = p => [Wd / 2 + (p.x - cx) * sc, Hd / 2 - (p.y - cy) * sc];
   const rc = s => RCOV[s] || 1.3;
+  const gc = ghostCentre(idx.map(i => D.atoms[i].r), idx.map(i => D.atoms[i].s));
+  if (gc) {
+    const [gx, gy] = X({ x: dot(gc, u), y: dot(gc, w) });
+    const gg = el("g", { stroke: "#9a9a9a", "stroke-width": 1.8, "stroke-linecap": "round" }, svg);
+    el("title", {}, gg).textContent = GHOST_TITLE();
+    for (const p of P) { const [x, y] = X(p); el("line", { x1: gx, y1: gy, x2: x, y2: y }, gg); }
+    el("circle", { cx: gx, cy: gy, r: 3, fill: "#fff", stroke: "#888", "stroke-width": 1.4 }, gg);
+  }
   for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
     const ra = D.atoms[P[a].i].r, rb = D.atoms[P[b].i].r;
     const cut = P[a].s === "H" && P[b].s === "H" ? 1.1 : 1.2 * (rc(P[a].s) + rc(P[b].s));   // H–H jusqu'à 1,1 Å (H₃⁻)
@@ -3851,6 +3874,15 @@ function drawOrbital(svg, ko, nb, size, opt = {}) {
     const sw = ISO_BAD.size ? tr("Éléments sans orbitale de Slater : ", "Elements without Slater parameters: ") + [...ISO_BAD].join(", ") : "";
     isoPaint(svg, svg._iso.mesh, d, u, w, PX, size);
     if (sw) { const tt = el("text", { x: 4, y: size - 4, "font-size": 9, fill: "#a00" }, svg); tt.textContent = sw; }
+  }
+  // fragment seul sans liaison interne (cage de ligands) : centre fictif relié à chaque atome, sous les lobes
+  const gc = opt.atoms && N[0] * N[1] * N[2] === 1 ? ghostCentre(items.map(it => it.R), items.map(it => it.sym)) : null;
+  if (gc) {
+    const G0 = PX([dot(gc, u), dot(gc, w)]);
+    const gg = el("g", { stroke: "#a8a8a8", "stroke-width": 1.3, "stroke-linecap": "round" }, svg);
+    el("title", {}, gg).textContent = GHOST_TITLE();
+    for (const it of items) { const q = PX([dot(it.R, u), dot(it.R, w)]); el("line", { x1: G0[0], y1: G0[1], x2: q[0], y2: q[1] }, gg); }
+    el("circle", { cx: G0[0], cy: G0[1], r: 2.4, fill: "#fff", stroke: "#888", "stroke-width": 1.2 }, gg);
   }
   items.sort((a, b) => a.depth - b.depth);
   const g = el("g", {}, svg);

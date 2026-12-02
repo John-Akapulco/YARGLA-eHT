@@ -1041,5 +1041,6 @@
  "Save to my space": "保存到我的空间",
  "file_name": "文件名",
  "open in the editor": "在编辑器中打开",
- "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "将编辑器中的结构按原样（对于 XYZ 文件，连同重复矢量）保存到您的空间"
+ "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "将编辑器中的结构按原样（对于 XYZ 文件，连同重复矢量）保存到您的空间",
+ "dummy centre (fragment centroid), joined to each atom to show the polyhedron": "虚拟中心（片段的质心），与每个原子相连以显示多面体"
 }

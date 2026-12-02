@@ -1041,5 +1041,6 @@
  "Save to my space": "Guardar en mi espacio",
  "file_name": "nombre_del_archivo",
  "open in the editor": "abrir en el editor",
- "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "Guarda la estructura tal como está en el editor (y, para un archivo XYZ, los vectores de repetición) en su espacio"
+ "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "Guarda la estructura tal como está en el editor (y, para un archivo XYZ, los vectores de repetición) en su espacio",
+ "dummy centre (fragment centroid), joined to each atom to show the polyhedron": "centro ficticio (baricentro del fragmento), unido a cada átomo para mostrar el poliedro"
 }

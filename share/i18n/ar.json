@@ -1041,5 +1041,6 @@
  "Save to my space": "حفظ في مساحتي",
  "file_name": "اسم_الملف",
  "open in the editor": "فتح في المحرّر",
- "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "يحفظ البنية كما هي في المحرّر (ولملف XYZ، متجهات التكرار) في مساحتك"
+ "Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space": "يحفظ البنية كما هي في المحرّر (ولملف XYZ، متجهات التكرار) في مساحتك",
+ "dummy centre (fragment centroid), joined to each atom to show the polyhedron": "مركز وهمي (مركز ثقل الشظية)، موصول بكل ذرة لإظهار متعدد الأوجه"
 }
