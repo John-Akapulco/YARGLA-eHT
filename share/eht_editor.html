@@ -85,6 +85,7 @@ if (!window.I18N) (function () {
 <header>
   <div id="lang"></div>
   <a href="/" class="home"><span data-l="fr">← Accueil</span><span data-l="en">← Home</span></a>
+  <a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" class="home" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a>
   <a href="/espace" class="home"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
   <a href="/calcul" class="home"><span data-l="fr">Nouveau calcul</span><span data-l="en">New calculation</span></a>
   <h1><span data-l="fr">Éditer un fichier de structure ou de paramètres eHT</span><span data-l="en">Edit a structure or eHT parameter file</span></h1>

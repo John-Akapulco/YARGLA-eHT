@@ -142,12 +142,12 @@ if (!window.I18N) (function () {
   body.mod-mol #card-adv { grid-column: 2; grid-row: 4; }
   body.mod-mol #card-preview { grid-column: 2; grid-row: 5; }
   body.mod-mol #card-bz { display: none !important; }
-  /* module « orbitales cristallines » : barre en haut, Calculer à gauche, état du calcul et « Ouvrir » à droite */
+  /* module « orbitales cristallines » : barre en haut, Calculer à gauche, juste à côté l'état du calcul et « Ouvrir » */
   #sol-top { display: flex; align-items: center; gap: 10px; padding: 12px 22px 0; flex-wrap: wrap; }
   #sol-top .actions { position: static; padding: 0; background: none; }
   #sol-top .actions button { flex: 0 1 auto; min-width: 140px; }
   #sol-top #btn-run { order: -1; }                    /* Calculer tout à gauche */
-  #run-top { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #run-top { order: -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   #run-top .open-btn { margin: 0; }
   @media (max-width: 900px) { body.mod-mol main > *, body.mod-mol #form > *, body.mod-mol #rightcol > * { grid-column: 1 !important; grid-row: auto !important; } }
 </style>
@@ -156,6 +156,7 @@ if (!window.I18N) (function () {
 <header>
   <div class="lang" id="lang"></div>
   <a href="/" class="home"><span data-l="fr">← Accueil</span><span data-l="en">← Home</span></a>
+  <a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" class="home" style="margin-left:10px" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a>
   <a href="/espace" class="home" style="margin-left:10px"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
   <a href="/editeur" class="home" style="margin-left:10px"><span data-l="fr">Éditer un fichier</span><span data-l="en">Edit a file</span></a>
   <h1>YARGLA-eHT · <span data-l="fr">préparer et lancer un calcul de Hückel étendu</span><span data-l="en">set up and run an extended Hückel calculation</span></h1>
@@ -1046,12 +1047,12 @@ function showModule(mod, list, loaded) {
   b.hidden = false;
   applyLang();                                            // bandeau ajouté après la mise en langue (es, ar, zh)
   b.querySelectorAll("button[data-ex]").forEach(btn => btn.addEventListener("click", () => { $("ex-sel").value = btn.dataset.ex; loadExample(btn.dataset.ex); }));
-  if (mod === "solides" && !$("sol-top")) {              // Calculer en haut à gauche, « Calcul terminé · Ouvrir » en haut à droite
+  if (mod === "solides" && !$("sol-top")) {              // Calculer en haut à gauche, « Calcul terminé · Ouvrir » juste à côté
     document.body.classList.add("mod-sol");
     const top = document.createElement("div"); top.id = "sol-top";
     top.appendChild(document.querySelector("#form > .actions"));
-    top.insertAdjacentHTML("beforeend", `<div id="run-top"><span id="run-top-status" class="status"></span><span id="run-top-open"></span></div>`);
     document.querySelector("main").before(top);
+    $("btn-run").insertAdjacentHTML("afterend", `<div id="run-top"><span id="run-top-status" class="status"></span><span id="run-top-open"></span></div>`);
   }
   if (M.mol) {                                            // molécules seules : notions périodiques masquées
     document.body.classList.add("mod-mol");

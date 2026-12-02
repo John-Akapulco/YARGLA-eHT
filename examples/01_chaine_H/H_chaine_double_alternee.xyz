@@ -1,4 +1,4 @@
 2
-chaine H double alternee : a' = 2 A, H-H courte 0,95 A et longue 1,05 A (delta = 0,1 A) ; vectors="2.0 0 0"
+chaine H double alternee : a' = 2,8 A, H-H courte 1,35 A et longue 1,45 A (delta = 0,1 A) ; vectors="2.8 0 0"
 H 0.0 0.0 0.0
-H 0.95 0.0 0.0
+H 1.35 0.0 0.0

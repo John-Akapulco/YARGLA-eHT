@@ -75,6 +75,7 @@ if (!window.I18N) (function () {
 <body>
 <header>
   <div class="nav"><a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
+    <a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a>
     <a href="/calcul"><span data-l="fr">Calcul eHT complet (molécules, solides)</span><span data-l="en">Full eHT calculation (molecules, solids)</span></a></div>
   <h1><span data-l="fr">Méthode de Hückel : systèmes π et réactivité</span><span data-l="en">Hückel method: π systems and reactivity</span> <span style="font-weight:400;color:var(--text2);font-size:15px">· YARGLA-eHT</span></h1>
   <p><span data-l="fr">Dessinez le squelette d'une molécule plane : chaque atome porte une orbitale p perpendiculaire au plan. Les

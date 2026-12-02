@@ -41,7 +41,7 @@ if (!window.I18N) (function () {
 </head>
 <body>
 <header>
-  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
+  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a> <a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" style="margin-left:14px" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a>
   <h1><span data-l="fr">Données personnelles</span><span data-l="en">Personal data</span></h1>
   <p><span data-l="fr">Ce que YARGLA-eHT conserve sur vous, pourquoi, combien de temps, et comment exercer vos droits.</span>
      <span data-l="en">What YARGLA-eHT keeps about you, why, for how long, and how to exercise your rights.</span></p>

@@ -993,5 +993,7 @@
  "Choose the molecule and the coordinate to vary (panel below), then run: the Walsh diagram and the orbitals open in a dedicated page.": "选择分子和要变化的坐标（下方面板），然后开始计算：Walsh 图和轨道将在专门的页面中打开。",
  "Run the calculation and view the Walsh diagram and the orbitals": "运行计算并查看 Walsh 图和轨道",
  "XYZ structure": "XYZ 结构",
- "Hybrid orbitals: the s and p of each atom combined into one shape (c<sub>s</sub> + √3 c<sub>p</sub> cos θ). Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).": "杂化轨道：每个原子的 s 和 p 合成一个形状（c<sub>s</sub> + √3 c<sub>p</sub> cos θ）。实心瓣：系数为正；空心瓣：系数为负。大小与系数成正比。等值面：ψ = +t 为蓝色，ψ = −t 为红色，用 bind 的 Slater 轨道计算（t：max|ψ| 的分数）。拖动可旋转（视角与分子视图相同）。"
+ "Hybrid orbitals: the s and p of each atom combined into one shape (c<sub>s</sub> + √3 c<sub>p</sub> cos θ). Filled lobes: positive coefficient; open lobes: negative. Size is proportional to the coefficient. Isosurfaces: ψ = +t in blue, ψ = −t in red, computed with bind's Slater orbitals (t: fraction of max|ψ|). Drag to rotate (the view is the same as the molecule's).": "杂化轨道：每个原子的 s 和 p 合成一个形状（c<sub>s</sub> + √3 c<sub>p</sub> cos θ）。实心瓣：系数为正；空心瓣：系数为负。大小与系数成正比。等值面：ψ = +t 为蓝色，ψ = −t 为红色，用 bind 的 Slater 轨道计算（t：max|ψ| 的分数）。拖动可旋转（视角与分子视图相同）。",
+ "Previous page": "上一页",
+ "Back to the previous page": "返回上一页"
 }

@@ -56,21 +56,21 @@ bind H_chaine_2A.bind && ../../bin/yargla-eht H_chaine_2A.bind -smear gauss -sig
 
 ## Suite : la chaîne double et la distorsion de Peierls
 
-La chaîne à 1 Å (`H_chaine_1A.xyz`, exemple « Chaîne d'hydrogène » de la page ; même système que
-`H_chaine.bind`) décrite avec **deux atomes par maille** (a' = 2a = 2 Å), puis déformée. Le vecteur est écrit
-dans la ligne de commentaire du fichier XYZ (`vectors="2.0 0 0"`).
+Une chaîne à a = 1,4 Å (`H_chaine_1p4A.xyz`, exemple « Chaîne d'hydrogène » de la page), décrite ensuite avec
+**deux atomes par maille** (a' = 2a = 2,8 Å), puis déformée. Le vecteur est écrit dans la ligne de commentaire du
+fichier XYZ (`vectors="2.8 0 0"`).
 
 | Fichier | Distances H–H | Exemple de la page |
 |---|---|---|
-| `H_chaine_1A.xyz` | 1,00 Å, un atome par maille (a = 1 Å) | « Chaîne d'hydrogène » |
-| `H_chaine_double.xyz` | 1,00 / 1,00 Å, a' = 2 Å | « Chaîne d'hydrogène double » |
-| `H_chaine_double_alternee.xyz` | 0,95 / 1,05 Å (alternance, Δ = 0,1 Å), a' = 2 Å | « Chaîne d'hydrogène double alternée » |
+| `H_chaine_1p4A.xyz` | 1,40 Å, un atome par maille (a = 1,4 Å) | « Chaîne d'hydrogène » |
+| `H_chaine_double.xyz` | 1,40 / 1,40 Å, a' = 2,8 Å | « Chaîne d'hydrogène double » |
+| `H_chaine_double_alternee.xyz` | 1,35 / 1,45 Å (alternance, Δ = 0,1 Å), a' = 2,8 Å | « Chaîne d'hydrogène double alternée » |
 
 ```bash
 PY=$(conda run -n mp-api which python)
-EHT_PYTHON=$PY ../../scripts/eht-run H_chaine_1A.xyz --kmesh 400 1 1 --rcut 2.1 --cohp
-EHT_PYTHON=$PY ../../scripts/eht-run H_chaine_double.xyz --kmesh 400 1 1 --rcut 2.1 --cohp
-EHT_PYTHON=$PY ../../scripts/eht-run H_chaine_double_alternee.xyz --kmesh 400 1 1 --rcut 2.1 --cohp
+EHT_PYTHON=$PY ../../scripts/eht-run H_chaine_1p4A.xyz --kmesh 400 1 1 --rcut 2.9 --cohp
+EHT_PYTHON=$PY ../../scripts/eht-run H_chaine_double.xyz --kmesh 400 1 1 --rcut 2.9 --cohp
+EHT_PYTHON=$PY ../../scripts/eht-run H_chaine_double_alternee.xyz --kmesh 400 1 1 --rcut 2.9 --cohp
 ```
 
 ### Questions
@@ -85,47 +85,50 @@ EHT_PYTHON=$PY ../../scripts/eht-run H_chaine_double_alternee.xyz --kmesh 400 1 
     distorsion stabilise-t-elle la chaîne à moitié remplie (distorsion de Peierls, Hoffmann, *Solids and
     Surfaces*, chap. 4) ?
 
-### Pour l'enseignant : résultats attendus (kmesh 400, liaisons ≤ 2,1 Å, calculés le 02/12/2026)
+### Pour l'enseignant : résultats attendus (kmesh 400, liaisons ≤ 2,9 Å, calculés le 02/12/2026)
 
-- Chaîne simple à 1 Å : bande de −19,12 eV (Γ) à +18,99 eV (X), E_F = −11,04 eV ; COOP intégrée jusqu'à
-  E_F : 1ᵉʳˢ voisins +0,347, 2ᵉˢ voisins −0,030 (valeurs du TP ci-dessus).
-- Chaîne double régulière : 2 bandes ; en Γ, −19,12 et +18,99 eV, soit le bas (Γ) et le haut (X) de la chaîne
-  simple. En X', les deux bandes sont dégénérées à −11,04 eV = E_F : métal, comme la chaîne simple. COOP
-  H–H 1,00 Å +0,347 ; 2,00 Å −0,030 ; HP 1,00 Å −8,26 eV.
-- Chaîne alternée (0,95 / 1,05 Å) : en X', −11,88 et −10,07 eV, gap de **1,81 eV** au niveau de Fermi
-  (E_F = −11,88 eV, haut de la bande pleine) : isolant. En Γ, −19,13 et +19,21 eV, presque inchangés.
-- COOP jusqu'à E_F : liaison courte +0,497, liaison longue +0,207 (régulière : +0,347 chacune).
-  HP : −11,82 et −4,92 eV (régulière : −8,26 chacune).
+- Chaîne simple à 1,4 Å : bande de −17,38 eV (Γ) à −3,71 eV (X), soit 13,7 eV ; E_F = −13,08 eV. COOP
+  intégrée jusqu'à E_F : 1ᵉʳˢ voisins (1,4 Å) +0,241, 2ᵉˢ voisins (2,8 Å) −0,004 ; HP 1ᵉʳˢ voisins −5,74 eV.
+- Chaîne double régulière : 2 bandes ; en Γ, −17,38 et −3,71 eV, soit le bas (Γ) et le haut (X) de la chaîne
+  simple. En X', les deux bandes sont dégénérées à −13,08 eV = E_F : métal, comme la chaîne simple. COOP
+  H–H 1,40 Å +0,241 ; HP −5,73 eV.
+- Chaîne alternée (1,35 / 1,45 Å) : en X', −13,51 et −12,61 eV, gap de **0,90 eV** au niveau de Fermi
+  (E_F = −13,51 eV, haut de la bande pleine) : isolant. En Γ, −17,39 et −3,67 eV, presque inchangés.
+- COOP jusqu'à E_F : liaison courte +0,331, liaison longue +0,157 (régulière : +0,241 chacune).
+  HP : −7,89 et −3,73 eV (régulière : −5,73 chacune).
 
 ## Suite : réseaux d'hydrogène 2D et 3D
 
-La même orbitale 1s, une par maille, répétée selon deux puis trois directions (a = 1 Å).
+La même orbitale 1s, une par maille, répétée selon deux puis trois directions (a = 1,4 Å).
 
 | Fichier | Réseau | Exemple de la page |
 |---|---|---|
-| `H_carre.xyz` | carré 2D, a = b = 1 Å (`vectors="1.0 0 0; 0 1.0 0"`) | « Réseau carré d'hydrogène (2D) » |
-| `H_cubique.POSCAR` | cubique simple 3D, a = 1 Å | « Réseau cubique d'hydrogène (3D) » |
+| `H_carre.xyz` | carré 2D, a = b = 1,4 Å (`vectors="1.4 0 0; 0 1.4 0"`) | « Réseau carré d'hydrogène (2D) » |
+| `H_cubique.POSCAR` | cubique simple 3D, a = 1,4 Å | « Réseau cubique d'hydrogène (3D) » |
 
 ```bash
-EHT_PYTHON=$PY ../../scripts/eht-run H_carre.xyz --kmesh 48 48 1 --rcut 1.5 --cohp
-EHT_PYTHON=$PY ../../scripts/eht-run H_cubique.POSCAR --kmesh 25 25 25 --rcut 1.5 --cohp
+EHT_PYTHON=$PY ../../scripts/eht-run H_carre.xyz --kmesh 48 48 1 --rcut 2.1 --cohp
+EHT_PYTHON=$PY ../../scripts/eht-run H_cubique.POSCAR --kmesh 25 25 25 --rcut 2.1 --cohp
 ```
 
 ### Questions
 
-13. Réseau carré : dessinez les orbitales de Bloch en Γ (0, 0), X (π/a, 0) et M (π/a, π/a). Combien de voisins
+13. Réseau carré : dessinez les orbitales de Bloch en Γ (0, 0), X (0, ½) et M (½, ½). Combien de voisins
     sont en phase, en opposition de phase ? Classez les trois énergies.
-14. En X = (0, ½), chaque H a deux voisins en phase (selon a) et deux en opposition de phase (selon b). Pourquoi
-    l'énergie en X n'est-elle pas pour autant au milieu de la bande (entre Γ et M) ? Pensez au recouvrement S.
+14. En X = (0, ½), chaque H a deux voisins en phase (selon a) et deux en opposition de phase (selon b) : on
+    attend une énergie au milieu de la bande (entre Γ et M). Comparez avec le calcul. Pourquoi X est-il un peu en
+    dessous du milieu ? Pensez au recouvrement S.
 15. Cube : mêmes questions en Γ, X, M et R. Comparez la largeur de bande de la chaîne (2 voisins), du carré (4)
     et du cube (6).
-16. COOP des 2ᵉˢ voisins (diagonale, 1,41 Å) : liante ou anti-liante jusqu'à E_F ?
+16. COOP des 2ᵉˢ voisins (diagonale, 1,98 Å) : liante ou anti-liante jusqu'à E_F ?
 
-### Pour l'enseignant : résultats attendus (liaisons ≤ 1,5 Å, calculés le 02/12/2026)
+### Pour l'enseignant : résultats attendus (liaisons ≤ 2,1 Å, calculés le 02/12/2026)
 
-- Carré 2D (kmesh 48 × 48) : Γ −21,85 eV, X +4,48 eV, M +53,76 eV ; E_F = −3,54 eV. COOP 1,00 Å +0,195 ;
-  1,41 Å −0,077 ; HP 1,00 Å −4,63 eV.
-- Cube 3D (kmesh 25³) : Γ −23,05 eV, X −6,24 eV, M +35,06 eV, R +86,86 eV ; E_F = +0,73 eV. COOP 1,00 Å
-  +0,208 ; 1,41 Å −0,078 ; HP 1,00 Å −4,96 eV.
-- Largeur de bande : 38,1 eV (chaîne), 75,6 eV (carré), 109,9 eV (cube) : elle croît avec le nombre de voisins,
-  et le haut de la bande s'éloigne bien plus de H_ii que le bas (recouvrement S très grand à 1 Å).
+- Carré 2D (kmesh 48 × 48) : Γ −20,06 eV, X −8,70 eV, M +5,18 eV ; E_F = −10,71 eV. COOP 1,40 Å +0,128 ;
+  1,98 Å −0,013 ; HP 1,40 Å −3,04 eV.
+- Cube 3D (kmesh 25³) : Γ −21,78 eV, X −12,98 eV, M −0,11 eV, R +13,14 eV ; E_F = −9,90 eV. COOP 1,40 Å
+  +0,110 ; 1,98 Å −0,016 ; HP 1,40 Å −2,61 eV.
+- Carré : milieu de la bande (Γ + M) / 2 = −7,44 eV, X un peu en dessous (−8,70 eV) : avec S ≠ 0, les
+  combinaisons anti-liantes montent plus que les liantes ne descendent.
+- Largeur de bande : 13,7 eV (chaîne), 25,2 eV (carré), 34,9 eV (cube) : elle croît avec le nombre de voisins,
+  et le haut de la bande s'éloigne plus de H_ii (−13,6 eV) que le bas (effet du recouvrement S).

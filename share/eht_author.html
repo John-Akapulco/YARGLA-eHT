@@ -58,7 +58,7 @@ if (!window.I18N) (function () {
 </head>
 <body>
 <header>
-  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
+  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a> <a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" style="margin-left:14px" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a>
   <h1>Gilles Frapper</h1>
   <p><span data-l="fr">Concepteur de YARGLA-eHT, Hückel étendu des molécules et des solides</span><span data-l="en">Designer of YARGLA-eHT, extended Hückel for molecules and solids</span></p>
   <div id="lang"></div><script>document.getElementById("lang").innerHTML = I18N.buttons();</script>

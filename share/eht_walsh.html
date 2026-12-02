@@ -84,6 +84,7 @@ if (!window.I18N) (function () {
 <body>
 <header>
   <div class="nav"><a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
+    <a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a>
     <a href="/espace"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a></div>
   <h1><span data-l="fr">Diagramme de Walsh : énergie des OM le long d'une distorsion</span><span data-l="en">Walsh diagram: MO energies along a distortion</span> <span style="font-weight:400;color:var(--text2);font-size:15px">· YARGLA-eHT</span></h1>
   <p><span data-l="fr">Choisissez une molécule, cliquez 2, 3 ou 4 atomes pour définir la distorsion (distance, angle de valence,

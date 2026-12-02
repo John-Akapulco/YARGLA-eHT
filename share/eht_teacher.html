@@ -47,7 +47,7 @@ if (!window.I18N) (function () {
 </head>
 <body>
 <header>
-  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a><a href="/espace"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
+  <a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a><a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a><a href="/espace"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
   <h1><span data-l="fr">Administration pédagogique</span><span data-l="en">Teaching administration</span> <span style="font-weight:400;color:var(--text2);font-size:15px">· YARGLA-eHT</span></h1>
   <p><span data-l="fr">Choisissez ce que voient les étudiants : laissez un exemple type, et les étudiants construisent eux-mêmes leurs
     exemples pour répondre aux questions. Enseignants et administrateurs voient toujours tout.</span><span data-l="en">Choose what students

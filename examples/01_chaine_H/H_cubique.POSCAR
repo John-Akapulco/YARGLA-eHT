@@ -1,8 +1,8 @@
-H cubique simple, a = 1 A
+H cubique simple, a = 1,4 A
 1.0
-  1.0 0.0 0.0
-  0.0 1.0 0.0
-  0.0 0.0 1.0
+  1.4 0.0 0.0
+  0.0 1.4 0.0
+  0.0 0.0 1.4
 H
 1
 Direct

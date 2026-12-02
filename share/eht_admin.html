@@ -71,6 +71,7 @@ if (!window.I18N) (function () {
 <header>
   <div id="lang"></div>
   <a href="/" class="home"><span data-l="fr">← Accueil</span><span data-l="en">← Home</span></a>
+  <a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" class="home" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a>
   <a href="/espace" class="home"><span data-l="fr">Mon espace</span><span data-l="en">My space</span></a>
   <h1><span data-l="fr">Administration</span><span data-l="en">Administration</span></h1>
   <p><span data-l="fr">Comptes, fichiers et calculs des utilisateurs. Les administrateurs sont les logins listés dans

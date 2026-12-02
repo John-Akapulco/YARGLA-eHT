@@ -34,6 +34,9 @@ if (!window.I18N) (function () {
          color: var(--text); background: var(--surface); }
   header { padding: 12px 18px 6px; border-bottom: 1px solid var(--grid); }
   h1 { font-size: 17px; margin: 0 0 2px; font-weight: 600; }
+  header .back { font-size: 12.5px; margin-bottom: 3px; }
+  header .back a { color: var(--text2); text-decoration: none; }
+  header .back a:hover { color: var(--text); text-decoration: underline; }
   .meta { color: var(--text2); font-size: 12px; }
   .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
               padding: 8px 18px; border-bottom: 1px solid var(--grid); }
@@ -121,6 +124,7 @@ if (!window.I18N) (function () {
 
 <header>
   <div class="lang" id="lang"></div>
+  <div class="back"><a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a></div>
   <h1 id="title">yargla-eht</h1>
   <div class="meta" id="meta"></div>
 </header>
