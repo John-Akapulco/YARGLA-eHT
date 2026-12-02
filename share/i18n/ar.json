@@ -1024,5 +1024,16 @@
  "simple cubic H, a = 1.4 Å, one atom per cell": "H مكعّب بسيط، a = 1.4 Å، ذرّة واحدة في الخلية",
  "square H layer, a = b = 1.4 Å, one atom per cell": "طبقة H مربّعة، a = b = 1.4 Å، ذرّة واحدة في الخلية",
  "sum over the {0} bonds of the {1} · ∫ up to E_F =": "مجموع على {0} رابطة في {1} · ∫ حتى E_F =",
- "{0} bond(s) per cell, average curve per bond · ∫ up to E_F =": "{0} رابطة لكل خلية، منحنى متوسط لكل رابطة · ∫ حتى E_F ="
+ "{0} bond(s) per cell, average curve per bond · ∫ up to E_F =": "{0} رابطة لكل خلية، منحنى متوسط لكل رابطة · ∫ حتى E_F =",
+ "<b>Bloch orbitals.</b> Motif: the cell orbital of band {0} at Γ (E = {1} eV), repeated from cell to cell with the phase e<sup>2iπk·n</sup>; its real part is drawn. It is an eigenstate only at Γ and where symmetry forces it: elsewhere, the crystal orbital mixes the Bloch sums of several Γ bands (weight on each card, decomposition in the table).": "<b>مدارات بلوخ.</b> الوحدة المكرَّرة: مدار الخلية للحزمة {0} عند Γ (E = {1} eV)، مكرَّرًا من خلية إلى خلية بالطور e<sup>2iπk·n</sup>؛ ويُرسم جزؤه الحقيقي. لا يكون حالة ذاتية إلا عند Γ وحيث يفرض التناظر ذلك: في غير ذلك، يمزج المدار البلّوري مجاميع بلوخ لعدة حزم عند Γ (الوزن على كل بطاقة، والتفكيك في الجدول).",
+ "Bloch orbital (Γ motif)": "مدار بلوخ (وحدة Γ)",
+ "Bloch orbitals: Γ is not among the orbital k-points; crystal orbitals drawn.": "مدارات بلوخ: النقطة Γ ليست بين نقاط k للمدارات؛ رُسمت المدارات البلّورية.",
+ "Bloch sum of band {0} at Γ": "مجموع بلوخ للحزمة {0} عند Γ",
+ "Crystal orbital of band {0} at {1} on the Bloch sums of the Γ bands": "المدار البلّوري للحزمة {0} عند {1} على مجاميع بلوخ لحزم Γ",
+ "Drawing": "الرسم",
+ "bloch_band{0}_{1}.svg": "bloch_band{0}_{1}.svg",
+ "crystal orbital": "مدار بلّوري",
+ "motif (band at Γ)": "الوحدة (حزمة عند Γ)",
+ "weight": "الوزن",
+ "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.": "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (مجموع بلوخ لوحدة الحزمة m عند Γ). الأوزان |a<sub>m</sub>|² / Σ|a|²، مع إهمال التداخل بين مجاميع بلوخ: قيم استرشادية. مستوى منحلّ عند Γ: الوحدات معرَّفة بتقريب مزج."
 }

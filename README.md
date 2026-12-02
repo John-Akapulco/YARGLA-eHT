@@ -20,7 +20,9 @@ autonome**, qui s'ouvre par double-clic, sans serveur, sans bibliothèque et san
 - **l'orbitale cristalline d'une bande à plusieurs points k** : les points de haute symétrie du chemin (k = 0,
   π/a…) et les milieux des segments (π/2a…). Elle est dessinée à la manière de R. Hoffmann (*Solids and
   Surfaces*), avec des lobes dont la taille suit le coefficient et le remplissage suit la phase, et elle est
-  accompagnée du tableau des coefficients ;
+  accompagnée du tableau des coefficients. Le menu « Dessin » propose aussi l'**orbitale de Bloch** : l'orbitale de
+  la maille de la bande en Γ, répétée avec la phase e^{2iπk·n} (image des manuels : σg, σu de la chaîne H₂), et la
+  décomposition de l'orbitale cristalline sur ces sommes de Bloch (chaîne H₂ alternée, bande 1 à k = ¼ : 96 % σg) ;
 - la **zone de Brillouin** (3D, orientable à la souris) avec les points spéciaux et le chemin des bandes.
 
 La page de résultats existe en **français et en anglais américain** (petits drapeaux en haut à droite) ; les

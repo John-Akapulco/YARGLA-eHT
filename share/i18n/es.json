@@ -1024,5 +1024,16 @@
  "simple cubic H, a = 1.4 Å, one atom per cell": "H cúbico simple, a = 1,4 Å, un átomo por celda",
  "square H layer, a = b = 1.4 Å, one atom per cell": "capa cuadrada de H, a = b = 1,4 Å, un átomo por celda",
  "sum over the {0} bonds of the {1} · ∫ up to E_F =": "suma sobre los {0} enlaces de la {1} · ∫ hasta E_F =",
- "{0} bond(s) per cell, average curve per bond · ∫ up to E_F =": "{0} enlace(s) por celda, curva media por enlace · ∫ hasta E_F ="
+ "{0} bond(s) per cell, average curve per bond · ∫ up to E_F =": "{0} enlace(s) por celda, curva media por enlace · ∫ hasta E_F =",
+ "<b>Bloch orbitals.</b> Motif: the cell orbital of band {0} at Γ (E = {1} eV), repeated from cell to cell with the phase e<sup>2iπk·n</sup>; its real part is drawn. It is an eigenstate only at Γ and where symmetry forces it: elsewhere, the crystal orbital mixes the Bloch sums of several Γ bands (weight on each card, decomposition in the table).": "<b>Orbitales de Bloch.</b> Motivo: el orbital de la celda de la banda {0} en Γ (E = {1} eV), repetido de celda en celda con la fase e<sup>2iπk·n</sup>; se dibuja su parte real. Solo es un estado propio en Γ y donde la simetría lo impone: en otros puntos, el orbital cristalino mezcla las sumas de Bloch de varias bandas de Γ (peso en cada tarjeta, descomposición en la tabla).",
+ "Bloch orbital (Γ motif)": "orbital de Bloch (motivo de Γ)",
+ "Bloch orbitals: Γ is not among the orbital k-points; crystal orbitals drawn.": "Orbitales de Bloch: Γ no está entre los puntos k de los orbitales; se dibujan los orbitales cristalinos.",
+ "Bloch sum of band {0} at Γ": "suma de Bloch de la banda {0} de Γ",
+ "Crystal orbital of band {0} at {1} on the Bloch sums of the Γ bands": "Orbital cristalino de la banda {0} en {1} sobre las sumas de Bloch de las bandas de Γ",
+ "Drawing": "Dibujo",
+ "bloch_band{0}_{1}.svg": "bloch_banda{0}_{1}.svg",
+ "crystal orbital": "orbital cristalino",
+ "motif (band at Γ)": "motivo (banda en Γ)",
+ "weight": "peso",
+ "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.": "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (suma de Bloch del motivo de la banda m de Γ). Pesos |a<sub>m</sub>|² / Σ|a|², sin el solapamiento entre sumas de Bloch: indicativos. Nivel degenerado en Γ: motivos definidos salvo una mezcla."
 }

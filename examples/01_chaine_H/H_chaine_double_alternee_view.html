@@ -2531,6 +2531,9 @@ const DATA = {"title":"H2 from H_chaine_double_alternee.xyz","source":"H_chaine_
     <label title="Combine s et p de chaque atome en une seule orbitale hybride (fonction angulaire c_s + √3·c_p·cosθ) / Combines the s and p of each atom into one hybrid orbital"><input type="checkbox" id="hyb" checked> <span data-l="fr">orbitales hybrides (s+p)</span><span data-l="en">hybrid orbitals (s+p)</span></label>
     <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
     <span><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></span>
+    <span class="cryst" title="Orbitale de Bloch : l'orbitale de la maille de cette bande en Γ, répétée de maille en maille avec la phase e^{2iπk·n} / Bloch orbital: the cell orbital of this band at Γ, repeated from cell to cell with the phase e^{2iπk·n}"><label><span data-l="fr">Dessin</span><span data-l="en">Drawing</span> </label><select id="orbkind">
+      <option value="co" data-en="crystal orbital" selected>orbitale cristalline</option>
+      <option value="bloch" data-en="Bloch orbital (Γ motif)">orbitale de Bloch (motif de Γ)</option></select></span>
   </div>
   <div class="gallery" id="gallery"></div>
   <div class="flex" style="margin-top:12px">
@@ -3949,6 +3952,39 @@ function bandCoefs(ko, nb) {
   return gaugeFix(re.map((r, i) => [r, im[i]]));
 }
 
+// ---- Orbitales de Bloch : motif = orbitale de la maille d'une bande en Γ, répétée avec la phase e^{2iπk·n}
+// (drawOrbital applique la phase). En Γ les coefficients sont réels (jauge gaugeFix).
+const GAMMA_IK = D.korb.findIndex(ko => ko.k.every(v => Math.abs(v - Math.round(v)) < 1e-6));
+const blochOn = () => !MOL && GAMMA_IK >= 0 && $("orbkind") && $("orbkind").value === "bloch";
+const gammaMotif = m => bandCoefs(D.korb[GAMMA_IK], m);
+// Décomposition de l'orbitale cristalline (bande nb, point ko) sur les sommes de Bloch des bandes m de Γ :
+// c(k) = Σ_m a_m c_Γ(m), système complexe résolu par Gauss (pivot partiel). Poids |a_m|² / Σ|a|² : le
+// recouvrement entre sommes de Bloch est négligé (indicatif).
+function blochDecomp(ko, nb) {
+  const n = D.orbitals.length, c = bandCoefs(ko, nb);
+  const cols = Array.from({ length: n }, (_, m) => gammaMotif(m));
+  const A = Array.from({ length: n }, (_, mu) => [...cols.map(col => [...col[mu]]), [...c[mu]]]);
+  const mul = (x, y) => [x[0] * y[0] - x[1] * y[1], x[0] * y[1] + x[1] * y[0]];
+  const div = (x, y) => { const d = y[0] * y[0] + y[1] * y[1] || 1e-300; return [(x[0] * y[0] + x[1] * y[1]) / d, (x[1] * y[0] - x[0] * y[1]) / d]; };
+  for (let j = 0; j < n; j++) {
+    let p = j;
+    for (let i = j + 1; i < n; i++) if (Math.hypot(...A[i][j]) > Math.hypot(...A[p][j])) p = i;
+    [A[j], A[p]] = [A[p], A[j]];
+    for (let i = j + 1; i < n; i++) {
+      const f = div(A[i][j], A[j][j]);
+      for (let l = j; l <= n; l++) { const t = mul(f, A[j][l]); A[i][l] = [A[i][l][0] - t[0], A[i][l][1] - t[1]]; }
+    }
+  }
+  const a = Array(n);
+  for (let i = n - 1; i >= 0; i--) {
+    let r = [...A[i][n]];
+    for (let l = i + 1; l < n; l++) { const t = mul(A[i][l], a[l]); r = [r[0] - t[0], r[1] - t[1]]; }
+    a[i] = div(r, A[i][i]);
+  }
+  const tot = a.reduce((t, z) => t + z[0] * z[0] + z[1] * z[1], 0) || 1;
+  return a.map(z => ({ a: z, w: (z[0] * z[0] + z[1] * z[1]) / tot }));
+}
+
 // distance minimale entre atomes (pour l'échelle des lobes)
 function minDist() {
   let best = 1e9;
@@ -4409,19 +4445,40 @@ function drawGallery() {
     S.activeK = 0; drawTable(); return;
   }
   VIEWS.gallery = [];
+  const bloch = blochOn();
+  if ($("orbkind") && $("orbkind").value === "bloch" && !bloch) {
+    const p = document.createElement("p"); p.className = "note"; p.style.flexBasis = "100%";
+    p.innerHTML = tr("Orbitales de Bloch : le point Γ n'est pas parmi les points k des orbitales ; orbitales cristallines dessinées.",
+                     "Bloch orbitals: Γ is not among the orbital k-points; crystal orbitals drawn.");
+    G.appendChild(p);
+  }
+  if (bloch) {
+    const EG = D.korb[GAMMA_IK].E[nb];
+    const p = document.createElement("p"); p.className = "note"; p.style.flexBasis = "100%"; p.style.margin = "0";
+    p.innerHTML = tr(`<b>Orbitales de Bloch.</b> Motif : l'orbitale de la maille de la bande ${S.band} en Γ (E = ${nz(EG - sh).toFixed(2)} eV), répétée de maille en maille avec la phase e<sup>2iπk·n</sup> ; on dessine sa partie réelle. Ce n'est une orbitale propre qu'en Γ et là où la symétrie l'impose : ailleurs, l'orbitale cristalline mélange les sommes de Bloch de plusieurs bandes de Γ (poids sur chaque carte, décomposition dans le tableau).`,
+                     `<b>Bloch orbitals.</b> Motif: the cell orbital of band ${S.band} at Γ (E = ${nz(EG - sh).toFixed(2)} eV), repeated from cell to cell with the phase e<sup>2iπk·n</sup>; its real part is drawn. It is an eigenstate only at Γ and where symmetry forces it: elsewhere, the crystal orbital mixes the Bloch sums of several Γ bands (weight on each card, decomposition in the table).`);
+    G.appendChild(p);
+  }
   D.korb.forEach((ko, ik) => {
     const card = document.createElement("div");
     card.className = "kcard" + (ik === S.activeK ? " active" : "");
     const E = ko.E[nb];
     const kstr = ko.k.slice(0, KD).map(v => +v.toFixed(4)).join(", ");
+    if (bloch) {
+      const w = blochDecomp(ko, nb)[nb].w;
+      card.innerHTML = `<div class="kt"><b>${greek(ko.label)}</b><span>${tr("poids", "weight")} ${(100 * w).toFixed(0)} %</span></div>
+        <div class="ks">k = (${kstr}) · ${tr(`somme de Bloch de la bande ${S.band} de Γ`, `Bloch sum of band ${S.band} at Γ`)}</div>`;
+    } else
     card.innerHTML = `<div class="kt"><b>${greek(ko.label)}</b><span>E = ${nz(E - sh).toFixed(2)} eV</span></div>
       <div class="ks">k = (${kstr}) · ${occLabel(E)}</div>`;
     const svg = el("svg", { width: 230, height: 230, viewBox: "0 0 230 230" }, card);
-    drawOrbital(svg, ko, nb, 230);
-    VIEWS.gallery.push(() => drawOrbital(svg, ko, nb, 230));
+    const opt = bloch ? { coef: gammaMotif(nb), key: "bloch" + nb } : {};
+    drawOrbital(svg, ko, nb, 230, opt);
+    VIEWS.gallery.push(() => drawOrbital(svg, ko, nb, 230, opt));
     makeRotatable(svg);
     const b = document.createElement("button"); b.textContent = "SVG"; b.style.fontSize = "11px";
-    b.onclick = ev => { ev.stopPropagation(); download(svg, tr(`orbitale_bande${S.band}_${ko.label}.svg`, `orbital_band${S.band}_${ko.label}.svg`)); };
+    b.onclick = ev => { ev.stopPropagation(); download(svg, bloch ? tr(`bloch_bande${S.band}_${ko.label}.svg`, `bloch_band${S.band}_${ko.label}.svg`)
+                                                                   : tr(`orbitale_bande${S.band}_${ko.label}.svg`, `orbital_band${S.band}_${ko.label}.svg`)); };
     card.appendChild(b);
     card.onclick = () => { S.activeK = ik; drawGallery(); };
     G.appendChild(card);
@@ -4432,6 +4489,20 @@ function drawGallery() {
 function drawTable() {
   const ko = D.korb[S.activeK]; if (!ko) return;
   const nb = S.band - 1;
+  if (blochOn()) {
+    const dec = blochDecomp(ko, nb), EG = D.korb[GAMMA_IK].E, sh = shift();
+    $("ctitle").innerHTML = tr(`Orbitale cristalline de la bande ${S.band} en ${greek(ko.label)} sur les sommes de Bloch des bandes de Γ`,
+                               `Crystal orbital of band ${S.band} at ${greek(ko.label)} on the Bloch sums of the Γ bands`);
+    let h = `<table><tr><th>${tr("motif (bande en Γ)", "motif (band at Γ)")}</th><th>E(Γ) eV</th><th>Re a</th><th>Im a</th><th>|a|</th><th>${tr("poids", "weight")}</th></tr>`;
+    dec.map((d, m) => ({ ...d, m })).sort((x, y) => y.w - x.w).forEach(d => {
+      if (d.w < 0.005) return;
+      h += `<tr${d.m === nb ? ' style="font-weight:600"' : ""}><td>${tr("bande", "band")} ${d.m + 1}</td><td>${nz(EG[d.m] - sh).toFixed(2)}</td><td>${fmt(d.a[0], 3)}</td><td>${fmt(d.a[1], 3)}</td>
+            <td>${fmt(Math.hypot(...d.a), 3)}</td><td>${(100 * d.w).toFixed(1)} %</td></tr>`;
+    });
+    $("ctable").innerHTML = h + `</table><p class="note" style="max-width:520px">${tr("ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (somme de Bloch du motif de la bande m de Γ). Poids |a<sub>m</sub>|² / Σ|a|², recouvrement entre sommes de Bloch négligé : indicatif. Niveau dégénéré en Γ : motifs définis à un mélange près.",
+      "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.")}</p>`;
+    return;
+  }
   const c = bandCoefs(ko, nb);
   const rows = D.orbitals.map((o, i) => ({ o, re: c[i][0], im: c[i][1], q: ko.q[nb][i] }));
   rows.sort((a, b) => b.q - a.q);
@@ -5292,7 +5363,7 @@ function init() {
   $("band").onchange = () => setBand(+$("band").value);
   $("bprev").onclick = () => setBand(S.band - 1);
   $("bnext").onclick = () => setBand(S.band + 1);
-  for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell", "hyb", "iso", "isoval"]) $(id).oninput = () => { if (id === "isoval") $("isoval_t").textContent = $("isoval").value + " %"; if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
+  for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell", "hyb", "iso", "isoval", "orbkind"]) $(id).oninput = () => { if (id === "isoval") $("isoval_t").textContent = $("isoval").value + " %"; if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
   initFrag();
   initLang(() => { texts(); drawPlots(); drawGallery(); if (BZV) { BZV.draw(); bzTable(BZS); bzNote(); } });
   if (!MOL) {                     // à droite des bandes : zone de Brillouin puis COOP/COHP ; sous les bandes : orbitales cristallines

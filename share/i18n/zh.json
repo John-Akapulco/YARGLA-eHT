@@ -1024,5 +1024,16 @@
  "simple cubic H, a = 1.4 Å, one atom per cell": "简单立方 H，a = 1.4 Å，每个晶胞一个原子",
  "square H layer, a = b = 1.4 Å, one atom per cell": "正方 H 层，a = b = 1.4 Å，每个晶胞一个原子",
  "sum over the {0} bonds of the {1} · ∫ up to E_F =": "对{1}的 {0} 个键求和 · ∫ 至 E_F =",
- "{0} bond(s) per cell, average curve per bond · ∫ up to E_F =": "每个晶胞 {0} 个键，每个键的平均曲线 · ∫ 至 E_F ="
+ "{0} bond(s) per cell, average curve per bond · ∫ up to E_F =": "每个晶胞 {0} 个键，每个键的平均曲线 · ∫ 至 E_F =",
+ "<b>Bloch orbitals.</b> Motif: the cell orbital of band {0} at Γ (E = {1} eV), repeated from cell to cell with the phase e<sup>2iπk·n</sup>; its real part is drawn. It is an eigenstate only at Γ and where symmetry forces it: elsewhere, the crystal orbital mixes the Bloch sums of several Γ bands (weight on each card, decomposition in the table).": "<b>Bloch 轨道。</b>基元：能带 {0} 在 Γ 点的晶胞轨道（E = {1} eV），以相位 e<sup>2iπk·n</sup> 在晶胞间重复；绘制其实部。它只在 Γ 点及对称性要求之处是本征态：其他各点的晶体轨道混合了 Γ 点多条能带的 Bloch 和（每张卡片上给出权重，表中给出分解）。",
+ "Bloch orbital (Γ motif)": "Bloch 轨道（Γ 基元）",
+ "Bloch orbitals: Γ is not among the orbital k-points; crystal orbitals drawn.": "Bloch 轨道：Γ 不在轨道的 k 点之中；改为绘制晶体轨道。",
+ "Bloch sum of band {0} at Γ": "Γ 点能带 {0} 的 Bloch 和",
+ "Crystal orbital of band {0} at {1} on the Bloch sums of the Γ bands": "能带 {0} 在 {1} 的晶体轨道在 Γ 点各能带 Bloch 和上的分解",
+ "Drawing": "绘制",
+ "bloch_band{0}_{1}.svg": "bloch_band{0}_{1}.svg",
+ "crystal orbital": "晶体轨道",
+ "motif (band at Γ)": "基元（Γ 点能带）",
+ "weight": "权重",
+ "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> · (Bloch sum of the motif of band m at Γ). Weights |a<sub>m</sub>|² / Σ|a|², overlap between Bloch sums neglected: indicative. Degenerate level at Γ: motifs defined up to a mixing.": "ψ<sub>k</sub> = Σ<sub>m</sub> a<sub>m</sub> ·（Γ 点能带 m 基元的 Bloch 和）。权重 |a<sub>m</sub>|² / Σ|a|²，忽略 Bloch 和之间的重叠：仅供参考。Γ 点简并能级：基元只确定到一个混合。"
 }
