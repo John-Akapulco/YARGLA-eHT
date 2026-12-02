@@ -93,9 +93,12 @@ if (!window.I18N) (function () {
   .bdleft > #plots-bd { min-width: 0; }
   #bd-scroll { margin-top: 28px; }                     /* aligné sur la zone de tracé (titre 22 px + marge 6 px) */
   #bzslot { flex: 1 1 380px; min-width: 0; }
-  #bzslot > section { padding: 0; }
+  #bzslot > section, #orbslot > section { padding: 0; }
+  #orbslot > section { margin-top: 14px; }
+  #bdcol-l { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+  #bzslot > #plots { margin-top: 14px; }
   body.mol #bdgrid { display: none; }
-  #plotsec > #plots:empty { display: none; }
+  #plots:empty { display: none; }
   /* langue */
   html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
   header { position: relative; padding-right: 90px; }
@@ -800,9 +803,13 @@ const DATA = {"title":"H2 from H_chaine_double_alternee.xyz","source":"H_chaine_
 </section>
 
 <section id="plotsec">
-  <!-- solide : bandes et DOS à gauche (avec l'ascenseur des énergies), zone de Brillouin à droite ; COOP et COHP dessous -->
+  <!-- solide, deux colonnes : à gauche bandes et DOS (avec l'ascenseur des énergies) puis orbitales cristallines ;
+       à droite zone de Brillouin puis COOP et COHP -->
   <div class="bdgrid" id="bdgrid">
-    <div class="bdleft"><div class="row" id="plots-bd"></div><div class="escroll" id="bd-scroll" title=""><div class="thumb"></div></div></div>
+    <div id="bdcol-l">
+      <div class="bdleft"><div class="row" id="plots-bd"></div><div class="escroll" id="bd-scroll" title=""><div class="thumb"></div></div></div>
+      <div id="orbslot"></div>
+    </div>
     <div id="bzslot"></div>
   </div>
   <div class="row" id="plots"></div>
@@ -1603,7 +1610,12 @@ function drawPlots(opt = {}) {
   bd.innerHTML = "";
   if (D.bands) drawBands(bd, sh);
   drawDOS(bd, E);
-  if (!MOL) bdScrollSync();
+  if (!MOL) {
+    bdScrollSync();
+    // colonne de gauche : largeur des bandes + DOS ; la galerie d'orbitales passe à la ligne dedans
+    const w = $("plots-bd").scrollWidth + 6 + 12;          // bandes + DOS, écart, ascenseur (12 px)
+    if (w) $("bdcol-l").style.width = w + "px";
+  }
   if (opt.bdOnly) return;
   const root = $("plots");
   if (!MOL) root.innerHTML = "";
@@ -3655,7 +3667,9 @@ function init() {
   for (const id of ["view", "n1", "n2", "n3", "lobe", "showcell", "hyb", "iso", "isoval"]) $(id).oninput = () => { if (id === "isoval") $("isoval_t").textContent = $("isoval").value + " %"; if (id === "view") S.rot = null; drawGallery(); drawFrag(); };
   initFrag();
   initLang(() => { texts(); drawPlots(); drawGallery(); if (BZV) { BZV.draw(); bzTable(BZS); bzNote(); } });
-  if (!MOL) { $("bzslot").appendChild($("bzsec")); initBdScroll(); }   // zone de Brillouin à droite des bandes
+  if (!MOL) {                     // à droite des bandes : zone de Brillouin puis COOP/COHP ; sous les bandes : orbitales cristallines
+    $("bzslot").append($("bzsec"), $("plots")); $("orbslot").appendChild($("orbsec")); initBdScroll();
+  }
   drawPlots(); drawGallery(); setupBZ();
 }
 init();
