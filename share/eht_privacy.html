@@ -37,6 +37,8 @@ if (!window.I18N) (function () {
   ul { margin: 4px 0; padding-left: 20px; } li { margin: 3px 0; }
   .muted { color: var(--text2); font-size: 13px; }
   html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
+  header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
   </style>
 </head>
 <body>

@@ -54,6 +54,8 @@ if (!window.I18N) (function () {
   .th-row input, .th-row select, .th-row textarea { font: 13px system-ui; border: 1px solid #c9c9c5; border-radius: 4px; padding: 3px 6px; width: 100%; }
   .th-row .tools { display: flex; flex-direction: column; gap: 4px; }
   .th-row .full { grid-column: 2 / 3; }
+  /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
+  header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
 </style>
 </head>
 <body>

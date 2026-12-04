@@ -43,6 +43,8 @@ if (!window.I18N) (function () {
   .sticky { position: sticky; bottom: 0; background: var(--panel); padding: 8px 0; }
   .msg { font-size: 13px; }
   html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
+  /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
+  header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
 </style>
 </head>
 <body>

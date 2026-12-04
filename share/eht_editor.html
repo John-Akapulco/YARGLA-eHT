@@ -79,6 +79,8 @@ if (!window.I18N) (function () {
   #lang button:hover { opacity: .8; background: none; }
   #lang button.on { opacity: 1; border-color: #b5b5b5; }
   #lang svg { display: block; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
+  /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
+  header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
 </style>
 </head>
 <body>

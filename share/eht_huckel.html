@@ -70,6 +70,8 @@ if (!window.I18N) (function () {
   details summary { cursor: pointer; color: var(--text2); }
   html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
   svg text { font-family: system-ui, -apple-system, sans-serif; }
+  /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
+  header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
 </style>
 </head>
 <body>
