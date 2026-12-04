@@ -1509,7 +1509,7 @@ class Handler(BaseHTTPRequestHandler):
                 if k in hidden:
                     continue
                 d = {x: e[x] for x in ("title", "system", "learn", "time")}
-                d.update(key=k, form="file" in e, doc=k, dir=e["dir"], tp=e["tp"],
+                d.update(key=k, form="file" in e, doc=k, dir=e["dir"], tp=e["tp"], module=EXAMPLE_MODULE.get(k, "solides"),
                          page=f"/files/exemples/{e['dir']}/{e['page']}" if e.get("page") else None)
                 out.append(d)
             return self._send(200, out)

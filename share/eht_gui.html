@@ -150,6 +150,8 @@ if (!window.I18N) (function () {
   #run-top { order: -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   #run-top .open-btn { margin: 0; }
   @media (max-width: 900px) { body.mod-mol main > *, body.mod-mol #form > *, body.mod-mol #rightcol > * { grid-column: 1 !important; grid-row: auto !important; } }
+  /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
+  header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
 </style>
 </head>
 <body>
@@ -1084,9 +1086,11 @@ function showModule(mod, list, loaded) {
     document.querySelector("main").before(top);
     $("btn-run").insertAdjacentHTML("afterend", `<div id="run-top"><span id="run-top-status" class="status"></span><span id="run-top-open"></span></div>`);
   }
+  // liste « Exemples (TP)… » : seulement les exemples du module (module de chaque exemple donné par le serveur)
+  const inMod = k => { const e = list.find(x => x.key === k); return e && e.module ? e.module === mod : M.ex.includes(k); };
+  for (const o of [...$("ex-sel").options]) if (o.value && !inMod(o.value)) o.remove();
   if (M.mol) {                                            // molécules seules : notions périodiques masquées
     document.body.classList.add("mod-mol");
-    for (const o of [...$("ex-sel").options]) if (o.value && !M.ex.includes(o.value)) o.remove();
     $("format").value = "xyz"; $("dim").value = "0"; $("periodic").value = "";
     syncEnabled();
     if ($("structure").value.trim()) schedulePreview(0);   // aperçu refait sans bandes, DOS projetées ni maille
