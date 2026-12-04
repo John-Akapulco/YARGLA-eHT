@@ -129,7 +129,7 @@ if (!window.I18N) (function () {
   /* module « orbitales de fragments » : molécules seules, notions périodiques masquées */
   body.mod-mol .per { display: none !important; }
   body:not(.mod-mol) .molonly { display: none !important; }
-  /* disposition du module : Structure | Fragments en haut, Molécule sous Structure, le reste à droite */
+  /* disposition du module : Structure | Molécule en haut (hauts alignés), Fragments et Réglages sous Structure, Aperçu sous Molécule */
   body.mod-mol #form, body.mod-mol #rightcol { display: contents; }
   body.mod-mol main > * , body.mod-mol #form > *, body.mod-mol #rightcol > * { align-self: start; margin-top: 0; margin-bottom: 0; }
   /* en haut, sur toute la largeur : boutons (Calculer en bleu), puis le panneau du calcul et le lien vers sa page */
@@ -137,10 +137,10 @@ if (!window.I18N) (function () {
   body.mod-mol #form > .actions button { flex: 0 1 260px; }
   body.mod-mol #card-run { grid-column: 1 / -1; grid-row: 2; }
   body.mod-mol #card-struct { grid-column: 1; grid-row: 3; }
-  body.mod-mol #card-frag { grid-column: 2; grid-row: 3; }
-  body.mod-mol #card-xv { grid-column: 1; grid-row: 4 / span 3; }
-  body.mod-mol #card-adv { grid-column: 2; grid-row: 4; }
-  body.mod-mol #card-preview { grid-column: 2; grid-row: 5; }
+  body.mod-mol #card-xv { grid-column: 2; grid-row: 3 / span 2; }
+  body.mod-mol #card-frag { grid-column: 1; grid-row: 4 / span 2; }
+  body.mod-mol #card-adv { grid-column: 1; grid-row: 6; }
+  body.mod-mol #card-preview { grid-column: 2; grid-row: 5 / span 2; }
   body.mod-mol #card-bz { display: none !important; }
   /* module « orbitales cristallines » : barre en haut, Calculer à gauche, juste à côté l'état du calcul et « Ouvrir » */
   #sol-top { display: flex; align-items: center; gap: 10px; padding: 12px 22px 0; flex-wrap: wrap; }
@@ -152,6 +152,14 @@ if (!window.I18N) (function () {
   @media (max-width: 900px) { body.mod-mol main > *, body.mod-mol #form > *, body.mod-mol #rightcol > * { grid-column: 1 !important; grid-row: auto !important; } }
   /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
   header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
+  /* explications des paramètres : bulle au survol (attributs data-tip en français, data-tip-en en anglais) */
+  [data-tip] { cursor: help; }
+  label[data-tip], h2[data-tip], h3[data-tip], summary[data-tip], .tiptext[data-tip] {
+    text-decoration: underline dotted #8fa6c4; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  #ptip { position: fixed; z-index: 1000; display: none; max-width: 460px; padding: 9px 12px; background: #fff;
+          color: #191919; border: 1px solid #c9d6e6; border-radius: 7px; box-shadow: 0 4px 16px #0002;
+          font: 12.5px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: pre-line;
+          pointer-events: none; text-align: start; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -172,38 +180,93 @@ if (!window.I18N) (function () {
 <!-- ======================= colonne de gauche : le formulaire ======================= -->
 <form id="form" onsubmit="return false">
   <div class="card" id="card-struct">
-    <h2><span class="n">1</span> <span data-l="fr">Structure</span><span data-l="en">Structure</span></h2>
+    <h2 data-tip="Structure étudiée : maille cristalline (POSCAR/CONTCAR de VASP, CIF) ou atomes sans maille (XYZ : molécule, ou motif d'une chaîne ou d'une couche).
+poscar2bind.py (ASE) la lit, fixe la périodicité (0D à 3D), écrit les positions en coordonnées cartésiennes (Å) dans les axes du fichier (px, py, pz et d se rapportent donc aux mêmes axes que dans VASP ou LOBSTER) et compte les électrons de valence.
+bind (YAeHMOP) construit ensuite, en base minimale d'orbitales de Slater, H_ii = énergie d'ionisation de valence (paramètre) et H_ij = K·S_ij·(H_ii + H_jj)/2 (Wolfsberg–Helmholz, K = 1,75 ; bind utilise par défaut la forme pondérée, où K est corrigé selon l'écart entre H_ii et H_jj), puis résout H(k)·C = E·S(k)·C à chaque point k.
+Le calcul n'est pas autocohérent : rapide, qualitatif (formes et ordres des orbitales, caractère liant, tendances)." data-tip-en="Structure studied: crystal cell (VASP POSCAR/CONTCAR, CIF) or atoms without a cell (XYZ: molecule, or repeat unit of a chain or layer).
+poscar2bind.py (ASE) reads it, sets the periodicity (0D to 3D), writes the positions in Cartesian coordinates (Å) in the axes of the file (so px, py, pz and d refer to the same axes as in VASP or LOBSTER) and counts the valence electrons.
+bind (YAeHMOP) then builds, in a minimal Slater-orbital basis, H_ii = valence ionization energy (parameter) and H_ij = K·S_ij·(H_ii + H_jj)/2 (Wolfsberg–Helmholz, K = 1.75; by default bind uses the weighted form, where K is corrected according to the difference between H_ii and H_jj), and solves H(k)·C = E·S(k)·C at each k-point.
+The calculation is not self-consistent: fast and qualitative (orbital shapes and ordering, bonding character, trends)." data-tip-mol="Molécule étudiée : fichier XYZ (nombre d&#x27;atomes, ligne de titre, puis « élément x y z » en Å), sans maille ni vecteur de répétition.
+poscar2bind.py (ASE) la lit, écrit les positions cartésiennes (Å) dans les axes du fichier (px, py, pz et les d se rapportent à ces axes) et compte les électrons de valence.
+bind (YAeHMOP) fait un calcul moléculaire (molécule isolée, sans point k) : en base minimale d&#x27;orbitales de Slater, H_ii = énergie d&#x27;ionisation de valence (paramètre) et H_ij = K·S_ij·(H_ii + H_jj)/2 (Wolfsberg–Helmholz, K = 1,75 ; forme pondérée par défaut, où K est corrigé selon l&#x27;écart entre H_ii et H_jj), puis résout H·C = E·S·C.
+Le calcul n&#x27;est pas autocohérent : rapide, qualitatif (formes et ordre des OM, caractère liant, interactions entre fragments)." data-tip-mol-en="Molecule studied: XYZ file (number of atoms, a title line, then “element x y z” in Å), with no cell and no repetition vector.
+poscar2bind.py (ASE) reads it, writes the Cartesian positions (Å) in the axes of the file (px, py, pz and the d orbitals refer to these axes) and counts the valence electrons.
+bind (YAeHMOP) runs a molecular calculation (isolated molecule, no k-point): in a minimal Slater-orbital basis, H_ii = valence ionization energy (parameter) and H_ij = K·S_ij·(H_ii + H_jj)/2 (Wolfsberg–Helmholz, K = 1.75; weighted form by default, where K is corrected for the gap between H_ii and H_jj), then solves H·C = E·S·C.
+The calculation is not self-consistent: fast and qualitative (shapes and order of the MOs, bonding character, interactions between fragments)."><span class="n">1</span> <span data-l="fr">Structure</span><span data-l="en">Structure</span></h2>
     <div class="row">
-      <input type="file" id="file" accept=".cif,.vasp,.poscar,.xyz,*">
-      <select id="ex-sel"><option value="" data-en="Examples (TP)…">Exemples (TP)…</option></select>
+      <input data-tip="Fichier de structure (5 Mo au plus), lu dans le navigateur et recopié dans l'éditeur ci-dessous.
+Le format est déduit de l'extension : .cif → CIF, .xyz → XYZ, sinon POSCAR. Le nom du calcul est tiré du nom du fichier (« phase » pour POSCAR/CONTCAR), sauf si vous l'avez déjà modifié." data-tip-en="Structure file (5 MB at most), read in the browser and copied into the editor below.
+The format is guessed from the extension: .cif → CIF, .xyz → XYZ, otherwise POSCAR. The run name is taken from the file name (“phase” for POSCAR/CONTCAR), unless you have already changed it." type="file" id="file" accept=".cif,.vasp,.poscar,.xyz,*">
+      <select data-tip="Exemples des fiches de TP : en charger un remplit l'éditeur, le format, le nom du calcul et toutes les options du formulaire (avec, le cas échéant, son fichier de paramètres eHT ajustés).
+Les réglages en cours sont d'abord remis à leurs valeurs par défaut, puis remplacés par ceux de l'exemple." data-tip-en="Examples from the lab sheets: loading one fills the editor, the format, the run name and all the form options (with, when there is one, its fitted eHT parameter file).
+The current settings are first reset to their defaults, then replaced by those of the example." id="ex-sel"><option value="" data-en="Examples (TP)…">Exemples (TP)…</option></select>
     </div>
     <div class="row">
-      <label><span data-l="fr">Format</span><span data-l="en">Format</span> <select id="format">
+      <label data-tip="Format du texte de l'éditeur, transmis à ASE (option --format de poscar2bind.py).
+• POSCAR / CONTCAR : maille et positions ; la périodicité est déduite du vide (voir « Périodicité »).
+• CIF : maille et positions, lues par ASE.
+• XYZ : atomes sans maille → molécule (0D) ; chaîne (1D) ou couche (2D) si vous donnez un ou deux vecteurs de répétition (périodicité 1D ou 2D)." data-tip-en="Format of the editor text, passed to ASE (poscar2bind.py --format option).
+• POSCAR / CONTCAR: cell and positions; the periodicity is deduced from the vacuum (see “Periodicity”).
+• CIF: cell and positions, read by ASE.
+• XYZ: atoms without a cell → molecule (0D); chain (1D) or layer (2D) if you give one or two repetition vectors (1D or 2D periodicity)." data-tip-mol="Format du texte de l&#x27;éditeur, transmis à ASE (option --format de poscar2bind.py).
+Pour une molécule : XYZ (atomes sans maille → molécule isolée, 0D). Les formats POSCAR et CIF décrivent des cristaux : ils servent dans les modules « orbitales cristallines » et « molécules en surface »." data-tip-mol-en="Format of the editor text, passed to ASE (poscar2bind.py --format option).
+For a molecule: XYZ (atoms with no cell → isolated molecule, 0D). The POSCAR and CIF formats describe crystals: they are used in the “crystal orbitals” and “molecules at surfaces” modules."><span data-l="fr">Format</span><span data-l="en">Format</span> <select id="format">
         <option value="vasp">POSCAR / CONTCAR (VASP)</option>
         <option value="cif">CIF</option>
         <option value="xyz" data-en="XYZ (molecule, chain, layer)">XYZ (molécule, chaîne, couche)</option></select></label>
-      <label class="per"><span data-l="fr">Périodicité</span><span data-l="en">Periodicity</span> <select id="dim">
+      <label data-tip="Nombre de directions périodiques du calcul bind : 3D cristal, 2D couche ou feuillet, 1D chaîne, 0D molécule (mot-clé Molecular : ni réseau, ni points k, ni bandes).
+auto : une direction de la maille est non périodique si la structure y laisse un vide d'au moins 6 Å (feuillet, chaîne ou molécule dans une boîte VASP) ; un fichier sans maille (XYZ) est une molécule.
+2D ou 1D imposé : les directions périodiques sont celles où le vide est le plus petit. Avec un XYZ, 1D ou 2D fait apparaître les champs des vecteurs de répétition ; 3D n'est pas proposé.
+Le long des directions non périodiques, les atomes sont regroupés pour que le feuillet ou la molécule ne soit pas coupé par le bord de la maille ; seuls les vecteurs périodiques sont envoyés à bind (le vide ne coûte rien)." data-tip-en="Number of periodic directions of the bind calculation: 3D crystal, 2D layer or slab, 1D chain, 0D molecule (Molecular keyword: no lattice, no k-points, no bands).
+auto: a cell direction is non-periodic when the structure leaves a vacuum of at least 6 Å along it (slab, chain or molecule in a VASP box); a file without a cell (XYZ) is a molecule.
+Forced 2D or 1D: the periodic directions are those with the smallest vacuum. With an XYZ file, 1D or 2D shows the repetition-vector fields; 3D is not offered.
+Along non-periodic directions the atoms are gathered so that the slab or molecule is not cut by the cell boundary; only the periodic vectors are sent to bind (the vacuum costs nothing)." class="per"><span data-l="fr">Périodicité</span><span data-l="en">Periodicity</span> <select id="dim">
         <option value="auto">auto</option>
         <option value="3">3D</option><option value="2">2D</option><option value="1">1D</option><option value="0">0D</option></select></label>
-      <label class="per"><span data-l="fr">directions</span><span data-l="en">directions</span> <input type="text" id="periodic" size="4"
+      <label data-tip="Directions périodiques imposées, en lettres des vecteurs de la maille : ab (couche), c (chaîne), abc, ou none (molécule) ; option --periodic.
+Prioritaire sur « Périodicité » ; sans effet pour un fichier XYZ. Les vecteurs de réseau de bind sont pris dans l'ordre a, b, c (ex. ac → vecteurs a et c).
+poscar2bind.py avertit si une direction déclarée périodique contient un vide d'au moins 6 Å, ou si une direction non périodique n'a presque pas de vide (structure coupée)." data-tip-en="Forced periodic directions, as letters of the cell vectors: ab (layer), c (chain), abc, or none (molecule); --periodic option.
+Takes precedence over “Periodicity”; no effect for an XYZ file. bind's lattice vectors are taken in the order a, b, c (e.g. ac → vectors a and c).
+poscar2bind.py warns when a direction declared periodic contains a vacuum of at least 6 Å, or when a non-periodic direction has almost no vacuum (structure cut)." class="per"><span data-l="fr">directions</span><span data-l="en">directions</span> <input type="text" id="periodic" size="4"
         placeholder="ab, c…" data-en-placeholder="ab, c…"></label>
-      <label title="Électrons = somme des électrons de valence − charge (+1 retire un électron par maille)"
-        data-en-title="Electrons = sum of valence electrons − charge (+1 removes one electron per cell)"><span data-l="fr">Charge du système</span><span data-l="en">System charge</span>
+      <label data-tip="Charge de la maille (ou de la molécule) ; option --charge.
+Électrons = somme des électrons de valence − charge (+1 retire un électron par maille, −1 en ajoute un). Les électrons de valence de chaque élément sont ceux de eht_parms.dat ou du fichier de paramètres ajustés.
+En eHT, H ne dépend pas de l'occupation (calcul non autocohérent) : la charge ne déplace pas les niveaux, elle change leur remplissage (niveau de Fermi, populations, COOP intégrées). De −50 à +50.
+Avec des fragments, la somme de leurs charges doit être égale à cette charge." data-tip-en="Charge of the cell (or of the molecule); --charge option.
+Electrons = sum of valence electrons − charge (+1 removes one electron per cell, −1 adds one). The valence electrons of each element are those of eht_parms.dat or of the fitted parameter file.
+In eHT, H does not depend on the occupation (non-self-consistent calculation): the charge does not shift the levels, it changes their filling (Fermi level, populations, integrated COOP). From −50 to +50.
+With fragments, the sum of their charges must equal this charge." data-tip-mol="Charge de la molécule ; option --charge.
+Électrons = somme des électrons de valence − charge (+1 retire un électron, −1 en ajoute un). Les électrons de valence de chaque élément sont ceux de eht_parms.dat ou du fichier de paramètres ajustés.
+En eHT, H ne dépend pas de l&#x27;occupation (calcul non autocohérent) : la charge ne déplace pas les niveaux, elle change leur remplissage (HO, BV, populations).
+De −50 à +50. Avec des fragments, la somme de leurs charges doit être égale à cette charge." data-tip-mol-en="Charge of the molecule; --charge option.
+Electrons = sum of valence electrons − charge (+1 removes one electron, −1 adds one). The valence electrons of each element are those of eht_parms.dat or of the fitted-parameter file.
+In eHT, H does not depend on the occupation (non-self-consistent calculation): the charge does not shift the levels, it changes their filling (HOMO, LUMO, populations).
+From −50 to +50. With fragments, the sum of their charges must equal this charge."><span data-l="fr">Charge du système</span><span data-l="en">System charge</span>
         <input type="number" id="charge" value="0" step="1" min="-50" max="50" style="width:60px"></label>
-      <label><span data-l="fr">Nom du calcul</span><span data-l="en">Run name</span> <input type="text" id="name" placeholder="phase" size="14"></label>
+      <label data-tip="Nom du dossier du calcul dans votre espace et des fichiers produits (NOM.bind, NOM.bind.out, NOM_view.html…). Lettres, chiffres et _ . + - ; vide : « phase ».
+Un calcul du même nom réutilise le même dossier : bind n'est relancé que si l'entrée bind a changé (sinon NOM.bind.out est conservé), la page de résultats est refaite. Changez de nom pour garder deux versions côte à côte." data-tip-en="Name of the run folder in your space and of the files produced (NAME.bind, NAME.bind.out, NAME_view.html…). Letters, digits and _ . + -; empty: “phase”.
+A run with the same name reuses the same folder: bind is only rerun if the bind input has changed (otherwise NAME.bind.out is kept), the results page is rebuilt. Change the name to keep two versions side by side."><span data-l="fr">Nom du calcul</span><span data-l="en">Run name</span> <input type="text" id="name" placeholder="phase" size="14"></label>
     </div>
     <div class="row per" id="vec-row" hidden>
-      <span><span data-l="fr">Vecteurs de répétition (Å)</span><span data-l="en">Repetition vectors (Å)</span></span>
-      <label>a <input type="number" class="k3" id="va1" step="any"> <input type="number" class="k3" id="va2" step="any">
+      <span class="tiptext" data-tip="Vecteurs de translation (Å, coordonnées cartésiennes) d'une chaîne (a seul, 1D) ou d'une couche (a et b, 2D) décrite par les atomes d'un seul motif, sans maille ni vide ; option --vectors.
+Ils sont envoyés tels quels à bind comme vecteurs de réseau. Ils doivent être linéairement indépendants et mesurer au moins 0,5 Å.
+On peut aussi les écrire sur la ligne de commentaire du XYZ : vectors=&quot;ax ay az; bx by bz&quot; ; ils sont alors recopiés ici." data-tip-en="Translation vectors (Å, Cartesian coordinates) of a chain (a only, 1D) or a layer (a and b, 2D) described by the atoms of one repeat unit, without a cell or vacuum; --vectors option.
+They are sent as they are to bind as lattice vectors. They must be linearly independent and at least 0.5 Å long.
+They can also be written on the comment line of the XYZ file: vectors=&quot;ax ay az; bx by bz&quot;; they are then copied here."><span data-l="fr">Vecteurs de répétition (Å)</span><span data-l="en">Repetition vectors (Å)</span></span>
+      <label data-tip="Vecteur de répétition a : composantes x, y, z en Å (pas de la chaîne, ou premier vecteur de la couche)." data-tip-en="Repetition vector a: x, y, z components in Å (period of the chain, or first vector of the layer).">a <input type="number" class="k3" id="va1" step="any"> <input type="number" class="k3" id="va2" step="any">
         <input type="number" class="k3" id="va3" step="any"></label>
-      <label id="vb-l">b <input type="number" class="k3" id="vb1" step="any"> <input type="number" class="k3" id="vb2" step="any">
+      <label data-tip="Vecteur de répétition b (couche 2D seulement) : composantes x, y, z en Å, non colinéaire à a." data-tip-en="Repetition vector b (2D layer only): x, y, z components in Å, not collinear with a." id="vb-l">b <input type="number" class="k3" id="vb1" step="any"> <input type="number" class="k3" id="vb2" step="any">
         <input type="number" class="k3" id="vb3" step="any"></label>
     </div>
-    <textarea id="structure" spellcheck="false"
+    <textarea data-tip="Texte de la structure, modifiable : c'est lui (et non le fichier d'origine) qui est envoyé au calcul. Toute modification relance l'aperçu (poscar2bind.py seul, sans bind).
+L'ordre des atomes de ce texte donne leurs numéros (à partir de 1), utilisés dans le champ « Fragments »." data-tip-en="Structure text, editable: this text (not the original file) is sent to the calculation. Any change reruns the preview (poscar2bind.py only, without bind).
+The order of the atoms in this text gives their numbers (from 1), used in the “Fragments” field." id="structure" spellcheck="false"
       placeholder="Choisissez un fichier, ou collez ici le contenu d'un POSCAR ou d'un CIF."
       data-en-placeholder="Choose a file, or paste the contents of a POSCAR or CIF file here."></textarea>
     <div class="row" id="save-row">
-      <label><span data-l="fr">Enregistrer sous</span><span data-l="en">Save as</span>
+      <label data-tip="Nom du fichier enregistré dans votre espace avec le texte de l'éditeur (et, pour un XYZ, les vecteurs de répétition écrits sur sa ligne de commentaire). L'extension suit le format choisi.
+Vide : nom du calcul suivi de _modif." data-tip-en="Name of the file saved in your space with the editor text (and, for an XYZ file, the repetition vectors written on its comment line). The extension follows the chosen format.
+Empty: run name followed by _modif."><span data-l="fr">Enregistrer sous</span><span data-l="en">Save as</span>
         <input type="text" id="save-name" size="20" placeholder="nom_du_fichier" data-en-placeholder="file_name"></label>
       <button type="button" id="btn-save" title="Enregistre la structure telle qu'elle est dans l'éditeur (et, pour un XYZ, les vecteurs de répétition) dans votre espace"
         data-en-title="Saves the structure as it is in the editor (and, for an XYZ file, the repetition vectors) in your space"><span data-l="fr">Enregistrer dans mon espace</span><span data-l="en">Save to my space</span></button>
@@ -222,7 +285,11 @@ if (!window.I18N) (function () {
       <code>vectors="2.46 0 0; -1.23 2.1304 0"</code>.</span></p>
     <p class="help"><span data-l="fr">Un calcul du même nom est refait dans le même dossier : bind n'est relancé que si l'entrée a changé.</span><span data-l="en">A run with the same name reuses the same folder: bind is only rerun if the input has changed.</span></p>
     <div class="row">
-      <label><span data-l="fr">Paramètres eHT ajustés</span><span data-l="en">Fitted eHT parameters</span> <input type="file" id="parms-file" accept=".parms,.dat,.txt,*"></label>
+      <label data-tip="Paramètres eHT propres à certains éléments (facultatif, 1 Mo au plus), au format de eht_parms.dat, une ligne par couche : symbole, Z, électrons de valence, nombre de ζ, n, l (s, p, d), H_ii (eV), ζ1, ζ2, c1, c2 (orbitales de Slater ; double ζ possible pour d).
+Option --params : ces éléments sont écrits dans une section Parameters de l'entrée bind ; les autres gardent les paramètres standard de eht_parms.dat.
+Les H_ii (énergies d'ionisation de valence) placent les niveaux atomiques ; les exposants ζ fixent l'extension des orbitales, donc les recouvrements S_ij et la largeur des bandes. Des paramètres ajustés sur des bandes DFT (ex. Na_PBE.parms) rendent l'eHT plus quantitatif. Orbitales f non gérées." data-tip-en="eHT parameters for some elements (optional, 1 MB at most), in eht_parms.dat format, one line per shell: symbol, Z, valence electrons, number of ζ, n, l (s, p, d), H_ii (eV), ζ1, ζ2, c1, c2 (Slater orbitals; double ζ possible for d).
+--params option: these elements are written into a Parameters section of the bind input; the others keep the standard parameters of eht_parms.dat.
+The H_ii (valence ionization energies) place the atomic levels; the ζ exponents set the extent of the orbitals, hence the overlaps S_ij and the band widths. Parameters fitted to DFT bands (e.g. Na_PBE.parms) make eHT more quantitative. f orbitals are not handled."><span data-l="fr">Paramètres eHT ajustés</span><span data-l="en">Fitted eHT parameters</span> <input type="file" id="parms-file" accept=".parms,.dat,.txt,*"></label>
       <span id="parms-info" class="help"></span>
       <button type="button" id="parms-clear" hidden><span data-l="fr">Retirer</span><span data-l="en">Remove</span></button>
     </div>
@@ -232,13 +299,25 @@ if (!window.I18N) (function () {
   </div>
 
   <div class="card per">
-    <h2><span class="n">2</span> <span data-l="fr">Points k</span><span data-l="en">k-points</span> <span class="hint"><span data-l="fr">pour la DOS et le COOP</span><span data-l="en">for the DOS and COOP</span></span></h2>
+    <h2 data-tip="Échantillonnage de la zone de Brillouin pour les propriétés moyennes : DOS, DOS projetées, COOP et −HP, niveau de Fermi, occupations des orbitales de fragments (sections Average Properties et K Points de bind).
+Grille régulière de Monkhorst–Pack (centrée en Γ par défaut), réduite SEULEMENT par le renversement du temps (k ≡ −k, exact pour un hamiltonien réel) et non par le groupe d'espace : les COOP de chaque liaison n'ont pas à être symétrisées.
+Une grille plus dense donne des courbes plus lisses et un niveau de Fermi plus juste ; le temps de calcul croît comme le nombre de points (affiché dans l'aperçu).
+Le chemin des bandes (carte 3) ne dépend pas de cette grille." data-tip-en="Brillouin-zone sampling for the averaged properties: DOS, projected DOS, COOP and −HP, Fermi level, fragment-orbital occupations (bind's Average Properties and K Points sections).
+Regular Monkhorst–Pack mesh (Γ-centred by default), reduced ONLY by time reversal (k ≡ −k, exact for a real Hamiltonian), not by the space group: the COOP of each bond needs no symmetrization.
+A denser mesh gives smoother curves and a more accurate Fermi level; the run time grows with the number of points (shown in the preview).
+The band path (card 3) does not depend on this mesh."><span class="n">2</span> <span data-l="fr">Points k</span><span data-l="en">k-points</span> <span class="hint"><span data-l="fr">pour la DOS et le COOP</span><span data-l="en">for the DOS and COOP</span></span></h2>
     <div class="row">
-      <label><input type="radio" name="kmode" value="spacing" checked> <span data-l="fr">densité (KSPACING)</span><span data-l="en">density (KSPACING)</span></label>
+      <label data-tip="Densité de points k à la manière de VASP (KSPACING, Å⁻¹, 2π inclus) : n_i = plafond(|b_i| / KSPACING), b_i vecteurs du réseau réciproque des directions périodiques ; option --kspacing.
+Plus KSPACING est petit, plus la grille est dense. Défaut 0,30 Å⁻¹ ; 0,15 à 0,20 pour un métal ou des COOP plus fines. Bornes : 0,05 à 2.
+Minimum imposé en basse dimension (calcul rapide, pics de van Hove nets) : 400 points pour une chaîne (1D), 48 par direction pour une couche (2D)." data-tip-en="VASP-like k-point density (KSPACING, Å⁻¹, 2π included): n_i = ceiling(|b_i| / KSPACING), b_i reciprocal-lattice vectors of the periodic directions; --kspacing option.
+The smaller KSPACING, the denser the mesh. Default 0.30 Å⁻¹; 0.15 to 0.20 for a metal or finer COOP. Bounds: 0.05 to 2.
+Minimum enforced in low dimension (fast, sharp van Hove peaks): 400 points for a chain (1D), 48 per direction for a layer (2D)."><input type="radio" name="kmode" value="spacing" checked> <span data-l="fr">densité (KSPACING)</span><span data-l="en">density (KSPACING)</span></label>
       <input type="number" id="kspacing" value="0.30" step="0.05" min="0.05" max="2"> Å⁻¹
     </div>
     <div class="row">
-      <label><input type="radio" name="kmode" value="mesh"> <span data-l="fr">grille</span><span data-l="en">mesh</span></label>
+      <label data-tip="Grille imposée n1 × n2 × n3 le long de a, b, c ; option --kmesh. Les valeurs des directions non périodiques sont ignorées (champs grisés après l'aperçu). Chaque n de 1 à 2000, produit ≤ 20 000.
+Pour un échantillonnage homogène, prendre n_i à peu près inversement proportionnel à la longueur du vecteur a_i (n_i·a_i ≈ 20 Å correspond à peu près à KSPACING = 0,3 Å⁻¹ pour une maille orthogonale)." data-tip-en="Fixed n1 × n2 × n3 mesh along a, b, c; --kmesh option. Values along non-periodic directions are ignored (fields greyed out after the preview). Each n from 1 to 2000, product ≤ 20,000.
+For a uniform sampling, take n_i roughly inversely proportional to the length of vector a_i (n_i·a_i ≈ 20 Å corresponds roughly to KSPACING = 0.3 Å⁻¹ for an orthogonal cell)."><input type="radio" name="kmode" value="mesh"> <span data-l="fr">grille</span><span data-l="en">mesh</span></label>
       <input type="number" class="k3" id="kmesh1" value="8" min="1" max="2000">×
       <input type="number" class="k3" id="kmesh2" value="8" min="1" max="2000">×
       <input type="number" class="k3" id="kmesh3" value="8" min="1" max="2000">
@@ -247,19 +326,33 @@ if (!window.I18N) (function () {
       donne le nombre de points k obtenu.</span><span data-l="en">The smaller KSPACING, the denser the mesh (2π included, as in VASP). The preview
       shows the resulting number of k-points.</span></p>
     <div class="row">
-      <label><input type="checkbox" id="mp_shift"> <span data-l="fr">grille décalée (Monkhorst-Pack)</span><span data-l="en">shifted mesh (Monkhorst-Pack)</span></label>
-      <label><input type="checkbox" id="primitive"> <span data-l="fr">maille primitive</span><span data-l="en">primitive cell</span></label>
+      <label data-tip="Grille de Monkhorst–Pack d'origine : décalée d'un demi-pas dans les directions où n est pair ; option --mp-shift. Par défaut la grille est centrée en Γ (Γ en fait partie). Pour n impair, les deux grilles sont identiques.
+La grille décalée évite les points de haute symétrie ; la grille centrée contient Γ, où se trouvent souvent les bords de bande." data-tip-en="Original Monkhorst–Pack mesh: shifted by half a step along directions where n is even; --mp-shift option. By default the mesh is Γ-centred (Γ belongs to it). For odd n both meshes are identical.
+The shifted mesh avoids high-symmetry points; the centred mesh contains Γ, where band edges often lie."><input type="checkbox" id="mp_shift"> <span data-l="fr">grille décalée (Monkhorst-Pack)</span><span data-l="en">shifted mesh (Monkhorst-Pack)</span></label>
+      <label data-tip="Remplace la maille par la maille primitive standard (spglib 2.6, standardize_cell, tolérance 10⁻³ Å) ; option --primitive. Cristaux 3D seulement.
+Moins d'atomes : H(k) plus petite, calcul plus rapide, bandes non repliées et chemin standard adapté au réseau de Bravais.
+La maille est standardisée : son orientation et l'ordre des atomes peuvent changer (attention aux numéros d'atomes des fragments et aux axes de px, py, pz)." data-tip-en="Replaces the cell by the standard primitive cell (spglib 2.6, standardize_cell, tolerance 10⁻³ Å); --primitive option. 3D crystals only.
+Fewer atoms: smaller H(k), faster run, unfolded bands and a standard path suited to the Bravais lattice.
+The cell is standardized: its orientation and the order of the atoms may change (watch the atom numbers of fragments and the px, py, pz axes)."><input type="checkbox" id="primitive"> <span data-l="fr">maille primitive</span><span data-l="en">primitive cell</span></label>
     </div>
   </div>
 
   <div class="card per">
-    <h2><span class="n">3</span> <span data-l="fr">Structure de bandes</span><span data-l="en">Band structure</span></h2>
+    <h2 data-tip="Énergies E_n(k) le long d'un chemin entre points de haute symétrie de la zone de Brillouin (section Band de bind), chaque segment étant échantillonné régulièrement.
+La page de résultats en tire les bandes, les fat bands (poids des orbitales), les orbitales cristallines aux points spéciaux, le gap et les masses effectives. Le gap n'est cherché que le long de ce chemin." data-tip-en="Energies E_n(k) along a path between high-symmetry points of the Brillouin zone (bind's Band section), each segment being sampled regularly.
+The results page derives from it the bands, the fat bands (orbital weights), the crystal orbitals at the special points, the gap and the effective masses. The gap is only searched along this path."><span class="n">3</span> <span data-l="fr">Structure de bandes</span><span data-l="en">Band structure</span></h2>
     <div class="row">
-      <label><input type="checkbox" id="band" checked> <span data-l="fr">calculer les bandes</span><span data-l="en">compute the bands</span></label>
-      <label><span data-l="fr">points par segment</span><span data-l="en">points per segment</span> <input type="number" id="band_npts" value="30" min="5" max="200"></label>
+      <label data-tip="Calcule la structure de bandes. Décoché (option --no-band) : ni bandes ni fat bands, et les orbitales cristallines ne sont calculées qu'en Γ. DOS et COOP restent calculées sur la grille de points k." data-tip-en="Computes the band structure. Unchecked (--no-band option): no bands and no fat bands, and the crystal orbitals are computed at Γ only. DOS and COOP are still computed on the k-point mesh."><input type="checkbox" id="band" checked> <span data-l="fr">calculer les bandes</span><span data-l="en">compute the bands</span></label>
+      <label data-tip="Nombre de points k par segment du chemin ; option --band-npts, de 5 à 200, défaut 30.
+Plus de points : bandes plus lisses, croisements et extrema mieux résolus (masses effectives), coût proportionnel. Les fat bands sont abandonnées si (points du chemin) × (orbitales)² dépasse 3·10⁷." data-tip-en="Number of k-points per path segment; --band-npts option, 5 to 200, default 30.
+More points: smoother bands, better resolved crossings and extrema (effective masses), proportional cost. Fat bands are dropped when (path points) × (orbitals)² exceeds 3·10⁷."><span data-l="fr">points par segment</span><span data-l="en">points per segment</span> <input type="number" id="band_npts" value="30" min="5" max="200"></label>
     </div>
     <div class="row">
-      <label><span data-l="fr">chemin</span><span data-l="en">path</span> <input type="text" id="path" placeholder="automatique" data-en-placeholder="automatic" size="20"></label>
+      <label data-tip="Chemin en notation ASE : lettres des points spéciaux (G = Γ), une virgule coupe le chemin (ex. GXWKGL,UX) ; option --path. Lettres, chiffres et virgules seulement.
+Vide : chemin standard de Setyawan et Curtarolo (2010) choisi par ASE selon le réseau de Bravais, aussi pour une couche ou une chaîne ; il est affiché dans l'aperçu et dans la zone de Brillouin.
+bind relie les points à la suite : le segment de « saut » d'une coupure est calculé, puis retiré de la figure." data-tip-en="Path in ASE notation: letters of the special points (G = Γ), a comma breaks the path (e.g. GXWKGL,UX); --path option. Letters, digits and commas only.
+Empty: the standard Setyawan–Curtarolo (2010) path chosen by ASE from the Bravais lattice, also for a layer or a chain; it is shown in the preview and in the Brillouin zone.
+bind joins the points in sequence: the “jump” segment of a break is computed, then removed from the figure."><span data-l="fr">chemin</span><span data-l="en">path</span> <input type="text" id="path" placeholder="automatique" data-en-placeholder="automatic" size="20"></label>
     </div>
     <p class="help"><span data-l="fr">Notation ASE : <code>GXWKGL,UX</code> (G = Γ, la virgule coupe le chemin). Vide : chemin
       standard de Setyawan et Curtarolo, affiché dans l'aperçu.</span><span data-l="en">ASE notation: <code>GXWKGL,UX</code> (G = Γ, a comma breaks the path). Empty: the standard
@@ -267,8 +360,20 @@ if (!window.I18N) (function () {
   </div>
 
   <div class="card" id="card-frag">
-    <h2 class="per"><span class="n">4</span> <span data-l="fr">DOS projetées et liaisons</span><span data-l="en">Projected DOS and bonds</span></h2>
-    <h2 class="molonly"><span class="n">2</span> <span data-l="fr">Fragments, diagramme d'interaction et diagramme d'OM</span><span data-l="en">Fragments, interaction diagram and MO diagram</span></h2>
+    <h2 data-tip="Analyse de la structure électronique en fonction de l'énergie :
+• DOS projetées : part d'un élément, d'un atome ou d'une orbitale dans la densité d'états (répartition de Mulliken des états) ;
+• COOP (Hoffmann) et −HP (analogue eHT de −COHP) : caractère liant (&gt; 0) ou antiliant (&lt; 0) des états pour un type de liaison ;
+• fragments : orbitales de fragments (molécule adsorbée, ligands…) et leurs interactions avec le reste du système.
+Le critère de liaison sert aux COOP, au découpage « auto » en fragments et au dessin de la structure." data-tip-en="Analysis of the electronic structure as a function of energy:
+• projected DOS: share of an element, an atom or an orbital in the density of states (Mulliken partitioning of the states);
+• COOP (Hoffmann) and −HP (eHT analogue of −COHP): bonding (&gt; 0) or antibonding (&lt; 0) character of the states for a bond type;
+• fragments: fragment orbitals (adsorbed molecule, ligands…) and their interactions with the rest of the system.
+The bond criterion is used for the COOP, the “auto” fragment split and the drawing of the structure." class="per"><span class="n">4</span> <span data-l="fr">DOS projetées et liaisons</span><span data-l="en">Projected DOS and bonds</span></h2>
+    <h2 data-tip="Méthode des orbitales de fragments (FMO) de bind : on calcule les orbitales moléculaires de chaque fragment isolé, à sa géométrie dans la molécule, puis on écrit les OM de la molécule dans la base de ces orbitales de fragments.
+On voit ainsi quelles orbitales de fragments interagissent (recouvrement, écart d'énergie), comment elles se mélangent dans chaque OM, et leur occupation dans la molécule : donation (orbitale occupée d'un fragment qui se vide en partie) et rétrodonation (orbitale vacante qui se remplit en partie).
+Chaque fragment a ses propres électrons : électrons de valence − charge du fragment." data-tip-en="bind's fragment molecular orbital (FMO) method: the molecular orbitals of each isolated fragment are computed, at its geometry in the molecule, then the MOs of the molecule are written in the basis of these fragment orbitals.
+This shows which fragment orbitals interact (overlap, energy gap), how they mix in each MO, and their occupation in the molecule: donation (an occupied fragment orbital that partly empties) and back-donation (a vacant orbital that partly fills).
+Each fragment has its own electrons: valence electrons − fragment charge." class="molonly"><span class="n">2</span> <span data-l="fr">Fragments, diagramme d'interaction et diagramme d'OM</span><span data-l="en">Fragments, interaction diagram and MO diagram</span></h2>
     <p class="help molonly"><span data-l="fr">La molécule est découpée en fragments ; la page de résultats montre le diagramme
       d'interaction (orbitales des fragments isolés, OM de la molécule, traits pleins pour les contributions majoritaires,
       pointillés pour les minoritaires), le diagramme d'OM, les étiquettes de symétrie, les OM dessinées et l'occupation des
@@ -277,7 +382,19 @@ if (!window.I18N) (function () {
       contributions, dashed for minor ones), the MO diagram, symmetry labels, drawn MOs and the occupation of the fragment
       orbitals (donation, back-donation).</span></p>
     <div class="row per">
-      <label><span data-l="fr">DOS projetées</span><span data-l="en">Projected DOS</span> <select id="pdos">
+      <label data-tip="DOS projetées écrites dans l'entrée bind (option --pdos), une courbe par projection :
+• par élément et par s, p, d (défaut) : une courbe par couche de chaque élément (C-s, C-p…) ;
+• par élément et par orbitale : s, px, py, pz, dx2y2, dz2, dxy, dxz, dyz de chaque élément (axes cartésiens du fichier) ;
+• par élément : toutes les orbitales des atomes de l'élément ;
+• par atome : une courbe par atome (petites mailles) ;
+• aucune.
+Les projections d'une même partition s'additionnent pour redonner la DOS totale. Avec des fragments, une DOS projetée sur chaque orbitale de fragment est ajoutée (fragments finis de 40 orbitales au plus)." data-tip-en="Projected DOS written into the bind input (--pdos option), one curve per projection:
+• by element and by s, p, d (default): one curve per shell of each element (C-s, C-p…);
+• by element and by orbital: s, px, py, pz, dx2y2, dz2, dxy, dxz, dyz of each element (Cartesian axes of the file);
+• by element: all orbitals of the atoms of the element;
+• by atom: one curve per atom (small cells);
+• none.
+The projections of one partition add up to the total DOS. With fragments, a DOS projected on each fragment orbital is added (finite fragments with at most 40 orbitals)."><span data-l="fr">DOS projetées</span><span data-l="en">Projected DOS</span> <select id="pdos">
         <option value="element-l" data-en="by element and by s, p, d">par élément et par s, p, d</option>
         <option value="orbital" data-en="by element and by orbital (s, px, py, pz, d…)">par élément et par orbitale (s, px, py, pz, d…)</option>
         <option value="element" data-en="by element">par élément</option>
@@ -285,27 +402,53 @@ if (!window.I18N) (function () {
         <option value="none" data-en="none">aucune</option></select></label>
     </div>
     <div class="row per">
-      <label><input type="checkbox" id="fatorb"> <span data-l="fr">fat bands par orbitale (C-px, C-py, C-pz… au lieu de C-s, C-p)</span><span data-l="en">fat bands by orbital (C-px, C-py, C-pz… instead of C-s, C-p)</span></label>
+      <label data-tip="Fat bands : chaque bande est tracée avec un poids égal à la population de Mulliken d'un groupe d'orbitales dans l'état, calculée par un calcul bind supplémentaire le long du chemin (option -fatorb de yargla-eht).
+Par défaut, un groupe par élément et par couche (C-s, C-p, C-d) ; coché : un groupe par orbitale (C-px, C-py, C-pz, d…), par exemple pour suivre les bandes π (pz) d'un feuillet. 64 groupes au plus.
+Inactif sans bandes ou avec « sans fat bands »." data-tip-en="Fat bands: each band is drawn with a weight equal to the Mulliken population of a group of orbitals in the state, obtained from an extra bind run along the path (yargla-eht -fatorb option).
+By default, one group per element and shell (C-s, C-p, C-d); checked: one group per orbital (C-px, C-py, C-pz, d…), for example to follow the π (pz) bands of a sheet. 64 groups at most.
+Disabled without bands or with “no fat bands”."><input type="checkbox" id="fatorb"> <span data-l="fr">fat bands par orbitale (C-px, C-py, C-pz… au lieu de C-s, C-p)</span><span data-l="en">fat bands by orbital (C-px, C-py, C-pz… instead of C-s, C-p)</span></label>
     </div>
     <div class="row per">
-      <label><input type="checkbox" id="coop" checked> <span data-l="fr">COOP des liaisons</span><span data-l="en">bond COOP</span></label>
-      <label><input type="checkbox" id="cohp" checked> <span data-l="fr">et populations de Hamilton (−HP ≈ −COHP)</span><span data-l="en">and Hamilton populations (−HP ≈ −COHP)</span></label>
+      <label data-tip="COOP (crystal orbital overlap population, Hoffmann) : densité d'états pondérée par la population de recouvrement d'une liaison A–B,
+COOP(E) = Σ_n,k w_k Σ_i∈A Σ_j∈B 2 Re(c*_in c_jn S_ij(k)) δ(E − E_n(k)) (au facteur de spin près).
+COOP &gt; 0 : états liants ; &lt; 0 : antiliants ; ≈ 0 : non liants. Intégrée jusqu'au niveau de Fermi, elle donne la population de recouvrement de Mulliken de la liaison (indice de sa force).
+Les liaisons sont trouvées avec le critère de distance ci-dessous et regroupées par paire d'éléments et par distance (à 0,02 Å près) ; chaque courbe est la moyenne sur les liaisons du groupe (leur nombre par maille est donné dans l'aperçu)." data-tip-en="COOP (crystal orbital overlap population, Hoffmann): density of states weighted by the overlap population of an A–B bond,
+COOP(E) = Σ_n,k w_k Σ_i∈A Σ_j∈B 2 Re(c*_in c_jn S_ij(k)) δ(E − E_n(k)) (up to the spin factor).
+COOP &gt; 0: bonding states; &lt; 0: antibonding; ≈ 0: nonbonding. Integrated up to the Fermi level, it gives the Mulliken overlap population of the bond (an index of its strength).
+Bonds are found with the distance criterion below and grouped by element pair and distance (within 0.02 Å); each curve is the average over the bonds of the group (their number per cell is given in the preview)."><input type="checkbox" id="coop" checked> <span data-l="fr">COOP des liaisons</span><span data-l="en">bond COOP</span></label>
+      <label data-tip="Population de Hamilton (HP, mot-clé H-Atom de bind ; option --cohp) : même construction que la COOP, avec l'élément H_ij du hamiltonien à la place de S_ij. C'est l'analogue eHT de la COHP de Dronskowski.
+HP &lt; 0 pour une interaction liante : on trace −HP (en eV), comme −COHP chez LOBSTER, à comparer qualitativement. Intégrée jusqu'au niveau de Fermi, elle mesure la contribution de la liaison à l'énergie de bande.
+Double le nombre de courbes. Inactif sans COOP." data-tip-en="Hamilton population (HP, bind's H-Atom keyword; --cohp option): same construction as the COOP, with the Hamiltonian element H_ij instead of S_ij. It is the eHT analogue of Dronskowski's COHP.
+HP &lt; 0 for a bonding interaction: −HP is plotted (in eV), like −COHP in LOBSTER, for a qualitative comparison. Integrated up to the Fermi level, it measures the contribution of the bond to the band energy.
+Doubles the number of curves. Disabled without COOP."><input type="checkbox" id="cohp" checked> <span data-l="fr">et populations de Hamilton (−HP ≈ −COHP)</span><span data-l="en">and Hamilton populations (−HP ≈ −COHP)</span></label>
     </div>
     <div class="row">
-      <label><input type="radio" name="bond_mode" value="scale" checked> d &lt;</label>
+      <label data-tip="Critère de liaison relatif : A et B sont liés si d &lt; facteur × (r_cov(A) + r_cov(B)), rayons covalents d'ASE (Cordero et al., 2008) ; option --bond-scale, défaut 1,20, de 0,5 à 3. Les liaisons H–H sont comptées jusqu'à au moins 1,1 Å (H3⁻, H2 coordonné).
+Il sert aux courbes COOP/−HP, au découpage « auto » en fragments et au dessin des liaisons. Un facteur plus grand ajoute des voisins plus lointains (deuxième sphère de coordination)." data-tip-en="Relative bond criterion: A and B are bonded if d &lt; factor × (r_cov(A) + r_cov(B)), ASE covalent radii (Cordero et al., 2008); --bond-scale option, default 1.20, from 0.5 to 3. H–H bonds are counted up to at least 1.1 Å (H3⁻, coordinated H2).
+It is used for the COOP/−HP curves, the “auto” fragment split and the drawing of the bonds. A larger factor adds more distant neighbours (second coordination shell)."><input type="radio" name="bond_mode" value="scale" checked> d &lt;</label>
       <input type="number" id="bond_scale" value="1.20" step="0.05" min="0.5" max="3"> × (r<sub>cov</sub>A + r<sub>cov</sub>B)
     </div>
     <div class="row">
-      <label><input type="radio" name="bond_mode" value="rcut"> d &lt;</label>
+      <label data-tip="Critère de liaison absolu : toute paire d'atomes à moins de d (Å) est liée, quels que soient les éléments ; option --rcut, défaut 3,0 Å, de 0,5 à 8.
+Utile pour inclure délibérément des interactions longues (ex. métal–métal, K···C). Mêmes usages que le critère relatif (COOP, fragments « auto », dessin)." data-tip-en="Absolute bond criterion: any pair of atoms closer than d (Å) is bonded, whatever the elements; --rcut option, default 3.0 Å, from 0.5 to 8.
+Useful to deliberately include long interactions (e.g. metal–metal, K···C). Same uses as the relative criterion (COOP, “auto” fragments, drawing)."><input type="radio" name="bond_mode" value="rcut"> d &lt;</label>
       <input type="number" id="rcut" value="3.0" step="0.1" min="0.5" max="8"> Å
-      <label class="per"><span data-l="fr">courbes au plus</span><span data-l="en">at most</span> <input type="number" id="max_shells" value="12" min="1" max="50"><span data-l="en"> curves</span></label>
+      <label data-tip="Nombre maximal de groupes de liaisons (paire d'éléments, distance) étudiés, les plus courts d'abord ; option --max-shells, de 1 à 50, défaut 12. Avec −HP, chaque groupe donne deux courbes (COOP et −HP). Les groupes plus longs sont ignorés. Inactif sans COOP." data-tip-en="Maximum number of bond groups (element pair, distance) studied, shortest first; --max-shells option, 1 to 50, default 12. With −HP each group gives two curves (COOP and −HP). Longer groups are ignored. Disabled without COOP." class="per"><span data-l="fr">courbes au plus</span><span data-l="en">at most</span> <input type="number" id="max_shells" value="12" min="1" max="50"><span data-l="en"> curves</span></label>
     </div>
     <p class="help per"><span data-l="fr">Les liaisons sont regroupées par paire d'éléments et par distance : une courbe par groupe.</span><span data-l="en">Bonds are grouped by element pair and by distance: one curve per group.</span></p>
     <p class="help molonly"><span data-l="fr">Critère de liaison : il sert au découpage <code>auto</code> en fragments et au dessin de la molécule.</span><span data-l="en">Bond criterion: used for the <code>auto</code> fragment split and for drawing the molecule.</span></p>
     <div class="row">
-      <label><span data-l="fr">Fragments (orbitales de fragments)</span><span data-l="en">Fragments (fragment orbitals)</span>
+      <label data-tip="Découpage en fragments pour l'analyse en orbitales de fragments de bind (section FMO de l'entrée) ; option --fragments.
+auto : groupes d'atomes liés (critère de liaison ci-dessus) après coupure des liaisons métal–non-métal (molécule | surface, ligands | métal) ; les atomes isolés d'un même élément forment un seul fragment.
+Sinon : numéros d'atomes (à partir de 1, intervalles a-b) ou symboles d'éléments séparés par des virgules, fragments séparés par « ; » ; les atomes non cités forment le dernier fragment. Ex. 1,3,4;2,5,6 ou C,O;Ni.
+bind calcule les orbitales de chaque fragment isolé, puis décompose celles du système sur cette base : occupations (donation, rétrodonation), diagramme d'interaction (molécule), ou DOS projetée sur les orbitales de fragments et orbitales cristallines de fragments (FCO) aux points k des orbitales cristallines, Γ à défaut (solide)." data-tip-en="Fragment split for bind's fragment-orbital analysis (FMO section of the input); --fragments option.
+auto: groups of bonded atoms (bond criterion above) after cutting the metal–nonmetal bonds (molecule | surface, ligands | metal); isolated atoms of one element form a single fragment.
+Otherwise: atom numbers (from 1, ranges a-b) or element symbols separated by commas, fragments separated by “;”; the atoms not listed form the last fragment. E.g. 1,3,4;2,5,6 or C,O;Ni.
+bind computes the orbitals of each isolated fragment, then decomposes those of the system on this basis: occupations (donation, back-donation), interaction diagram (molecule), or DOS projected on the fragment orbitals and fragment crystal orbitals (FCO) at the k-points of the crystal orbitals, Γ otherwise (solid)."><span data-l="fr">Fragments (orbitales de fragments)</span><span data-l="en">Fragments (fragment orbitals)</span>
         <input type="text" id="fragments" size="18" placeholder="auto, 7-8, C,O;Ni…" data-en-placeholder="auto, 7-8, C,O;Ni…"></label>
-      <label><span data-l="fr">charges</span><span data-l="en">charges</span> <input type="text" id="fragment_charges" size="8" placeholder="0,0"></label>
+      <label data-tip="Charge de chaque fragment isolé, dans l'ordre des fragments, séparées par des virgules ; option --fragment-charges. Défaut 0 ; les valeurs manquantes valent 0.
+Électrons du fragment = électrons de valence de ses atomes − charge. La somme des charges doit égaler la charge du système (sinon poscar2bind.py avertit). Le tableau des fragments, après l'aperçu, remplit ce champ." data-tip-en="Charge of each isolated fragment, in fragment order, separated by commas; --fragment-charges option. Default 0; missing values are 0.
+Fragment electrons = valence electrons of its atoms − charge. The sum of the charges must equal the system charge (otherwise poscar2bind.py warns). The fragment table, after the preview, fills this field."><span data-l="fr">charges</span><span data-l="en">charges</span> <input type="text" id="fragment_charges" size="8" placeholder="0,0"></label>
     </div>
     <div id="frag-table"></div>
     <p class="help molonly"><span data-l="fr"><code>auto</code> : groupes d'atomes liés (liaisons métal–ligand coupées) ; sinon
@@ -325,16 +468,30 @@ if (!window.I18N) (function () {
 
   <div class="card" id="card-adv">
     <details>
-      <summary><span data-l="fr">Réglages avancés</span><span data-l="en">Advanced settings</span></summary>
+      <summary data-tip="Réglages rarement modifiés : portée des recouvrements (convergence de H(k) et S(k)), méthode d'intégration et lissage de la DOS et des COOP, calculs complémentaires de yargla-eht (orbitales cristallines, fat bands) et export CSV." data-tip-en="Rarely changed settings: overlap range (convergence of H(k) and S(k)), integration method and smoothing of the DOS and COOP, extra yargla-eht calculations (crystal orbitals, fat bands) and CSV export."><span data-l="fr">Réglages avancés</span><span data-l="en">Advanced settings</span></summary>
       <div class="row per">
-        <label><span data-l="fr">portée des recouvrements</span><span data-l="en">overlap range</span> <input type="number" id="rcut_overlap" value="12" step="1" min="4" max="30"> Å</label>
+        <label data-tip="Portée des interactions incluses dans H(k) = Σ_R e^(ik·R) H(R) et S(k) : bind somme sur les mailles voisines R ; poscar2bind.py en prend n_i = plafond(portée × |b_i|) + 1 par direction (1/|b_i| = distance entre plans réticulaires), pour que tout atome à moins de cette distance soit inclus (mot-clé Lattice) ; option --rcut-overlap, défaut 12 Å, de 4 à 30.
+Trop court : recouvrements tronqués, bandes faussées, surtout avec des orbitales diffuses (K, Rb, Cs) ; plus long : plus de mailles, calcul plus lent. Le nombre de mailles voisines est affiché dans l'aperçu." data-tip-en="Range of the interactions included in H(k) = Σ_R e^(ik·R) H(R) and S(k): bind sums over neighbouring cells R; poscar2bind.py takes n_i = ceiling(range × |b_i|) + 1 per direction (1/|b_i| = spacing of the lattice planes), so that every atom within this distance is included (Lattice keyword); --rcut-overlap option, default 12 Å, 4 to 30.
+Too short: truncated overlaps, distorted bands, especially with diffuse orbitals (K, Rb, Cs); longer: more cells, slower run. The number of neighbouring cells is shown in the preview."><span data-l="fr">portée des recouvrements</span><span data-l="en">overlap range</span> <input type="number" id="rcut_overlap" value="12" step="1" min="4" max="30"> Å</label>
       </div>
       <p class="help per"><span data-l="fr">Garder au moins 12 Å avec des éléments aux orbitales diffuses (K, Cs…).</span><span data-l="en">Keep at least 12 Å for elements with diffuse orbitals (K, Cs…).</span></p>
       <div class="row">
-        <label class="per"><span data-l="fr">DOS et COOP</span><span data-l="en">DOS and COOP</span> <select id="smear">
+        <label data-tip="Intégration sur la zone de Brillouin de la DOS, des DOS projetées et des COOP (option -smear de yargla-eht).
+• Tétraèdres (défaut) : énergies et poids interpolés linéairement entre les points k de la grille (segments en 1D, triangles en 2D, tétraèdres en 3D) puis intégrés exactement : bords de bande et singularités de van Hove à leur énergie, DOS nulle dans le gap. Il faut une grille complète (réduite par k → −k) ; sinon yargla-eht revient aux gaussiennes.
+• Gaussiennes : chaque « bâton » de bind (niveau E_n(k) et son poids) est remplacé par une gaussienne de largeur σ, comme dans YAeHMOP ; pics élargis et tirés vers l'intérieur des bandes, courbes qui débordent dans le gap.
+Une molécule utilise toujours les gaussiennes." data-tip-en="Brillouin-zone integration of the DOS, projected DOS and COOP (yargla-eht -smear option).
+• Tetrahedra (default): energies and weights are interpolated linearly between the k-points of the mesh (segments in 1D, triangles in 2D, tetrahedra in 3D) and integrated exactly: band edges and van Hove singularities at their energy, zero DOS in the gap. A complete mesh (reduced by k → −k) is needed; otherwise yargla-eht falls back to Gaussians.
+• Gaussians: each bind “stick” (level E_n(k) and its weight) is replaced by a Gaussian of width σ, as in YAeHMOP; peaks are broadened and pulled inside the bands, curves spill into the gap.
+A molecule always uses Gaussians." class="per"><span data-l="fr">DOS et COOP</span><span data-l="en">DOS and COOP</span> <select id="smear">
           <option value="tetra" data-en="tetrahedra (exact band edges)">tétraèdres (bords de bande exacts)</option>
           <option value="gauss" data-en="Gaussians (original YAeHMOP DOS and COOP)">gaussiennes (DOS et COOP d'origine de YAeHMOP)</option></select></label>
-        <label><span data-l="fr">lissage σ</span><span data-l="en">smearing σ</span> <input type="number" id="sigma" value="0.1" step="0.01" min="0" max="2"> eV</label>
+        <label data-tip="Largeur σ (eV) de la gaussienne normalisée exp(−(E − E₀)²/2σ²)/(σ√(2π)) ; option -sigma de yargla-eht, de 0 à 2.
+• Gaussiennes : élargissement de chaque niveau ; défaut 0,15 eV (aussi pour une molécule).
+• Tétraèdres : léger lissage après l'intégration exacte, qui efface le hachage de l'interpolation linéaire (aire conservée, pics déplacés de moins de σ) ; défaut 0,02 eV pour une chaîne, 0,1 eV sinon ; 0 = courbe brute.
+Tant que vous ne le modifiez pas, σ suit ces valeurs selon la méthode et la périodicité. σ plus grand : courbes plus lisses, mais pics et bords de bande estompés. Le pas en énergie des courbes vaut σ/4 (entre 0,005 et 0,02 eV)." data-tip-en="Width σ (eV) of the normalized Gaussian exp(−(E − E₀)²/2σ²)/(σ√(2π)); yargla-eht -sigma option, 0 to 2.
+• Gaussians: broadening of each level; default 0.15 eV (also for a molecule).
+• Tetrahedra: light smoothing after the exact integration, removing the jaggedness of the linear interpolation (area conserved, peaks moved by less than σ); default 0.02 eV for a chain, 0.1 eV otherwise; 0 = raw curve.
+As long as you do not change it, σ follows these values according to the method and the periodicity. Larger σ: smoother curves, but blurred peaks and band edges. The energy step of the curves is σ/4 (between 0.005 and 0.02 eV)."><span data-l="fr">lissage σ</span><span data-l="en">smearing σ</span> <input type="number" id="sigma" value="0.1" step="0.01" min="0" max="2"> eV</label>
       </div>
       <p class="help per"><span data-l="fr"><b>Tétraèdres</b> : les bandes et les poids (orbitales, liaisons) sont interpolés
         linéairement entre les points k (segments en 1D, triangles en 2D, tétraèdres en 3D) puis intégrés exactement :
@@ -350,14 +507,18 @@ if (!window.I18N) (function () {
         originally (σ = 0.15 eV); peaks are pulled inside the bands and the curves spill over. A molecule always uses
         Gaussians.</span></p>
       <div class="row per">
-        <label><input type="checkbox" id="nomid"> <span data-l="fr">pas de points k intermédiaires (π/2a…)</span><span data-l="en">no intermediate k-points (π/2a…)</span></label>
+        <label data-tip="Orbitales cristallines : yargla-eht les calcule (calcul bind supplémentaire) aux points spéciaux du chemin et, par défaut, aux milieux des segments (ex. k = π/2a entre Γ et X d'une chaîne), pour suivre l'évolution de la phase de Bloch. Coché (option -nomid) : points spéciaux seulement.
+Les orbitales cristallines de fragments (FCO) sont calculées aux mêmes points k. Sans effet si les orbitales cristallines sont désactivées." data-tip-en="Crystal orbitals: yargla-eht computes them (extra bind run) at the special points of the path and, by default, at the segment midpoints (e.g. k = π/2a between Γ and X of a chain), to follow how the Bloch phase evolves. Checked (-nomid option): special points only.
+Fragment crystal orbitals (FCO) are computed at the same k-points. No effect if the crystal orbitals are disabled."><input type="checkbox" id="nomid"> <span data-l="fr">pas de points k intermédiaires (π/2a…)</span><span data-l="en">no intermediate k-points (π/2a…)</span></label>
       </div>
       <div class="row per">
-        <label><input type="checkbox" id="nofat"> <span data-l="fr">sans fat bands</span><span data-l="en">no fat bands</span></label>
-        <label><input type="checkbox" id="noorb"> <span data-l="fr">sans orbitales cristallines</span><span data-l="en">no crystal orbitals</span></label>
+        <label data-tip="Ne calcule pas les fat bands (option -nofat) : un calcul bind de moins le long du chemin, utile pour une grande maille. Elles sont de toute façon abandonnées si (points du chemin) × (orbitales)² dépasse 3·10⁷." data-tip-en="Does not compute the fat bands (-nofat option): one bind run fewer along the path, useful for a large cell. They are dropped anyway when (path points) × (orbitals)² exceeds 3·10⁷."><input type="checkbox" id="nofat"> <span data-l="fr">sans fat bands</span><span data-l="en">no fat bands</span></label>
+        <label data-tip="Ne calcule pas les orbitales cristallines ψ_n(k) (coefficients et populations de Mulliken aux points k choisis) ; option -noorb : pas de dessin des orbitales sur la page, un calcul bind de moins. Avec des fragments, leurs orbitales cristallines (FCO) ne sont alors calculées qu'en Γ." data-tip-en="Does not compute the crystal orbitals ψ_n(k) (coefficients and Mulliken populations at the chosen k-points); -noorb option: no orbital drawings on the page, one bind run fewer. With fragments, their crystal orbitals (FCO) are then computed at Γ only."><input type="checkbox" id="noorb"> <span data-l="fr">sans orbitales cristallines</span><span data-l="en">no crystal orbitals</span></label>
       </div>
       <div class="row">
-        <label><input type="checkbox" id="csv"> <span data-l="fr">exporter aussi CSV + figure (bind2csv.py)</span><span data-l="en">also export CSV + figure (bind2csv.py)</span></label>
+        <label data-tip="Lance aussi bind2csv.py (--fermi-zero) après le calcul : NOM_bands.csv, NOM_dos.csv, NOM_coop.csv, NOM_summary.json et une figure NOM.png / NOM.pdf (bandes | DOS | COOP, −HP), énergies rapportées au niveau de Fermi. Pour retracer les résultats dans un autre logiciel.
+bind2csv.py élargit les bâtons de bind par des gaussiennes (pas de tétraèdres)." data-tip-en="Also runs bind2csv.py (--fermi-zero) after the calculation: NAME_bands.csv, NAME_dos.csv, NAME_coop.csv, NAME_summary.json and a figure NAME.png / NAME.pdf (bands | DOS | COOP, −HP), energies relative to the Fermi level. To replot the results in other software.
+bind2csv.py broadens bind's sticks with Gaussians (no tetrahedra)."><input type="checkbox" id="csv"> <span data-l="fr">exporter aussi CSV + figure (bind2csv.py)</span><span data-l="en">also export CSV + figure (bind2csv.py)</span></label>
       </div>
     </details>
   </div>
@@ -371,21 +532,25 @@ if (!window.I18N) (function () {
 <!-- ======================= colonne de droite : aperçu et résultats ======================= -->
 <div id="rightcol">
   <div class="card" id="card-xv">
-    <h2><span class="per"><span data-l="fr">Structure cristalline</span><span data-l="en">Crystal structure</span></span><span class="molonly"><span data-l="fr">Molécule</span><span data-l="en">Molecule</span></span> <span class="hint"><span data-l="fr">glisser : tourner · molette : zoom · double-clic : vue initiale</span><span data-l="en">drag: rotate · wheel: zoom · double-click: reset view</span></span></h2>
-    <div id="xv-empty"><p class="muted"><span data-l="fr">La maille envoyée à bind s'affiche ici après l'aperçu.</span><span data-l="en">The cell sent to bind appears here after the preview.</span></p></div>
+    <h2 data-tip="Vue 3D de la structure telle qu'elle est envoyée à bind (après choix de la périodicité, regroupement des atomes le long des directions non périodiques et, le cas échéant, maille primitive).
+Liaisons tracées avec le critère de liaison de la carte 4. Clic sur 2, 3 ou 4 atomes : distance, angle de valence, angle dièdre. Les numéros d'atomes (étiquettes) sont ceux du champ « Fragments »." data-tip-en="3D view of the structure as sent to bind (after the periodicity choice, gathering of the atoms along non-periodic directions and, if requested, primitive cell).
+Bonds drawn with the bond criterion of card 4. Click 2, 3 or 4 atoms: distance, bond angle, dihedral angle. The atom numbers (labels) are those of the “Fragments” field." data-tip-mol="Vue 3D de la molécule telle qu&#x27;elle est envoyée à bind.
+Liaisons tracées avec le critère de liaison du panneau « 2 Fragments ». Clic sur 2, 3 ou 4 atomes : distance, angle de valence, angle dièdre. Les numéros d&#x27;atomes (étiquettes) sont ceux du champ « Fragments »." data-tip-mol-en="3D view of the molecule as sent to bind.
+Bonds drawn with the bond criterion of the “2 Fragments” panel. Click 2, 3 or 4 atoms: distance, bond angle, dihedral angle. The atom numbers (labels) are those of the “Fragments” field."><span class="per"><span data-l="fr">Structure cristalline</span><span data-l="en">Crystal structure</span></span><span class="molonly"><span data-l="fr">Molécule</span><span data-l="en">Molecule</span></span> <span class="hint"><span data-l="fr">glisser : tourner · molette : zoom · double-clic : vue initiale</span><span data-l="en">drag: rotate · wheel: zoom · double-click: reset view</span></span></h2>
+    <div id="xv-empty"><p class="muted per"><span data-l="fr">La maille envoyée à bind s'affiche ici après l'aperçu.</span><span data-l="en">The cell sent to bind appears here after the preview.</span></p><p class="muted molonly"><span data-l="fr">La molécule s'affiche ici après l'aperçu.</span><span data-l="en">The molecule appears here after the preview.</span></p></div>
     <div id="xv-box" class="hidden">
       <div class="xv-bar">
-        <span><span data-l="fr">vue selon</span><span data-l="en">view along</span> <span class="seg"><button type="button" data-view="a">a</button><button type="button"
+        <span class="tiptext" data-tip="Oriente la vue le long du vecteur a, b ou c de la maille, qui pointe alors vers l'observateur." data-tip-en="Orients the view along the cell vector a, b or c, which then points towards the viewer." data-tip-mol="Oriente la vue le long de l&#x27;axe x, y ou z du fichier XYZ, qui pointe alors vers l&#x27;observateur." data-tip-mol-en="Orients the view along the x, y or z axis of the XYZ file, which then points towards the viewer."><span data-l="fr">vue selon</span><span data-l="en">view along</span> <span class="seg"><button type="button" data-view="a">a</button><button type="button"
           data-view="b">b</button><button type="button" data-view="c">c</button></span></span>
-        <label><span data-l="fr">mailles</span><span data-l="en">cells</span> <select id="xv-sc">
+        <label class="per" data-tip="Nombre de mailles répétées le long de a, b, c pour l'affichage seulement (pas de répétition le long des directions non périodiques). Le calcul bind utilise toujours une seule maille." data-tip-en="Number of cells repeated along a, b, c for display only (no repetition along non-periodic directions). The bind calculation always uses a single cell."><span data-l="fr">mailles</span><span data-l="en">cells</span> <select id="xv-sc">
           <option value="1,1,1">1 × 1 × 1</option><option value="2,2,1">2 × 2 × 1</option>
           <option value="2,2,2">2 × 2 × 2</option><option value="3,3,1">3 × 3 × 1</option>
           <option value="3,3,3">3 × 3 × 3</option></select></label>
-        <label><input type="checkbox" id="xv-cell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
-        <label><input type="checkbox" id="xv-bonds" checked> <span data-l="fr">liaisons</span><span data-l="en">bonds</span></label>
-        <label><span data-l="fr">étiquettes</span><span data-l="en">labels</span> <select id="xv-labels"><option value="" data-en="none">aucune</option>
+        <label class="per" data-tip="Trace les arêtes de la maille. Pour une couche ou une chaîne, l'épaisseur de la boîte dans les directions non périodiques sert seulement à l'affichage." data-tip-en="Draws the cell edges. For a layer or a chain, the box thickness along non-periodic directions is for display only."><input type="checkbox" id="xv-cell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
+        <label data-tip="Trace les liaisons selon le critère de la carte 4 (le même que pour les COOP et le découpage « auto » en fragments)." data-tip-en="Draws the bonds with the criterion of card 4 (the same as for the COOP and the “auto” fragment split)."><input type="checkbox" id="xv-bonds" checked> <span data-l="fr">liaisons</span><span data-l="en">bonds</span></label>
+        <label data-tip="Étiquette de chaque atome : aucune, élément, ou numéro (ordre du texte de la structure, à partir de 1 : celui à utiliser dans le champ « Fragments »)." data-tip-en="Label of each atom: none, element, or number (order in the structure text, from 1: the one to use in the “Fragments” field)."><span data-l="fr">étiquettes</span><span data-l="en">labels</span> <select id="xv-labels"><option value="" data-en="none">aucune</option>
           <option value="el" data-en="element">élément</option><option value="num" data-en="number">numéro</option></select></label>
-        <label><span data-l="fr">taille</span><span data-l="en">size</span> <input type="range" id="xv-size" min="0.3" max="1.6" step="0.05" value="0.8"></label>
+        <label data-tip="Taille des sphères atomiques (facteur sur les rayons d'affichage des éléments) ; sans effet sur le calcul." data-tip-en="Size of the atomic spheres (factor on the display radii of the elements); no effect on the calculation."><span data-l="fr">taille</span><span data-l="en">size</span> <input type="range" id="xv-size" min="0.3" max="1.6" step="0.05" value="0.8"></label>
         <button type="button" id="xv-png">PNG</button>
       </div>
       <canvas id="xv-canvas"></canvas>
@@ -408,7 +573,9 @@ if (!window.I18N) (function () {
   </div>
 
   <div class="card hidden" id="card-bz">
-    <h2><span data-l="fr">Zone de Brillouin</span><span data-l="en">Brillouin zone</span> <span class="hint"><span data-l="fr">glisser : tourner · double-clic : vue initiale</span><span data-l="en">drag: rotate · double-click: reset view</span></span></h2>
+    <h2 data-tip="Première zone de Brillouin : cellule de Wigner–Seitz du réseau réciproque (b₁, b₂, b₃, 2π inclus) de la maille envoyée à bind ; zone plane ou segment pour une couche ou une chaîne.
+Points spéciaux et chemin des bandes en orange : vérifiez que le chemin passe par les points utiles. Survolez un point pour ses coordonnées." data-tip-en="First Brillouin zone: Wigner–Seitz cell of the reciprocal lattice (b₁, b₂, b₃, 2π included) of the cell sent to bind; a flat zone or a segment for a layer or a chain.
+Special points and the band path in orange: check that the path goes through the relevant points. Hover over a point for its coordinates."><span data-l="fr">Zone de Brillouin</span><span data-l="en">Brillouin zone</span> <span class="hint"><span data-l="fr">glisser : tourner · double-clic : vue initiale</span><span data-l="en">drag: rotate · double-click: reset view</span></span></h2>
     <svg id="bz-svg" width="380" height="330" style="display:block;max-width:100%"></svg>
     <div id="bz-info" class="muted" style="font-size:12.5px;min-height:1.4em;font-variant-numeric:tabular-nums"></div>
     <p class="help" id="bz-help"><span data-l="fr">Première zone de Brillouin de la maille envoyée à bind (réseau réciproque b₁, b₂, b₃, 2π inclus),
@@ -418,14 +585,20 @@ if (!window.I18N) (function () {
   </div>
 
   <div class="card" id="card-preview">
-    <h2><span data-l="fr">Aperçu</span><span data-l="en">Preview</span> <span class="hint"><span data-l="fr">poscar2bind.py, sans lancer bind</span><span data-l="en">poscar2bind.py, without running bind</span></span></h2>
+    <h2 data-tip="Résultat de poscar2bind.py seul, sans lancer bind, refait à chaque modification du formulaire : formule, maille, électrons de valence, nombre d'orbitales (taille de H(k)), paramètres eHT, grille de k et nombre de points après k ≡ −k, mailles voisines, chemin des bandes, DOS projetées, liaisons retenues pour les COOP (cliquez une ligne pour la surligner dans la structure).
+À vérifier avant de lancer le calcul. L'entrée bind complète et la commande équivalente se déplient en bas." data-tip-en="Output of poscar2bind.py alone, without running bind, redone at each change of the form: formula, cell, valence electrons, number of orbitals (size of H(k)), eHT parameters, k mesh and number of points after k ≡ −k, neighbouring cells, band path, projected DOS, bonds kept for the COOP (click a row to highlight it in the structure).
+Check it before running. The full bind input and the equivalent command unfold at the bottom." data-tip-mol="Résultat de poscar2bind.py seul, sans lancer bind, refait à chaque modification du formulaire : formule, électrons de valence, nombre d&#x27;orbitales atomiques (taille de la matrice H), paramètres eHT, fragments.
+À vérifier avant de lancer le calcul. L&#x27;entrée bind complète et la commande équivalente se déplient en bas." data-tip-mol-en="Output of poscar2bind.py alone, without running bind, redone at each change of the form: formula, valence electrons, number of atomic orbitals (size of the H matrix), eHT parameters, fragments.
+To check before running the calculation. The full bind input and the equivalent command unfold at the bottom."><span data-l="fr">Aperçu</span><span data-l="en">Preview</span> <span class="hint"><span data-l="fr">poscar2bind.py, sans lancer bind</span><span data-l="en">poscar2bind.py, without running bind</span></span></h2>
     <div id="preview"><p class="muted"><span data-l="fr">Choisissez une structure : l'aperçu s'affiche ici.</span><span data-l="en">Choose a structure: the preview appears here.</span></p></div>
   </div>
 
   <div class="card hidden" id="card-run">
-    <h2><span data-l="fr">Calcul</span><span data-l="en">Run</span> <span id="run-status" class="status"></span></h2>
+    <h2 data-tip="Suivi du calcul lancé par « Calculer » : eht-run enchaîne poscar2bind.py (entrée bind), bind (YAeHMOP), puis yargla-eht, qui lance les calculs bind complémentaires (orbitales cristallines, fat bands, fragments) et écrit la page de résultats.
+Si trop de calculs tournent déjà sur le serveur, le vôtre attend son tour." data-tip-en="Progress of the run started by “Run”: eht-run chains poscar2bind.py (bind input), bind (YAeHMOP), then yargla-eht, which starts the extra bind runs (crystal orbitals, fat bands, fragments) and writes the results page.
+If too many runs are already going on the server, yours waits for its turn."><span data-l="fr">Calcul</span><span data-l="en">Run</span> <span id="run-status" class="status"></span></h2>
     <div id="run-result"></div>
-    <details id="run-log-box" open><summary><span data-l="fr">Journal</span><span data-l="en">Log</span></summary><pre id="run-log"></pre></details>
+    <details id="run-log-box" open><summary data-tip="Sortie texte des trois étapes (poscar2bind.py, bind, yargla-eht) : périodicité retenue, avertissements (vide dans une direction périodique, électrons des fragments…) et erreurs éventuelles." data-tip-en="Text output of the three steps (poscar2bind.py, bind, yargla-eht): chosen periodicity, warnings (vacuum along a periodic direction, fragment electrons…) and any errors."><span data-l="fr">Journal</span><span data-l="en">Log</span></summary><pre id="run-log"></pre></details>
   </div>
 
 </div>
@@ -434,9 +607,17 @@ if (!window.I18N) (function () {
 <!-- ======================= en bas : liste des calculs (toute la largeur) ======================= -->
 <section class="bottom">
   <div class="card" id="card-runs">
-    <h2><span data-l="fr">Calculs</span><span data-l="en">Runs</span> <span class="hint"><span id="runs-count"></span> <button type="button" id="btn-refresh"><span data-l="fr">Actualiser</span><span data-l="en">Refresh</span></button></span></h2>
+    <h2 data-tip="Calculs de votre espace et des dossiers parcourus : choisissez-en un dans le menu pour ouvrir sa page de résultats et voir sa formule, sa périodicité, son gap et ses fichiers. « Actualiser » relit les dossiers." data-tip-en="Runs of your space and of the scanned folders: pick one in the menu to open its results page and see its formula, periodicity, gap and files. “Refresh” rereads the folders."><span data-l="fr">Calculs</span><span data-l="en">Runs</span> <span class="hint"><span id="runs-count"></span> <button type="button" id="btn-refresh"><span data-l="fr">Actualiser</span><span data-l="en">Refresh</span></button></span></h2>
     <div class="row">
-      <label><span data-l="fr">Classer par</span><span data-l="en">Group by</span> <select id="runs-group">
+      <label data-tip="Regroupe les calculs du menu :
+• périodicité du calcul bind (0D molécule à 3D cristal) ;
+• dimensionnalité du réseau de liaisons (d &lt; 1,2 × somme des rayons covalents, liaisons suivies de maille en maille) : le graphite est 2D, un cristal moléculaire 0D ;
+• caractère électronique, d'après le gap le long du chemin des bandes : métal (gap ≤ 0,05 eV ou nombre impair d'électrons), semi-conducteur (&lt; 3 eV), isolant (≥ 3 eV) ; ordre de grandeur seulement en eHT ;
+• système chimique, paramètres eHT (standard ou ajustés), dossier d'origine, date ; ou aucun classement." data-tip-en="Groups the runs of the menu:
+• periodicity of the bind calculation (0D molecule to 3D crystal);
+• dimensionality of the bond network (d &lt; 1.2 × sum of covalent radii, bonds followed from cell to cell): graphite is 2D, a molecular crystal 0D;
+• electronic character, from the gap along the band path: metal (gap ≤ 0.05 eV or odd number of electrons), semiconductor (&lt; 3 eV), insulator (≥ 3 eV); only an order of magnitude in eHT;
+• chemical system, eHT parameters (standard or fitted), source folder, date; or no grouping."><span data-l="fr">Classer par</span><span data-l="en">Group by</span> <select id="runs-group">
         <option value="periodicity" data-en="periodicity of the calculation (0D, 1D, 2D, 3D)">périodicité du calcul (0D, 1D, 2D, 3D)</option>
         <option value="bond_dim" data-en="dimensionality of the bond network">dimensionnalité du réseau de liaisons</option>
         <option value="electronic" data-en="electronic character (gap)">caractère électronique (gap)</option>
@@ -445,13 +626,13 @@ if (!window.I18N) (function () {
         <option value="folder" data-en="scanned folder (source)">dossier parcouru (origine)</option>
         <option value="day" data-en="date">date</option>
         <option value="none" data-en="no grouping">aucun classement</option></select></label>
-      <input type="text" id="runs-filter" size="18" placeholder="filtrer : nom, formule, élément" data-en-placeholder="filter: name, formula, element">
+      <input data-tip="Ne garde que les calculs dont le nom, le dossier, la formule ou un élément contient ce texte (sans distinguer majuscules et minuscules)." data-tip-en="Keeps only the runs whose name, folder, formula or an element contains this text (case-insensitive)." type="text" id="runs-filter" size="18" placeholder="filtrer : nom, formule, élément" data-en-placeholder="filter: name, formula, element">
     </div>
     <div class="row">
-      <select id="runs-sel" style="flex:1;min-width:0;max-width:100%"></select>
+      <select data-tip="Calcul choisi : nom — formule · périodicité · gap. Ses détails (lien vers la page de résultats, fichiers) s'affichent dessous." data-tip-en="Selected run: name — formula · periodicity · gap. Its details (link to the results page, files) are shown below." id="runs-sel" style="flex:1;min-width:0;max-width:100%"></select>
     </div>
     <div id="runs" class="runs"><p class="muted"><span data-l="fr">Aucun.</span><span data-l="en">None.</span></p></div>
-    <details class="help"><summary><span data-l="fr">Classements</span><span data-l="en">Groupings</span></summary><span data-l="fr"><b>Périodicité</b> : celle du calcul bind (molécule, chaîne, couche, cristal). <b>Réseau de liaisons</b> :
+    <details class="help"><summary data-tip="Définition des classements du menu des calculs." data-tip-en="Definition of the groupings of the runs menu."><span data-l="fr">Classements</span><span data-l="en">Groupings</span></summary><span data-l="fr"><b>Périodicité</b> : celle du calcul bind (molécule, chaîne, couche, cristal). <b>Réseau de liaisons</b> :
       les liaisons (d &lt; 1,2 × (r<sub>cov</sub>A + r<sub>cov</sub>B), ou plus proches voisins d'un atome isolé) suivies de maille
       en maille ; le graphite est 2D (feuillets), un cristal moléculaire 0D. <b>Gap</b> : le long du chemin des bandes,
       ordre de grandeur seulement en eHT.</span><span data-l="en"><b>Periodicity</b>: that of the bind calculation (molecule, chain, layer, crystal).
@@ -1091,6 +1272,7 @@ function showModule(mod, list, loaded) {
   for (const o of [...$("ex-sel").options]) if (o.value && !inMod(o.value)) o.remove();
   if (M.mol) {                                            // molécules seules : notions périodiques masquées
     document.body.classList.add("mod-mol");
+    document.querySelectorAll("[data-view]").forEach(b => { b.textContent = { a: "x", b: "y", c: "z" }[b.dataset.view]; });   // molécule : axes du fichier XYZ
     $("format").value = "xyz"; $("dim").value = "0"; $("periodic").value = "";
     syncEnabled();
     if ($("structure").value.trim()) schedulePreview(0);   // aperçu refait sans bandes, DOS projetées ni maille
@@ -1131,7 +1313,7 @@ function fragTable(m) {
       <th>${tr("électrons", "electrons")}</th><th>${tr("charge", "charge")}</th></tr>` +
     F.map((f, k) => `<tr><td><b>F${k + 1}</b> ${esc(f.formula)}${f.finite ? "" : ` <span class="help">(${tr("étendu", "extended")})</span>`}</td>
       <td>${f.atoms.join(", ")}</td><td>${f.electrons}</td>
-      <td><input type="number" step="1" min="-8" max="8" value="${f.charge}" data-k="${k}" style="width:56px"></td></tr>`).join("") + "</table>" +
+      <td><input data-tip="Charge de ce fragment isolé (de −8 à +8) : électrons du fragment = électrons de valence − charge. Recopiée dans le champ « charges », elle relance l'aperçu ; la somme des charges des fragments doit égaler la charge du système." data-tip-en="Charge of this isolated fragment (−8 to +8): fragment electrons = valence electrons − charge. Copied into the “charges” field, it reruns the preview; the sum of the fragment charges must equal the system charge." type="number" step="1" min="-8" max="8" value="${f.charge}" data-k="${k}" style="width:56px"></td></tr>`).join("") + "</table>" +
     (Math.abs(totq - sysq) > 1e-6 ? `<p class="msg err">${tr(`Somme des charges des fragments (${totq}) ≠ charge du système (${sysq}) : ajustez l'une ou l'autre.`,
       `Sum of fragment charges (${totq}) ≠ system charge (${sysq}): adjust one or the other.`)}</p>`
       : `<p class="help">${tr("Charge de chaque fragment isolé (électrons du fragment = électrons de valence − charge) ; leur somme doit égaler la charge du système.",
@@ -1195,13 +1377,13 @@ function renderPreview(r) {
     }
     coop = `<table><tr><th>${tr("liaison", "bond")}</th><th>d (Å)</th><th>${tr("nombre par maille", "number per cell")}</th><th>${tr("courbes", "curves")}</th></tr>` +
       [...seen.values()].map(s => `<tr class="bondrow" data-pair="${esc(s.pair)}" data-d="${s.d}">
-        <td>${esc(s.pair)}</td><td>${s.d.toFixed(3)}</td><td>${s.n}</td>
+        <td>${esc(s.pair)}</td><td>${s.d.toFixed(2)}</td><td>${s.n}</td>
         <td>${s.q.join(", ")}</td></tr>`).join("") + "</table>";
   }
   if (!MODMOL()) add(tr("liaisons", "bonds"), coop || tr("aucune (COOP désactivé ou aucune liaison trouvée)", "none (COOP disabled or no bond found)"));
   $("preview").innerHTML = `<table class="kv">${rows.join("")}</table>
-    <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(r.cmd)}</pre></details>
-    <details><summary>${tr("Entrée bind", "bind input")} (${r.bind.split("\n").length} ${tr("lignes", "lines")})</summary><pre>${esc(r.bind)}</pre></details>`;
+    <details><summary data-tip="Commande eht-run qui refait ce calcul dans un terminal : options de poscar2bind.py après le nom de la structure, options de yargla-eht entre guillemets après -v." data-tip-en="eht-run command that redoes this calculation in a terminal: poscar2bind.py options after the structure name, yargla-eht options in quotes after -v.">${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(r.cmd)}</pre></details>
+    <details><summary data-tip="Fichier d'entrée de bind écrit par poscar2bind.py : Geometry (Å ; atomes fictifs &amp; = extrémités des vecteurs de réseau), Lattice, Electrons, FMO, K Points, Band, Projected DOS, COOP, Print (syntaxe du manuel de YAeHMOP)." data-tip-en="bind input file written by poscar2bind.py: Geometry (Å; dummy atoms &amp; = ends of the lattice vectors), Lattice, Electrons, FMO, K Points, Band, Projected DOS, COOP, Print (syntax of the YAeHMOP manual).">${tr("Entrée bind", "bind input")} (${r.bind.split("\n").length} ${tr("lignes", "lines")})</summary><pre>${esc(r.bind)}</pre></details>`;
   fragTable(m);
   XV.set(m, bondCriterion());
   showBZ(m);
@@ -1287,7 +1469,7 @@ function showJob(job) {
       $("run-top-open").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${tr("Ouvrir", "Open")} ↗</a>`;
     }
     $("run-result").innerHTML = `<a class="open-btn" href="${page}" target="_blank" rel="noopener">${label} ↗</a>
-      <details><summary>${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(job.cmd)}</pre></details>`;
+      <details><summary data-tip="Commande eht-run qui refait ce calcul dans un terminal : options de poscar2bind.py après le nom de la structure, options de yargla-eht entre guillemets après -v." data-tip-en="eht-run command that redoes this calculation in a terminal: poscar2bind.py options after the structure name, yargla-eht options in quotes after -v.">${tr("Commande équivalente dans un terminal", "Equivalent terminal command")}</summary><pre class="cmd">${esc(job.cmd)}</pre></details>`;
   } else {
     setStatus("err", tr(`« ${job.name} » : échec`, `“${job.name}”: failed`));
     const lines = job.log.trim().split("\n").filter(l => l.startsWith("eht-run :") || /error|erreur/i.test(l));
@@ -1699,12 +1881,12 @@ const XV = (() => {
     const P = sel.map(k => atoms[k].r), N = sel.map(aname), out = [];
     const badge = k => `<span class="sel-badge">${k}</span>`;
     if (sel.length) out.push(N.map((n, k) => badge(k + 1) + esc(n)).join(" &nbsp;"));
-    if (sel.length >= 2) out.push("d(1–2) = <b>" + dist(P[0], P[1]).toFixed(4) + " Å</b>" +
-      (sel.length >= 3 ? " · d(2–3) = <b>" + dist(P[1], P[2]).toFixed(4) + " Å</b>" : "") +
-      (sel.length >= 4 ? " · d(3–4) = <b>" + dist(P[2], P[3]).toFixed(4) + " Å</b>" : ""));
-    if (sel.length >= 3) out.push("angle(1–2–3) = <b>" + angle(P[0], P[1], P[2]).toFixed(2) + "°</b>" +
-      (sel.length >= 4 ? " · angle(2–3–4) = <b>" + angle(P[1], P[2], P[3]).toFixed(2) + "°</b>" : ""));
-    if (sel.length === 4) out.push(tr("dièdre", "dihedral") + "(1–2–3–4) = <b>" + dihedral(P[0], P[1], P[2], P[3]).toFixed(2) + "°</b>");
+    if (sel.length >= 2) out.push("d(1–2) = <b>" + dist(P[0], P[1]).toFixed(2) + " Å</b>" +
+      (sel.length >= 3 ? " · d(2–3) = <b>" + dist(P[1], P[2]).toFixed(2) + " Å</b>" : "") +
+      (sel.length >= 4 ? " · d(3–4) = <b>" + dist(P[2], P[3]).toFixed(2) + " Å</b>" : ""));
+    if (sel.length >= 3) out.push("angle(1–2–3) = <b>" + angle(P[0], P[1], P[2]).toFixed(1) + "°</b>" +
+      (sel.length >= 4 ? " · angle(2–3–4) = <b>" + angle(P[1], P[2], P[3]).toFixed(1) + "°</b>" : ""));
+    if (sel.length === 4) out.push(tr("dièdre", "dihedral") + "(1–2–3–4) = <b>" + dihedral(P[0], P[1], P[2], P[3]).toFixed(1) + "°</b>");
     $("xv-cur").innerHTML = out.length ? out.join("<br>") : `<span class="muted">${tr("Aucun atome sélectionné.", "No atom selected.")}</span>`;
     const copyLabel = tr("Copier (CSV)", "Copy (CSV)");
     $("xv-hist").innerHTML = hist.length ? `<details open><summary>${tr("Historique", "History")} (${hist.length})
@@ -1757,7 +1939,7 @@ const XV = (() => {
       hover = best; draw();
       if (best < 0) { $("xv-info").textContent = ""; return; }
       const A = atoms[best], nb = bonds.filter(q => q.a === best || q.b === best)
-        .map(q => `${atoms[q.a === best ? q.b : q.a].s} ${q.d.toFixed(3)} Å`);
+        .map(q => `${atoms[q.a === best ? q.b : q.a].s} ${q.d.toFixed(2)} Å`);
       $("xv-info").textContent = aname(best) + tr(` (atome ${A.i + 1} de l'entrée bind) — réduites `, ` (atom ${A.i + 1} of the bind input) — fractional `) +
         `(${A.f.map(x => (x - Math.floor(x + 1e-6)).toFixed(4)).join(", ")})` + (nb.length ? tr(" — voisins : ", " — neighbors: ") + nb.join(", ") : "");
     }
@@ -1813,5 +1995,42 @@ onLang();
 syncEnabled();
 refreshRuns();
 </script>
+<div id="ptip" role="tooltip"></div>
+<script>/* explications des paramètres : survol (ou focus) d'un élément data-tip -> bulle ; texte selon la langue */
+(function () {
+  var box = document.getElementById("ptip"), cur = null, timer = null;
+  function text(el) {
+    var I = window.I18N, lang = (I && I.lang) || (/^fr/.test(document.documentElement.lang) ? "fr" : "en");
+    var mol = document.body.classList.contains("mod-mol") && el.hasAttribute("data-tip-mol");   // module « fragments » : texte propre aux molécules
+    var fr = el.getAttribute(mol ? "data-tip-mol" : "data-tip"), en = el.getAttribute(mol ? "data-tip-mol-en" : "data-tip-en") || fr;
+    if (lang === "fr") return fr;
+    return lang === "en" || !I || !I.t ? en : I.t(en);
+  }
+  function place(el) {
+    var r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, vw = innerWidth, vh = innerHeight;
+    var x = Math.max(8, Math.min(r.left, vw - w - 8)), y = r.bottom + 6;
+    if (y + h > vh - 8 && r.top - h - 6 > 8) y = r.top - h - 6;
+    box.style.left = x + "px"; box.style.top = Math.max(8, y) + "px";
+  }
+  function show(el) {
+    var t = text(el); if (!t) return;
+    cur = el; box.textContent = t; box.style.display = "block"; place(el);
+  }
+  function hide() { clearTimeout(timer); cur = null; box.style.display = "none"; }
+  function enter(ev) {
+    var el = ev.target.closest && ev.target.closest("[data-tip]");
+    if (el === cur) return;
+    hide(); if (el) timer = setTimeout(function () { show(el); }, 250);
+  }
+  document.addEventListener("mouseover", enter);
+  document.addEventListener("focusin", enter);
+  document.addEventListener("mouseout", function (ev) {
+    if (cur && ev.relatedTarget && cur.contains(ev.relatedTarget)) return;
+    var el = ev.target.closest && ev.target.closest("[data-tip]");
+    if (el && !(ev.relatedTarget && el.contains(ev.relatedTarget))) hide();
+  });
+  document.addEventListener("focusout", hide);
+  addEventListener("scroll", hide, true);
+})();</script>
 </body>
 </html>

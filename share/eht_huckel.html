@@ -72,6 +72,14 @@ if (!window.I18N) (function () {
   svg text { font-family: system-ui, -apple-system, sans-serif; }
   /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
   header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
+  /* explications des paramètres : bulle au survol (attributs data-tip en français, data-tip-en en anglais) */
+  [data-tip] { cursor: help; }
+  label[data-tip], h2[data-tip], h3[data-tip], summary[data-tip], .tiptext[data-tip] {
+    text-decoration: underline dotted #8fa6c4; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  #ptip { position: fixed; z-index: 1000; display: none; max-width: 460px; padding: 9px 12px; background: #fff;
+          color: #191919; border: 1px solid #c9d6e6; border-radius: 7px; box-shadow: 0 4px 16px #0002;
+          font: 12.5px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: pre-line;
+          pointer-events: none; text-align: start; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -90,7 +98,7 @@ if (!window.I18N) (function () {
 <main>
 <div class="cols">
   <div class="card">
-    <h2><span class="n">1</span><span data-l="fr">Construire le système π</span><span data-l="en">Build the π system</span></h2>
+    <h2 id="p1h"><span class="n">1</span><span data-l="fr">Construire le système π</span><span data-l="en">Build the π system</span></h2>
     <div class="bar">
       <span class="seg" id="modes">
         <button data-m="build" class="on"><span data-l="fr">✎ Atomes</span><span data-l="en">✎ Atoms</span></button>
@@ -103,14 +111,14 @@ if (!window.I18N) (function () {
       </span>
     </div>
     <div class="bar">
-      <span class="muted"><span data-l="fr">Élément :</span><span data-l="en">Element:</span></span>
+      <span class="muted tiptext" id="elemrow"><span data-l="fr">Élément :</span><span data-l="en">Element:</span></span>
       <span class="seg" id="elems"></span>
     </div>
     <div class="bar">
       <select id="tpl"><option value="" data-en="Examples…">Exemples…</option></select>
       <select id="tplib"><option value="" data-en="Hückel lab…">TP Hückel…</option></select>
       <a href="/#doc=huckel" class="muted" style="font-size:12.5px"><span data-l="fr">fiche du TP</span><span data-l="en">lab sheet</span></a>
-      <label><span data-l="fr">charge</span><span data-l="en">charge</span> <input type="number" id="charge" value="0" min="-4" max="4" step="1"></label>
+      <label id="chargelab"><span data-l="fr">charge</span><span data-l="en">charge</span> <input type="number" id="charge" value="0" min="-4" max="4" step="1"></label>
       <button class="b" id="undo">↶ <span data-l="fr">Annuler</span><span data-l="en">Undo</span></button>
       <button class="b" id="clear"><span data-l="fr">Tout effacer</span><span data-l="en">Clear all</span></button>
       <button class="b" id="tidy"><span data-l="fr">Recentrer</span><span data-l="en">Recenter</span></button>
@@ -131,7 +139,7 @@ if (!window.I18N) (function () {
   </div>
 
   <div class="card">
-    <h2><span class="n">2</span><span data-l="fr">Orbitales moléculaires π</span><span data-l="en">π molecular orbitals</span></h2>
+    <h2 id="p2h"><span class="n">2</span><span data-l="fr">Orbitales moléculaires π</span><span data-l="en">π molecular orbitals</span></h2>
     <div class="bar">
       <span class="seg" id="method">
         <button data-v="hmo" class="on"><span data-l="fr">Hückel simple</span><span data-l="en">simple Hückel</span></button>
@@ -153,8 +161,8 @@ if (!window.I18N) (function () {
           <span class="muted"><span data-l="fr">glisser sur le dessin : tourner</span><span data-l="en">drag the drawing: rotate</span></span>
         </div>
         <div class="bar" id="isobar" style="margin:0 0 4px">
-          <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
-          <label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> <input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></label>
+          <label id="isolab"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
+          <label id="isovallab"><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> <input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></label>
         </div>
         <div id="motable"></div>
       </div>
@@ -173,7 +181,7 @@ if (!window.I18N) (function () {
 </div>
 
 <div class="card">
-  <h2><span class="n">3</span><span data-l="fr">Charges, indices de liaison et réactivité</span><span data-l="en">Charges, bond orders and reactivity</span></h2>
+  <h2 id="p3h"><span class="n">3</span><span data-l="fr">Charges, indices de liaison et réactivité</span><span data-l="en">Charges, bond orders and reactivity</span></h2>
   <div class="bar">
     <span class="seg" id="ptab">
       <button data-v="charge" class="on"><span data-l="fr">Charges et indices de liaison π</span><span data-l="en">Charges and π bond orders</span></button>
@@ -192,10 +200,10 @@ if (!window.I18N) (function () {
 </div>
 
 <div class="card" id="card-apps">
-  <h2><span class="n">4</span><span data-l="fr">Propositions d'applications, exercices complémentaires</span><span data-l="en">Suggested applications, further exercises</span></h2>
+  <h2 id="p4h"><span class="n">4</span><span data-l="fr">Propositions d'applications, exercices complémentaires</span><span data-l="en">Suggested applications, further exercises</span></h2>
   <p class="help" style="margin-top:0"><span data-l="fr">Un clic sur une molécule la charge dans le constructeur (panneau 1) ; ses OM, charges et indices s'affichent aux panneaux 2 et 3, et l'analyse de Woodward–Hoffmann ci-dessous.</span><span data-l="en">A click on a molecule loads it into the builder (panel 1); its MOs, charges and indices appear in panels 2 and 3, and the Woodward–Hoffmann analysis below.</span></p>
   <div id="appbtns"></div>
-  <h3 style="font-size:14px;margin:12px 0 4px">Woodward–Hoffmann</h3>
+  <h3 id="whh" style="font-size:14px;margin:12px 0 4px">Woodward–Hoffmann</h3>
   <div class="flex">
     <div id="whsvg"></div>
     <div style="flex:1;min-width:300px">
@@ -206,7 +214,7 @@ if (!window.I18N) (function () {
 </div>
 
 <div class="card">
-  <h2><span data-l="fr">Les deux méthodes</span><span data-l="en">The two methods</span></h2>
+  <h2 id="p5h"><span data-l="fr">Les deux méthodes</span><span data-l="en">The two methods</span></h2>
   <div data-l="fr">
     <p><b>Approximation σ–π.</b> Dans une molécule plane, les orbitales p perpendiculaires au plan (p<sub>π</sub>) ne se
     mélangent pas aux orbitales σ (s, p du plan) : la symétrie par rapport au plan les sépare. On traite donc les seules
@@ -934,18 +942,18 @@ function drawResults() {
   $("warn").innerHTML = warn.map(w => `<div class="warn">${w}</div>`).join("");
   // résumé
   const H = R.homo, L = R.lumo;
-  let sum = `<b>${R.n}</b> ${tr("centres", "centers")} · <b>${R.ne}</b> ${tr("électrons π", "π electrons")} · E<sub>π</sub> = <b>${R.units === "beta" ? `${fmt(R.ne, 0)}α + ${fmt(R.Epi, 3)}β` : fmt(R.Epi, 3) + " eV"}</b>`;
+  let sum = `<span class="tiptext"${dtipK("centers")}><b>${R.n}</b> ${tr("centres", "centers")}</span> · <span class="tiptext"${dtipK("nelec")}><b>${R.ne}</b> ${tr("électrons π", "π electrons")}</span> · <span class="tiptext"${dtipK(R.units === "beta" ? "epi_hmo" : "epi_eht")}>E<sub>π</sub></span> = <b>${R.units === "beta" ? `${fmt(R.ne, 0)}α + ${fmt(R.Epi, 3)}β` : fmt(R.Epi, 3) + " eV"}</b>`;
   if (R.Edeloc !== null) {
     // β < 0 : un x positif stabilise ; en eV, une valeur négative stabilise
     const stab = R.units === "beta" ? R.Edeloc > 1e-3 : R.Edeloc < -1e-3, dest = R.units === "beta" ? R.Edeloc < -1e-3 : R.Edeloc > 1e-3;
-    sum += ` · ${tr("délocalisation", "delocalization")} = <b>${R.units === "beta" ? fmt(R.Edeloc, 3) + "β" : fmt(R.Edeloc, 3) + " eV"}</b>` +
+    sum += ` · <span class="tiptext"${dtipK(R.units === "beta" ? "deloc_hmo" : "deloc_eht")}>${tr("délocalisation", "delocalization")}</span> = <b>${R.units === "beta" ? fmt(R.Edeloc, 3) + "β" : fmt(R.Edeloc, 3) + " eV"}</b>` +
       (stab ? tr(" (stabilisante)", " (stabilizing)") : dest ? tr(" (déstabilisante)", " (destabilizing)") : "") +
       ` <span class="muted">${tr("réf. : n/2 éthylènes", "ref.: n/2 ethylenes")}</span>`;
   }
-  if (H >= 0 && L >= 0 && L !== H) sum += ` · ${tr("écart HO–BV", "HOMO–LUMO gap")} = <b>${R.units === "beta" ? fmt(R.E[H] - R.E[L], 3) + "|β|" : fmt(R.E[L] - R.E[H], 3) + " eV"}</b>`;
+  if (H >= 0 && L >= 0 && L !== H) sum += ` · <span class="tiptext"${dtipK("gap")}>${tr("écart HO–BV", "HOMO–LUMO gap")}</span> = <b>${R.units === "beta" ? fmt(R.E[H] - R.E[L], 3) + "|β|" : fmt(R.E[L] - R.E[H], 3) + " eV"}</b>`;
   if (R.ER) {
     const x = R.ER.x, kind = x > 1e-3 ? tr("aromatique", "aromatic") : x < -1e-3 ? tr("antiaromatique", "antiaromatic") : tr("non aromatique", "non-aromatic");
-    sum += `<br>${tr("Énergie de résonance de Hückel", "Hückel resonance energy")} E<sub>R</sub> = E<sub>π</sub>(${tr("cycle", "ring")}) − E<sub>π</sub>(${tr("chaîne ouverte", "open chain")}, ${tr("liaison", "bond")} ${R.ER.cut[0] + 1}–${R.ER.cut[1] + 1} ${tr("rompue", "broken")}) = <b>${fmt(x, 3)}β</b> ` +
+    sum += `<br><span class="tiptext"${dtipK("er")}>${tr("Énergie de résonance de Hückel", "Hückel resonance energy")} E<sub>R</sub></span> = E<sub>π</sub>(${tr("cycle", "ring")}) − E<sub>π</sub>(${tr("chaîne ouverte", "open chain")}, ${tr("liaison", "bond")} ${R.ER.cut[0] + 1}–${R.ER.cut[1] + 1} ${tr("rompue", "broken")}) = <b>${fmt(x, 3)}β</b> ` +
       `(${x > 1e-3 ? "< 0" : x < -1e-3 ? "> 0" : "= 0"}, β < 0) → <b>${kind}</b>`;
   }
   $("summary").innerHTML = sum;
@@ -966,7 +974,7 @@ function drawFrontMOs(R) {
   for (const [k, lab] of [[R.homo, tr("HO", "HOMO")], [R.lumo, tr("BV", "LUMO")]]) {
     if (k < 0 || k === undefined || k === null) continue;
     const box = document.createElement("div");
-    box.innerHTML = `<div class="sum" style="margin:0 0 2px"><b>${lab}</b> · ${tr("OM", "MO")} n°${k + 1} · E = ${eLabel(R.E[k], R.units)}</div>`;
+    box.innerHTML = `<div class="sum" style="margin:0 0 2px"><b class="tiptext"${dtipK(k === R.homo ? "dHO" : "dBV")}>${lab}</b> · <span class="tiptext"${dtipK("monum")}>${tr("OM", "MO")} n°${k + 1}</span> · <span class="tiptext"${dtipK("energy")}>E</span> = ${eLabel(R.E[k], R.units)}</div>`;
     const sv = el("svg", { width: 320, height: 260, class: "frontmo" }, box);   // même dessin et même taille qu'au panneau 2
     sv.dataset.k = k; host.appendChild(box);
     drawMO3D(sv, R.C[k], 320, 260);
@@ -981,8 +989,8 @@ function drawFrontMOs(R) {
     sv.addEventListener("dblclick", () => { ROT = TILT.map(r => r.slice()); redrawMOViews(); });
   }
   const bar = document.createElement("div"); bar.className = "bar"; bar.style.cssText = "margin:2px 0 4px;flex-basis:100%";
-  bar.innerHTML = `<button class="b" data-v="top">${tr("Vue de dessus", "Top view")}</button><button class="b" data-v="tilt">${tr("Perspective", "Perspective")}</button>` +
-    `<button class="b" data-v="side">${tr("Vue de profil", "Side view")}</button><span class="muted">${tr("glisser sur le dessin : tourner", "drag the drawing: rotate")}</span>`;
+  bar.innerHTML = `<button class="b" data-v="top"${dtipK("v_top")}>${tr("Vue de dessus", "Top view")}</button><button class="b" data-v="tilt"${dtipK("v_tilt")}>${tr("Perspective", "Perspective")}</button>` +
+    `<button class="b" data-v="side"${dtipK("v_side")}>${tr("Vue de profil", "Side view")}</button><span class="muted">${tr("glisser sur le dessin : tourner", "drag the drawing: rotate")}</span>`;
   bar.querySelectorAll("button").forEach(b => b.onclick = () => { ROT = { top: TOP, tilt: TILT, side: SIDE }[b.dataset.v].map(r => r.slice()); redrawMOViews(); });
   host.appendChild(bar);
 }
@@ -1145,9 +1153,9 @@ function drawMO(R, k) {
   const c = R.C[k];
   drawMO3D($("movw"), c, 320, 260);
   const tag = k === R.homo && k === R.lumo ? tr("SO", "SOMO") : k === R.homo ? tr("HO", "HOMO") : k === R.lumo ? tr("BV", "LUMO") : "";
-  $("mosel").innerHTML = `<b>${tr("OM", "MO")} n°${k + 1}</b> ${tag} · E = ${eLabel(R.E[k], R.units)} · ${tr("occupation", "occupation")} ${fmt(R.occ[k], 2)}` +
-    ` · <span class="muted">${tr("plans nodaux entre atomes liés : ", "nodal planes between bonded atoms: ")}${M.bonds.filter(([i, j]) => c[i] * c[j] < -1e-6).length}</span>`;
-  let h = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>c</th><th>c²</th></tr>`;
+  $("mosel").innerHTML = `<b class="tiptext"${dtipK("monum")}>${tr("OM", "MO")} n°${k + 1}</b> ${tag} · <span class="tiptext"${dtipK("energy")}>E</span> = ${eLabel(R.E[k], R.units)} · <span class="tiptext"${dtipK("occ")}>${tr("occupation", "occupation")}</span> ${fmt(R.occ[k], 2)}` +
+    ` · <span class="muted tiptext"${dtipK("nodes")}>${tr("plans nodaux entre atomes liés : ", "nodal planes between bonded atoms: ")}${M.bonds.filter(([i, j]) => c[i] * c[j] < -1e-6).length}</span>`;
+  let h = `<table><tr><th class="l tiptext"${dtipK("atom")}>${tr("atome", "atom")}</th><th class="tiptext"${dtipK("coef")}>c</th><th class="tiptext"${dtipK("coef2")}>c²</th></tr>`;
   c.forEach((x, i) => { h += `<tr><td class="l">${ELEM[M.atoms[i].t].sym}${i + 1}</td><td>${fmt(x, 3)}</td><td>${fmt(x * x, 3)}</td></tr>`; });
   $("motable").innerHTML = h + "</table>";
 }
@@ -1177,13 +1185,13 @@ function drawProps(R) {
       el("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "#7a3fc0", "stroke-width": 3 }, s);
       const a = Math.atan2(y1 - y0, x1 - x0);
       el("path", { d: `M${x1},${y1}L${x1 - 11 * Math.cos(a - 0.4)},${y1 - 11 * Math.sin(a - 0.4)}L${x1 - 11 * Math.cos(a + 0.4)},${y1 - 11 * Math.sin(a + 0.4)}Z`, fill: "#7a3fc0" }, s);
-      el("text", { x: x1 + 6, y: y1 - 6, "font-size": 11, fill: "#7a3fc0", "font-weight": 600 }, s).textContent = `μπ = ${fmt(R.mu.D, 2)} D`;
+      const mt = el("text", { x: x1 + 6, y: y1 - 6, "font-size": 11, fill: "#7a3fc0", "font-weight": 600 }, s); mt.textContent = `μπ = ${fmt(R.mu.D, 2)} D`; setTip(mt, ...TIPS.mu);
       note += tr(` Flèche violette : moment dipolaire π μ = Σ q<sub>i</sub> r<sub>i</sub> (charges π seules, géométrie dessinée), orienté du pôle − vers le pôle + (convention des physiciens ; les chimistes dessinent souvent la flèche barrée de + vers −).`,
                  ` Purple arrow: π dipole moment μ = Σ q<sub>i</sub> r<sub>i</sub> (π charges only, drawn geometry), pointing from the − pole to the + pole (physicists' convention; chemists often draw the crossed arrow from + to −).`);
     }
     rows = M.atoms.map((a, i) => [`${ELEM[a.t].sym}${i + 1}`, fmt(R.charge[i], 3)]);
-    $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>q<sub>π</sub></th></tr>${rows.map(r => `<tr><td class="l">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>` +
-      `<table style="margin-top:6px"><tr><th class="l">${tr("liaison", "bond")}</th><th>p<sub>ij</sub></th></tr>${M.bonds.map(([i, j], q) => `<tr><td class="l">${ELEM[M.atoms[i].t].sym}${i + 1}–${ELEM[M.atoms[j].t].sym}${j + 1}</td><td>${fmt(R.border[q], 3)}</td></tr>`).join("")}</table>`;
+    $("proptable").innerHTML = `<table><tr><th class="l tiptext"${dtipK("atom")}>${tr("atome", "atom")}</th><th class="tiptext"${dtipK("q")}>q<sub>π</sub></th></tr>${rows.map(r => `<tr><td class="l">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>` +
+      `<table style="margin-top:6px"><tr><th class="l tiptext"${dtipK("bond")}>${tr("liaison", "bond")}</th><th class="tiptext"${dtipK("pij")}>p<sub>ij</sub></th></tr>${M.bonds.map(([i, j], q) => `<tr><td class="l">${ELEM[M.atoms[i].t].sym}${i + 1}–${ELEM[M.atoms[j].t].sym}${j + 1}</td><td>${fmt(R.border[q], 3)}</td></tr>`).join("")}</table>`;
   } else if (tab === "front") {
     const dH = R.dHO, dL = R.dBV;                      // schéma remplacé par la HO et la BV en 3D (drawFrontMOs)
     const best = d => d ? d.reduce((b, x, i) => x > d[b] + 1e-6 ? i : b, 0) : -1;
@@ -1192,7 +1200,7 @@ function drawProps(R) {
       `Contrôle orbitalaire : un <b>électrophile</b> attaque de préférence ${bH >= 0 ? `<b>${ELEM[M.atoms[bH].t].sym}${bH + 1}</b>` : "—"} (plus grand c² de la HO), un <b>nucléophile</b> ${bL >= 0 ? `<b>${ELEM[M.atoms[bL].t].sym}${bL + 1}</b>` : "—"} (plus grand c² de la BV). Comparez avec les charges (contrôle de charge).`,
       `Frontier orbitals drawn: HOMO on the left, LUMO on the right (drag to rotate them); c² densities in the table. ` +
       `Orbital control: an <b>electrophile</b> preferably attacks ${bH >= 0 ? `<b>${ELEM[M.atoms[bH].t].sym}${bH + 1}</b>` : "—"} (largest HOMO c²), a <b>nucleophile</b> ${bL >= 0 ? `<b>${ELEM[M.atoms[bL].t].sym}${bL + 1}</b>` : "—"} (largest LUMO c²). Compare with the charges (charge control).`);
-    $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>c²<sub>HO</sub></th><th>c²<sub>BV</sub></th><th>q<sub>π</sub></th></tr>` +
+    $("proptable").innerHTML = `<table><tr><th class="l tiptext"${dtipK("atom")}>${tr("atome", "atom")}</th><th class="tiptext"${dtipK("dHO")}>c²<sub>HO</sub></th><th class="tiptext"${dtipK("dBV")}>c²<sub>BV</sub></th><th class="tiptext"${dtipK("q")}>q<sub>π</sub></th></tr>` +
       M.atoms.map((a, i) => `<tr><td class="l">${ELEM[a.t].sym}${i + 1}</td><td>${dH ? fmt(dH[i], 3) : "—"}</td><td>${dL ? fmt(dL[i], 3) : "—"}</td><td>${fmt(R.charge[i], 3)}</td></tr>`).join("") + "</table>";
   } else {
     const fmax = Math.max(...R.fv.filter(v => v !== null), 0.001);
@@ -1206,7 +1214,7 @@ function drawProps(R) {
     });
     note = tr("Valence libre de Coulson F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> (carbones) : la flèche est d'autant plus longue que l'atome garde de capacité de liaison π ; les sites de grande valence libre réagissent avec les radicaux (butadiène : C1 et C4, F = 0,838).",
               "Coulson free valence F<sub>i</sub> = √3 − Σ<sub>j</sub> p<sub>ij</sub> (carbons): the longer the arrow, the more π bonding capacity the atom keeps; sites of large free valence react with radicals (butadiene: C1 and C4, F = 0.838).");
-    $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>F</th></tr>` +
+    $("proptable").innerHTML = `<table><tr><th class="l tiptext"${dtipK("atom")}>${tr("atome", "atom")}</th><th class="tiptext"${dtipK("F")}>F</th></tr>` +
       M.atoms.map((a, i) => `<tr><td class="l">${ELEM[a.t].sym}${i + 1}</td><td>${R.fv[i] === null ? "—" : fmt(R.fv[i], 3)}</td></tr>`).join("") + "</table>";
   }
   $("propnote").innerHTML = note;
@@ -1230,7 +1238,7 @@ function drawFukui(R, s) {
     `Fukui superdelocalizability: S<sub>i</sub><sup>elec</sup> = 2 Σ<sub>occupied MOs</sub> c<sub>ij</sub>²/|ε<sub>j</sub>| and S<sub>i</sub><sup>nuc</sup> = 2 Σ<sub>vacant MOs</sub> c<sub>ij</sub>²/|ε<sub>j</sub>|, ε<sub>j</sub> in β units measured from α. ` +
     `<b>Electrophilic</b> substitution expected at ${nm(be)} (largest S<sup>elec</sup> among carbons), <b>nucleophilic</b> substitution at ${nm(bn)} (largest S<sup>nuc</sup>).` +
     (R.Szero ? " A nonbonding MO (ε = 0) is left out of the sums." : ""));
-  $("proptable").innerHTML = `<table><tr><th class="l">${tr("atome", "atom")}</th><th>S<sup>élec</sup></th><th>S<sup>nuc</sup></th><th>q<sub>π</sub></th></tr>` +
+  $("proptable").innerHTML = `<table><tr><th class="l tiptext"${dtipK("atom")}>${tr("atome", "atom")}</th><th class="tiptext"${dtipK("Selec")}>S<sup>élec</sup></th><th class="tiptext"${dtipK("Snuc")}>S<sup>nuc</sup></th><th class="tiptext"${dtipK("q")}>q<sub>π</sub></th></tr>` +
     M.atoms.map((a, i) => `<tr><td class="l">${elab(a.t)}${i + 1}</td><td>${fmt(R.Selec[i], 3)}</td><td>${fmt(R.Snuc[i], 3)}</td><td>${fmt(R.charge[i], 3)}</td></tr>`).join("") + "</table>";
 }
 // Woodward–Hoffmann : électrocyclisation d'une chaîne ouverte ; orbitales frontières de deux molécules (cycloaddition)
@@ -1255,9 +1263,9 @@ function drawWH(R, s) {
       `Même signe aux deux extrémités → rotation <b>disrotatoire</b> ; signes opposés → <b>conrotatoire</b>.`,
       `<b>Electrocyclization</b> ${nm(a)}···${nm(b)} (σ bond formed between the ends, ${R.ne} π electrons). The upper lobes of the ends must overlap ` +
       `in phase. Drawing: HOMO (upper lobes). Same sign at both ends → <b>disrotatory</b>; opposite signs → <b>conrotatory</b>.`);
-    let h = `<table><tr><th class="l"></th><th class="l">${tr("OM", "MO")}</th><th>c(${nm(a)})</th><th>c(${nm(b)})</th><th class="l">${tr("fermeture", "closure")}</th></tr>`;
-    if (th) h += `<tr><td class="l">${tr("thermique", "thermal")}</td><td class="l">${tr("HO", "HOMO")} (n°${H + 1})</td><td>${fmt(R.C[H][a], 3)}</td><td>${fmt(R.C[H][b], 3)}</td><td class="l"><b>${th.mode}</b></td></tr>`;
-    if (ph) h += `<tr><td class="l">${tr("photochimique", "photochemical")}</td><td class="l">${tr("BV → HO*", "LUMO → HOMO*")} (n°${L + 1})</td><td>${fmt(R.C[L][a], 3)}</td><td>${fmt(R.C[L][b], 3)}</td><td class="l"><b>${ph.mode}</b></td></tr>`;
+    let h = `<table><tr><th class="l"></th><th class="l tiptext"${dtipK("wh_mo")}>${tr("OM", "MO")}</th><th class="tiptext"${dtipK("wh_c")}>c(${nm(a)})</th><th class="tiptext"${dtipK("wh_c")}>c(${nm(b)})</th><th class="l tiptext"${dtipK("wh_close")}>${tr("fermeture", "closure")}</th></tr>`;
+    if (th) h += `<tr><td class="l tiptext"${dtipK("wh_th")}>${tr("thermique", "thermal")}</td><td class="l">${tr("HO", "HOMO")} (n°${H + 1})</td><td>${fmt(R.C[H][a], 3)}</td><td>${fmt(R.C[H][b], 3)}</td><td class="l"><b>${th.mode}</b></td></tr>`;
+    if (ph) h += `<tr><td class="l tiptext"${dtipK("wh_ph")}>${tr("photochimique", "photochemical")}</td><td class="l">${tr("BV → HO*", "LUMO → HOMO*")} (n°${L + 1})</td><td>${fmt(R.C[L][a], 3)}</td><td>${fmt(R.C[L][b], 3)}</td><td class="l"><b>${ph.mode}</b></td></tr>`;
     h += "</table>";
     h += `<p class="help">${tr("Règle de Woodward–Hoffmann : 4n électrons π, conrotatoire par voie thermique et disrotatoire par voie photochimique ; 4n + 2, l'inverse. La règle porte sur la HO de l'état concerné (fondamental, ou premier état excité où la BV devient la HO).",
                                "Woodward–Hoffmann rule: 4n π electrons, conrotatory thermally and disrotatory photochemically; 4n + 2, the reverse. It applies to the HOMO of the relevant state (ground state, or first excited state where the LUMO becomes the HOMO).")}</p>`;
@@ -1290,7 +1298,7 @@ function drawWH(R, s) {
       (allowed === null ? "" : `Supra-supra approach: end phases ${allowed ? "<b>compatible</b> (thermally allowed)" : "<b>incompatible</b> (thermally forbidden, photochemically allowed)"}. `) +
       `Regioselectivity: the largest coefficients bond, ${bD >= 0 ? nm(bD) : "—"} with ${bA >= 0 ? nm(bA) : "—"}.`);
     const rowsM = (m, k, what) => `<tr><td class="l">${what}</td><td>${fmt(m.E[k], 3)}</td><td class="l">${m.ids.map((g, j) => `${nm(g)} ${fmt(m.C[k][j], 3)}`).join(" · ")}</td></tr>`;
-    $("whtable").innerHTML = `<table><tr><th class="l">${tr("orbitale", "orbital")}</th><th>x (E = α + xβ)</th><th class="l">${tr("coefficients", "coefficients")}</th></tr>` +
+    $("whtable").innerHTML = `<table><tr><th class="l tiptext"${dtipK("fmo_orb")}>${tr("orbitale", "orbital")}</th><th class="tiptext"${dtipK("fmo_x")}>x (E = α + xβ)</th><th class="l tiptext"${dtipK("fmo_c")}>${tr("coefficients", "coefficients")}</th></tr>` +
       rowsM(A, A.homo, `${tr("HO", "HOMO")} ${lab(A)}`) + rowsM(A, A.lumo, `${tr("BV", "LUMO")} ${lab(A)}`) +
       rowsM(B, B.homo, `${tr("HO", "HOMO")} ${lab(B)}`) + rowsM(B, B.lumo, `${tr("BV", "LUMO")} ${lab(B)}`) + "</table>" +
       `<p class="help">${tr("Écarts", "Gaps")} : HO(${lab(A)})–BV(${lab(B)}) = ${gapAB === null ? "—" : fmt(gapAB, 3) + "|β|"} ; HO(${lab(B)})–BV(${lab(A)}) = ${gapBA === null ? "—" : fmt(gapBA, 3) + "|β|"}. ` +
@@ -1303,7 +1311,7 @@ function drawWH(R, s) {
 
 // ---------------------------------------------------------------- tableau des paramètres de Hückel simple
 function drawParams() {
-  let h = `<table><tr><th class="l">${tr("type", "type")}</th><th>${tr("e⁻ π", "π e⁻")}</th><th>h<sub>X</sub></th><th>k<sub>CX</sub></th><th>H<sub>ii</sub> (eV)</th><th>ζ</th></tr>`;
+  let h = `<table><tr><th class="l tiptext"${dtipK("pt_type")}>${tr("type", "type")}</th><th class="tiptext"${dtipK("pt_ne")}>${tr("e⁻ π", "π e⁻")}</th><th class="tiptext"${dtipK("pt_h")}>h<sub>X</sub></th><th class="tiptext"${dtipK("pt_k")}>k<sub>CX</sub></th><th class="tiptext"${dtipK("pt_hii")}>H<sub>ii</sub> (eV)</th><th class="tiptext"${dtipK("pt_zeta")}>ζ</th></tr>`;
   for (const [key, e] of Object.entries(ELEM)) {
     h += `<tr><td class="l">${tr(e.fr, e.en)}</td><td>${e.ne}</td>
       <td><input type="number" step="0.1" data-k="${key}" data-f="h" value="${e.h}"></td>
@@ -1311,9 +1319,378 @@ function drawParams() {
   }
   $("ptable").innerHTML = h + "</table>";
   $("ptable").querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
-    const v = parseFloat(inp.value); if (Number.isFinite(v)) { ELEM[inp.dataset.k][inp.dataset.f] = v; update(); }
+    const v = parseFloat(inp.value); if (Number.isFinite(v)) { ELEM[inp.dataset.k][inp.dataset.f] = v; elemTips(); update(); }
   }));
 }
+
+// ---------------------------------------------------------------- bulles explicatives (data-tip / data-tip-en)
+// texte des bulles : listes de lignes (un paragraphe par ligne) ; dtip() rend les deux attributs pour les gabarits HTML
+const tipText = a => Array.isArray(a) ? a.join("\n") : String(a);
+const escAttr = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const dtip = (fr, en) => ` data-tip="${escAttr(tipText(fr))}" data-tip-en="${escAttr(tipText(en))}"`;
+const dtipK = k => dtip(...TIPS[k]);
+function setTip(node, fr, en) { if (node) { node.setAttribute("data-tip", tipText(fr)); node.setAttribute("data-tip-en", tipText(en)); } }
+const TIPS = {
+  // ---- panneau 1 : constructeur
+  p1: [["Construction du squelette σ plan qui porte le système π.",
+        "Chaque atome dessiné porte une seule orbitale p_π, perpendiculaire au plan, et apporte n_π = 0, 1 ou 2 électrons π selon son type (C : 1 ; N pyridinique, O carbonyle : 1 ; N pyrrolique, O furanique, O⁻, S thiophénique, F, Cl : 2 ; B : 0).",
+        "Chaque trait est une liaison σ entre deux atomes voisins. En Hückel simple, les liaisons seules définissent la matrice (H_ij = β_ij entre atomes liés, 0 sinon) : seule la topologie compte. En eHT π, les recouvrements sont calculés à la géométrie dessinée pour toutes les paires d'atomes (liaisons tracées de 1,40 Å) ; les liaisons servent alors aux indices de liaison et à la valence libre.",
+        "Les hydrogènes et les groupes saturés ne sont pas représentés (approximation σ–π). Tous les résultats sont recalculés à chaque modification."],
+       ["Building the planar σ skeleton that carries the π system.",
+        "Each drawn atom carries a single p_π orbital, perpendicular to the plane, and brings n_π = 0, 1 or 2 π electrons depending on its type (C: 1; pyridine-type N, carbonyl O: 1; pyrrole-type N, furan-type O, O⁻, thiophene-type S, F, Cl: 2; B: 0).",
+        "Each line is a σ bond between two neighboring atoms. In simple Hückel, the bonds alone define the matrix (H_ij = β_ij between bonded atoms, 0 otherwise): only the topology matters. In eHT π, the overlaps are computed at the drawn geometry for all atom pairs (bonds drawn 1.40 Å long); the bonds are then used for the bond orders and the free valence.",
+        "Hydrogens and saturated groups are not represented (σ–π approximation). All results are recomputed at each change."]],
+  m_build: [["Mode « Atomes » (touche A).",
+             "Clic dans le vide : un atome de l'élément choisi. Clic sur un atome : un voisin lié à 120° (chaîne en zigzag). Glisser d'un atome à un autre : une liaison (fermeture de cycle). Glisser d'un atome vers le vide : un atome lié dans la direction indiquée (arrondie à 30°).",
+             "Les nouvelles liaisons mesurent 1,40 Å (longueur utilisée par l'eHT π)."],
+            ["“Atoms” mode (key A).",
+             "Click in empty space: an atom of the chosen element. Click an atom: a neighbor bonded at 120° (zigzag chain). Drag from one atom to another: a bond (ring closure). Drag from an atom to empty space: a bonded atom in the indicated direction (rounded to 30°).",
+             "New bonds are 1.40 Å long (the length used by eHT π)."]],
+  m_ring6: [["Cycle à 6 (touche 6) : hexagone régulier de carbones, liaisons de 1,40 Å.",
+             "Clic sur une liaison : cycle accolé (systèmes condensés : naphtalène, anthracène…). Clic sur un atome : cycle substituant (phényle). Clic dans le vide : cycle isolé (benzène)."],
+            ["6-ring (key 6): regular hexagon of carbons, 1.40 Å bonds.",
+             "Click a bond: fused ring (condensed systems: naphthalene, anthracene…). Click an atom: ring substituent (phenyl). Click empty space: isolated ring (benzene)."]],
+  m_ring5: [["Cycle à 5 (touche 5) : pentagone régulier de carbones, liaisons de 1,40 Å.",
+             "Clic sur une liaison : cycle accolé (indole, azulène…). Clic sur un atome : cycle substituant. Clic dans le vide : cycle isolé (cyclopentadiényle ; un hétéroatome se place ensuite avec le mode Élément : pyrrole, furane, thiophène)."],
+            ["5-ring (key 5): regular pentagon of carbons, 1.40 Å bonds.",
+             "Click a bond: fused ring (indole, azulene…). Click an atom: ring substituent. Click empty space: isolated ring (cyclopentadienyl; a heteroatom is then set with the Element mode: pyrrole, furan, thiophene)."]],
+  m_elem: [["Mode « Élément » (touche E) : un clic sur un atome lui donne l'élément sélectionné dans la ligne « Élément ».",
+            "Cela change ses paramètres (n_π, h_X, k_CX en Hückel simple ; H_ii, ζ en eHT π), pas la géométrie."],
+           ["“Element” mode (key E): a click on an atom gives it the element selected in the “Element” row.",
+            "This changes its parameters (n_π, h_X, k_CX in simple Hückel; H_ii, ζ in eHT π), not the geometry."]],
+  m_move: [["Mode « Déplacer » (touche D) : glisser un atome pour le déplacer.",
+            "En Hückel simple, seul le graphe des liaisons compte : déplacer un atome ne change ni les énergies ni les coefficients, seulement le moment dipolaire π (calculé à la géométrie dessinée).",
+            "En eHT π, les recouvrements dépendent des distances : tous les résultats changent."],
+           ["“Move” mode (key D): drag an atom to move it.",
+            "In simple Hückel, only the bond graph matters: moving an atom changes neither the energies nor the coefficients, only the π dipole moment (computed at the drawn geometry).",
+            "In eHT π, the overlaps depend on the distances: all results change."]],
+  m_fuse: [["Mode « Fusionner » (touche F) : clic sur une liaison d'une première molécule, puis sur une liaison d'une autre molécule.",
+            "La seconde est déplacée (rotation, translation, symétrie éventuelle) pour que les deux liaisons coïncident, du côté où elle chevauche le moins la première ; les atomes superposés sont fusionnés."],
+           ["“Fuse” mode (key F): click a bond of a first molecule, then a bond of another molecule.",
+            "The second one is moved (rotation, translation, possibly a mirror) so that the two bonds coincide, on the side where it overlaps the first one least; superimposed atoms are merged."]],
+  m_erase: [["Mode « Gomme » (touche G) : clic sur un atome (effacé avec ses liaisons) ou sur une liaison. Annuler : Cmd/Ctrl-Z."],
+            ["“Eraser” mode (key G): click an atom (erased with its bonds) or a bond. Undo: Cmd/Ctrl-Z."]],
+  elemrow: [["Élément posé par le mode « Atomes » ou appliqué par le mode « Élément » (touches C, N, O, S, F, B, L pour Cl).",
+             "Chaque type d'atome a son jeu de paramètres : électrons π apportés n_π ; h_X et k_CX (Hückel simple, Streitwieser) ; H_ii et ζ de l'orbitale de Slater p (eHT π).",
+             "« : » marque un atome qui apporte deux électrons π (paire libre conjuguée : N pyrrolique ou amine, O furanique, éther ou phénol, S thiophénique) ; sans « : », l'atome apporte un électron (N pyridinique ou imine, O carbonyle, S thiocarbonyle). Un même élément a donc deux paramétrages selon son environnement."],
+            ["Element placed by the “Atoms” mode or applied by the “Element” mode (keys C, N, O, S, F, B, L for Cl).",
+             "Each atom type has its own parameter set: π electrons brought n_π; h_X and k_CX (simple Hückel, Streitwieser); H_ii and ζ of the p Slater orbital (eHT π).",
+             "“:” marks an atom bringing two π electrons (conjugated lone pair: pyrrole-type N or amine, furan-type O, ether or phenol, thiophene-type S); without “:”, the atom brings one electron (pyridine-type N or imine, carbonyl O, thiocarbonyl S). The same element thus has two parameter sets depending on its environment."]],
+  tpl: [["Exemples : molécules prêtes à l'emploi (polyènes, annulènes, aromatiques condensés, hétérocycles, benzènes substitués).",
+         "Le choix remplace le dessin et règle la charge (−1 pour le cyclopentadiényle, +1 pour le tropylium, 0 sinon). Annulable (↶)."],
+        ["Examples: ready-made molecules (polyenes, annulenes, condensed aromatics, heterocycles, substituted benzenes).",
+         "The choice replaces the drawing and sets the charge (−1 for cyclopentadienyl, +1 for tropylium, 0 otherwise). Can be undone (↶)."]],
+  tplib: [["Bibliothèque du TP Hückel (polycopié de L3 PC) : molécules des sujets 1 à 4, exercices de Woodward–Hoffmann et exercices complémentaires.",
+           "Chaque molécule est chargée avec la numérotation des atomes du polycopié quand il en donne une, avec la charge voulue, et en Hückel simple."],
+          ["Hückel lab library (L3 PC handout): molecules of topics 1 to 4, Woodward–Hoffmann exercises and further exercises.",
+           "Each molecule is loaded with the handout's atom numbering when it gives one, with the intended charge, and in simple Hückel."]],
+  charge: [["Charge totale Q de la molécule (de −4 à +4).",
+            "Nombre d'électrons π : N_π = Σ_i n_π(i) − Q, où n_π(i) est le nombre d'électrons π apporté par l'atome i (C, N, O : 1 ; N:, O:, O⁻, S:, F, Cl : 2 ; B : 0).",
+            "La charge est attribuée au seul système π : les électrons σ ne changent pas. Exemple : allyle, Q = +1 : cation (2 e⁻ π) ; Q = 0 : radical (3 e⁻ π) ; Q = −1 : anion (4 e⁻ π).",
+            "Un avertissement s'affiche si N_π < 0 ou N_π > 2n."],
+           ["Total charge Q of the molecule (from −4 to +4).",
+            "Number of π electrons: N_π = Σ_i n_π(i) − Q, where n_π(i) is the number of π electrons brought by atom i (C, N, O: 1; N:, O:, O⁻, S:, F, Cl: 2; B: 0).",
+            "The charge is assigned to the π system alone: the σ electrons do not change. Example: allyl, Q = +1: cation (2 π e⁻); Q = 0: radical (3 π e⁻); Q = −1: anion (4 π e⁻).",
+            "A warning is shown if N_π < 0 or N_π > 2n."]],
+  undo: [["Annule la dernière modification du dessin ou de la charge (Cmd/Ctrl-Z) ; historique de 100 étapes."],
+         ["Undoes the last change of the drawing or of the charge (Cmd/Ctrl-Z); 100-step history."]],
+  clear: [["Efface tous les atomes et remet la charge à 0 (annulable)."], ["Erases all atoms and resets the charge to 0 (can be undone)."]],
+  tidy: [["Recentre le dessin et adapte l'échelle à la taille de la molécule. Les distances ne changent pas : aucun résultat n'est modifié."],
+         ["Recenters the drawing and fits the scale to the size of the molecule. Distances do not change: no result is modified."]],
+  goparams: [["Ouvre, en bas de page, le tableau modifiable des paramètres de Hückel simple des hétéroatomes :",
+              "α_X = α + h_X β (intégrale coulombienne de l'hétéroatome X) et β_CX = k_CX β (intégrale de résonance C–X), valeurs de Streitwieser (1961)."],
+             ["Opens, at the bottom of the page, the editable table of simple Hückel heteroatom parameters:",
+              "α_X = α + h_X β (Coulomb integral of heteroatom X) and β_CX = k_CX β (C–X resonance integral), Streitwieser (1961) values."]],
+  // ---- panneau 2 : orbitales moléculaires
+  p2: [["Orbitales moléculaires π : φ_k = Σ_i c_ik p_i, combinaisons linéaires des orbitales p_π des n atomes (méthode CLOA), d'où n OM π.",
+        "Hückel simple : base orthonormée, on diagonalise la matrice de Hückel (H c = E c). eHT π : on résout HC = SCE (orthogonalisation de Löwdin).",
+        "Les OM sont numérotées par énergie croissante et remplies dans cet ordre, deux électrons par OM. Si un niveau dégénéré (énergies égales à 10⁻⁵ près) n'est que partiellement rempli, ses électrons sont répartis également entre ses OM (occupations fractionnaires ; pas de règle de Hund).",
+        "Clic sur un niveau du diagramme : dessin 3D et coefficients de l'OM."],
+       ["π molecular orbitals: φ_k = Σ_i c_ik p_i, linear combinations of the p_π orbitals of the n atoms (LCAO), hence n π MOs.",
+        "Simple Hückel: orthonormal basis, the Hückel matrix is diagonalized (H c = E c). eHT π: HC = SCE is solved (Löwdin orthogonalization).",
+        "The MOs are numbered by increasing energy and filled in that order, two electrons per MO. If a degenerate level (energies equal within 10⁻⁵) is only partly filled, its electrons are shared equally among its MOs (fractional occupations; no Hund's rule).",
+        "Click a level of the diagram: 3D drawing and coefficients of the MO."]],
+  hmo: [["Hückel simple (E. Hückel, 1931).",
+         "Base : une orbitale p_π par atome, supposée orthonormée (S_ij = δ_ij, recouvrements négligés). H_ii = α_i = α + h_i β ; H_ij = β_ij = k_ij β si i et j sont liés, 0 sinon (h = 0, k = 1 pour le carbone).",
+         "On diagonalise la matrice sans dimension A (A_ii = h_i, A_ij = k_ij) : ses valeurs propres x_k donnent E_k = α + x_k β.",
+         "α (intégrale coulombienne : énergie d'un électron dans une p_π de carbone) et β (intégrale de résonance) sont négatifs : x > 0 correspond à une OM liante, x < 0 à une OM antiliante.",
+         "Seule la topologie compte, pas la géométrie. Méthode de toutes les grandeurs de réactivité de la page (indices de Fukui, énergie de résonance)."],
+        ["Simple Hückel (E. Hückel, 1931).",
+         "Basis: one p_π orbital per atom, assumed orthonormal (S_ij = δ_ij, overlaps neglected). H_ii = α_i = α + h_i β; H_ij = β_ij = k_ij β if i and j are bonded, 0 otherwise (h = 0, k = 1 for carbon).",
+         "The dimensionless matrix A (A_ii = h_i, A_ij = k_ij) is diagonalized: its eigenvalues x_k give E_k = α + x_k β.",
+         "α (Coulomb integral: energy of an electron in a carbon p_π) and β (resonance integral) are negative: x > 0 means a bonding MO, x < 0 an antibonding MO.",
+         "Only the topology matters, not the geometry. Method of all the reactivity quantities of the page (Fukui indices, resonance energy)."]],
+  eht: [["eHT π : Hückel étendu (R. Hoffmann, 1963) restreint aux orbitales p_π.",
+         "Orbitales de Slater de bind (exposant ζ, énergie H_ii en eV) ; recouvrements S_ij calculés à la géométrie dessinée pour toutes les paires d'atomes, liés ou non ; H_ij = K S_ij (H_ii + H_jj)/2 avec K = 1,75 (Wolfsberg–Helmholz) ; résolution de HC = SCE.",
+         "Énergies en eV ; charges de Mulliken : q_i = n_π(i) − Σ_k n_k [c_ik² + Σ_j≠i c_ik c_jk S_ij]. Indices de liaison : formule de Coulson Σ_k n_k c_ik c_jk, sans terme de recouvrement.",
+         "La géométrie compte : déplacer un atome change le résultat. Les indices de Fukui et l'énergie de résonance E_R ne sont calculés qu'en Hückel simple."],
+        ["eHT π: extended Hückel (R. Hoffmann, 1963) restricted to the p_π orbitals.",
+         "bind's Slater orbitals (exponent ζ, energy H_ii in eV); overlaps S_ij computed at the drawn geometry for all atom pairs, bonded or not; H_ij = K S_ij (H_ii + H_jj)/2 with K = 1.75 (Wolfsberg–Helmholz); HC = SCE is solved.",
+         "Energies in eV; Mulliken charges: q_i = n_π(i) − Σ_k n_k [c_ik² + Σ_j≠i c_ik c_jk S_ij]. Bond orders: Coulson formula Σ_k n_k c_ik c_jk, without overlap term.",
+         "The geometry matters: moving an atom changes the result. Fukui indices and the resonance energy E_R are computed in simple Hückel only."]],
+  methodnote: [["Unités des énergies. Hückel simple : E = α + xβ, avec α et β négatifs ; on lit x (x > 0 : liant, sous α). eHT π : énergies absolues des OM en eV."],
+               ["Energy units. Simple Hückel: E = α + xβ, with α and β negative; x is read (x > 0: bonding, below α). eHT π: absolute MO energies in eV."]],
+  levels: [["Diagramme des niveaux π : énergie croissante vers le haut (en Hückel simple, x décroissant ; ligne pointillée : α, soit x = 0, énergie d'une p_π de carbone isolée).",
+            "Niveaux dégénérés côte à côte. Traits noirs : OM occupées ; gris : OM vacantes ; flèches : électrons π (occupation fractionnaire inférieure à 1 écrite en chiffres). Étiquettes : numéros des OM, énergie, HO (plus haute occupée), BV (plus basse vacante), SO (simplement occupée).",
+            "Clic sur un niveau : dessin et coefficients de l'OM."],
+           ["π level diagram: energy increasing upwards (in simple Hückel, decreasing x; dashed line: α, i.e. x = 0, energy of an isolated carbon p_π).",
+            "Degenerate levels side by side. Black lines: occupied MOs; gray: vacant MOs; arrows: π electrons (fractional occupation below 1 written as a number). Labels: MO numbers, energy, HOMO (highest occupied), LUMO (lowest unoccupied), SOMO (singly occupied).",
+            "Click a level: drawing and coefficients of the MO."]],
+  v_top: [["Vue de dessus : plan moléculaire dans l'écran. Chaque p_π est vue de face : seul le lobe supérieur apparaît (cercle plein bleu si c > 0, creux rouge si c < 0, taille ∝ |c|)."],
+          ["Top view: molecular plane in the screen. Each p_π is seen end-on: only the upper lobe shows (filled blue circle if c > 0, hollow red if c < 0, size ∝ |c|)."]],
+  v_tilt: [["Perspective : plan moléculaire incliné, vue par défaut (aussi par double-clic sur le dessin). Les deux lobes de chaque p_π sont visibles, longueur ∝ |c|."],
+           ["Perspective: tilted molecular plane, the default view (also by double-clicking the drawing). Both lobes of each p_π are visible, length ∝ |c|."]],
+  v_side: [["Vue de profil : plan moléculaire vu par la tranche. Les deux lobes de chaque p_π, de signes opposés, sont de part et d'autre du plan, qui est un plan nodal de toutes les OM π."],
+           ["Side view: molecular plane seen edge-on. The two lobes of each p_π, of opposite signs, lie on either side of the plane, which is a nodal plane of all π MOs."]],
+  iso: [["Isosurfaces de la fonction d'onde ψ = Σ_i c_i χ_i, calculées avec les orbitales de Slater de YAeHMOP (2p, ou 3p pour S et Cl ; exposants ζ de l'eHT π).",
+         "Bleu : ψ = +t ; rouge : ψ = −t. En Hückel simple, les coefficients (normés sans recouvrement) sont placés sur ces mêmes orbitales : dessin qualitatif.",
+         "Option disponible quand la page est servie par eht-gui."],
+        ["Isosurfaces of the wavefunction ψ = Σ_i c_i χ_i, computed with YAeHMOP's Slater orbitals (2p, or 3p for S and Cl; eHT π exponents ζ).",
+         "Blue: ψ = +t; red: ψ = −t. In simple Hückel, the coefficients (normalized without overlap) are put on these same orbitals: qualitative drawing.",
+         "Option available when the page is served by eht-gui."]],
+  isoval: [["Isovaleur t des isosurfaces, en pourcentage du maximum de |ψ| (de 5 à 70 %).",
+            "Petite valeur : surfaces étendues ; grande valeur : surfaces resserrées autour des plus gros coefficients."],
+           ["Isovalue t of the isosurfaces, as a percentage of the maximum of |ψ| (5 to 70%).",
+            "Small value: extended surfaces; large value: surfaces shrunk around the largest coefficients."]],
+  // ---- résumé
+  centers: [["Nombre n de centres du système π (atomes dessinés), chacun porteur d'une orbitale p_π : la base compte n orbitales, d'où n OM π."],
+            ["Number n of centers of the π system (drawn atoms), each carrying one p_π orbital: the basis has n orbitals, hence n π MOs."]],
+  nelec: [["Nombre d'électrons π : N_π = Σ_i n_π(i) − Q (électrons π apportés par chaque atome, moins la charge totale Q).",
+           "Ils remplissent les OM par énergie croissante, deux par OM."],
+          ["Number of π electrons: N_π = Σ_i n_π(i) − Q (π electrons brought by each atom, minus the total charge Q).",
+           "They fill the MOs by increasing energy, two per MO."]],
+  epi_hmo: [["Énergie π totale : E_π = Σ_k n_k E_k = N_π α + (Σ_k n_k x_k) β, où n_k est l'occupation de l'OM k (0, 1, 2, ou fractionnaire pour un niveau dégénéré).",
+             "C'est une somme d'énergies monoélectroniques : la répulsion entre électrons n'est pas comptée explicitement.",
+             "β < 0 : plus le coefficient de β est grand, plus le système π est stable. Ne comparer que des systèmes de mêmes atomes et même nombre d'électrons π (même terme en α)."],
+            ["Total π energy: E_π = Σ_k n_k E_k = N_π α + (Σ_k n_k x_k) β, where n_k is the occupation of MO k (0, 1, 2, or fractional for a degenerate level).",
+             "It is a sum of one-electron energies: the electron–electron repulsion is not counted explicitly.",
+             "β < 0: the larger the coefficient of β, the more stable the π system. Only compare systems with the same atoms and the same number of π electrons (same α term)."]],
+  epi_eht: [["Énergie π totale eHT : E_π = Σ_k n_k E_k (eV), somme des énergies des OM occupées pondérées par leur occupation.",
+             "Pas de répulsion entre électrons ni entre noyaux : seules les différences entre géométries ou molécules apparentées ont un sens, et encore qualitativement."],
+            ["eHT total π energy: E_π = Σ_k n_k E_k (eV), sum of the occupied MO energies weighted by their occupations.",
+             "No electron–electron or nucleus–nucleus repulsion: only differences between geometries or related molecules make sense, and only qualitatively."]],
+  deloc_hmo: [["Énergie de délocalisation : E_D = E_π − E_π(structure localisée), la référence étant n/2 liaisons π isolées d'éthylène (2α + 2β chacune) : E_D = (Σ_k n_k x_k − n) β.",
+               "Calculée seulement pour un hydrocarbure neutre (tout carbone, N_π = n) à nombre pair d'atomes.",
+               "Coefficient de β positif : stabilisation par délocalisation. Exemples : butadiène 0,472β ; benzène 2,000β.",
+               "Limite : cette référence attribue aussi une énergie de délocalisation aux polyènes linéaires ; pour juger l'aromaticité, voir l'énergie de résonance E_R (cycle comparé à la chaîne ouverte)."],
+              ["Delocalization energy: E_D = E_π − E_π(localized structure), the reference being n/2 isolated ethylene π bonds (2α + 2β each): E_D = (Σ_k n_k x_k − n) β.",
+               "Computed only for a neutral hydrocarbon (all carbon, N_π = n) with an even number of atoms.",
+               "Positive coefficient of β: stabilization by delocalization. Examples: butadiene 0.472β; benzene 2.000β.",
+               "Limitation: this reference also gives a delocalization energy to linear polyenes; to judge aromaticity, see the resonance energy E_R (ring compared with the open chain)."]],
+  deloc_eht: [["Énergie de délocalisation eHT : E_D = E_π − (n/2) E_π(éthylène), l'éthylène étant calculé en eHT π à 1,40 Å (2 électrons dans l'OM liante, d'énergie (H_ii + H_12)/(1 + S)).",
+               "Calculée seulement pour un hydrocarbure neutre à nombre pair d'atomes. Valeur négative (eV) : stabilisation."],
+              ["eHT delocalization energy: E_D = E_π − (n/2) E_π(ethylene), ethylene being computed in eHT π at 1.40 Å (2 electrons in the bonding MO, of energy (H_ii + H_12)/(1 + S)).",
+               "Computed only for a neutral hydrocarbon with an even number of atoms. Negative value (eV): stabilization."]],
+  gap: [["Écart HO–BV : ΔE = E_BV − E_HO, en |β| (Hückel simple : (x_HO − x_BV)|β|) ou en eV (eHT π).",
+         "Estimation grossière de la première transition π → π* (couleur des polyènes : l'écart diminue quand la chaîne s'allonge) ; un grand écart va de pair avec une faible réactivité.",
+         "Non affiché pour une couche ouverte (HO à moitié remplie : HO = BV = SO). Limite : énergies d'OM, sans relaxation ni interaction électronique de l'état excité."],
+        ["HOMO–LUMO gap: ΔE = E_LUMO − E_HOMO, in |β| (simple Hückel: (x_HOMO − x_LUMO)|β|) or in eV (eHT π).",
+         "Rough estimate of the first π → π* transition (polyene colors: the gap decreases as the chain grows); a large gap goes with low reactivity.",
+         "Not shown for an open shell (half-filled HOMO: HOMO = LUMO = SOMO). Limitation: MO energies, without relaxation or electron interaction in the excited state."]],
+  er: [["Énergie de résonance de Hückel (définition du polycopié) : E_R = E_π(cycle) − E_π(chaîne ouverte), la chaîne étant obtenue en rompant une liaison du cycle (la plus éloignée des hétéroatomes), avec les mêmes atomes, paramètres et électrons.",
+        "Calculée en Hückel simple pour un monocycle seul (n atomes, n liaisons).",
+        "Coefficient de β positif (E_R < 0, car β < 0) : la fermeture du cycle stabilise → aromatique ; négatif → antiaromatique ; nul → non aromatique. Exemples : benzène 1,012β (règle de Hückel, 4n + 2 électrons) ; cyclobutadiène −0,472β (4n électrons).",
+        "Limite : non définie pour les polycycles."],
+       ["Hückel resonance energy (handout definition): E_R = E_π(ring) − E_π(open chain), the chain being obtained by breaking one bond of the ring (the farthest from the heteroatoms), with the same atoms, parameters and electrons.",
+        "Computed in simple Hückel for a single monocycle (n atoms, n bonds).",
+        "Positive coefficient of β (E_R < 0, since β < 0): ring closure stabilizes → aromatic; negative → antiaromatic; zero → non-aromatic. Examples: benzene 1.012β (Hückel rule, 4n + 2 electrons); cyclobutadiene −0.472β (4n electrons).",
+        "Limitation: not defined for polycycles."]],
+  // ---- OM choisie
+  monum: [["Numéro de l'OM, par énergie croissante (n°1 : la plus basse). HO : plus haute OM occupée ; BV : plus basse vacante ; SO : OM simplement occupée (couche ouverte), à la fois HO et BV."],
+          ["MO number, by increasing energy (no. 1: the lowest). HOMO: highest occupied MO; LUMO: lowest unoccupied; SOMO: singly occupied MO (open shell), both HOMO and LUMO."]],
+  energy: [["Énergie de l'OM. Hückel simple : E_k = α + x_k β, x_k valeur propre de la matrice A (x > 0 : liante ; x = 0 : non liante, au niveau α ; x < 0 : antiliante). eHT π : valeur propre de HC = SCE, en eV.",
+            "Pour un hétéroatome, α_X = α + h_X β décale les niveaux : x n'est plus symétrique autour de 0."],
+           ["MO energy. Simple Hückel: E_k = α + x_k β, x_k eigenvalue of matrix A (x > 0: bonding; x = 0: nonbonding, at α; x < 0: antibonding). eHT π: eigenvalue of HC = SCE, in eV.",
+            "For a heteroatom, α_X = α + h_X β shifts the levels: x is no longer symmetric about 0."]],
+  occ: [["Occupation n_k : nombre d'électrons π dans l'OM (0, 1 ou 2).",
+         "Remplissage par énergie croissante ; si un niveau dégénéré n'est que partiellement rempli, ses électrons sont répartis également entre ses OM (cyclobutadiène : 2 électrons sur 2 OM non liantes → 1 et 1 ; radical cyclopentadiényle : 1,5 et 1,5). Moyenne sans règle de Hund ni états de spin."],
+        ["Occupation n_k: number of π electrons in the MO (0, 1 or 2).",
+         "Filling by increasing energy; if a degenerate level is only partly filled, its electrons are shared equally among its MOs (cyclobutadiene: 2 electrons on 2 nonbonding MOs → 1 and 1; cyclopentadienyl radical: 1.5 and 1.5). Average without Hund's rule or spin states."]],
+  nodes: [["Nombre de liaisons i–j dont les coefficients sont de signes opposés (c_i c_j < 0) : chacune est coupée par un plan nodal perpendiculaire au plan moléculaire (en plus du plan moléculaire, nodal pour toutes les OM π).",
+           "Le nombre de nœuds croît avec l'énergie : 0 pour l'OM la plus basse. Un nœud passant par un atome (c = 0) n'est pas compté."],
+          ["Number of i–j bonds whose coefficients have opposite signs (c_i c_j < 0): each one is cut by a nodal plane perpendicular to the molecular plane (besides the molecular plane, nodal for all π MOs).",
+           "The number of nodes grows with energy: 0 for the lowest MO. A node passing through an atom (c = 0) is not counted."]],
+  atom: [["Atome : symbole et numéro du dessin (petit nombre gris à côté de chaque atome du constructeur)."],
+         ["Atom: symbol and number in the drawing (small gray number next to each atom in the builder)."]],
+  coef: [["Coefficient c_ik de l'orbitale p_π de l'atome i dans l'OM k (φ_k = Σ_i c_ik p_i).",
+          "Hückel simple : vecteur propre normé, Σ_i c_ik² = 1. eHT π : normé avec le recouvrement (Σ_ij c_ik c_jk S_ij = 1).",
+          "Le signe donne la phase du lobe supérieur ; le signe global d'une OM est arbitraire, seuls les signes relatifs ont un sens. Dans un niveau dégénéré, toute combinaison des OM dégénérées est aussi solution : les coefficients ne sont alors pas uniques."],
+         ["Coefficient c_ik of the p_π orbital of atom i in MO k (φ_k = Σ_i c_ik p_i).",
+          "Simple Hückel: normalized eigenvector, Σ_i c_ik² = 1. eHT π: normalized with the overlap (Σ_ij c_ik c_jk S_ij = 1).",
+          "The sign gives the phase of the upper lobe; the overall sign of an MO is arbitrary, only relative signs are meaningful. In a degenerate level, any combination of the degenerate MOs is also a solution: the coefficients are then not unique."]],
+  coef2: [["c_ik² : poids de l'atome i dans l'OM k, c'est-à-dire la densité électronique apportée sur l'atome i par un électron de cette OM (Hückel simple : Σ_i c_ik² = 1).",
+           "En eHT π, les c² ne somment pas à 1 : il manque les termes de recouvrement (population de Mulliken)."],
+          ["c_ik²: weight of atom i in MO k, i.e. the electron density put on atom i by one electron of this MO (simple Hückel: Σ_i c_ik² = 1).",
+           "In eHT π, the c² do not sum to 1: the overlap terms are missing (Mulliken population)."]],
+  // ---- panneau 3 : charges, indices, réactivité
+  p3: [["Indices statiques de réactivité, calculés sur la molécule isolée dans son état fondamental (approximation de la molécule isolée), à partir des coefficients c_ik et des occupations n_k.",
+        "Charges π q_i et indices de liaison p_ij (matrice densité de Coulson P_ij = Σ_k n_k c_ik c_jk) ; valence libre F_i (attaque radicalaire) ; orbitales frontières HO et BV (contrôle orbitalaire) ; superdélocalisabilités de Fukui (substitutions électrophile et nucléophile).",
+        "Deux critères complémentaires : contrôle de charge (un électrophile attaque l'atome le plus négatif, un nucléophile le plus positif) et contrôle orbitalaire (plus gros coefficient de la HO pour un électrophile, de la BV pour un nucléophile) ; ils peuvent désigner des sites différents.",
+        "Limites : système π seul (σ ignoré), β constant, pas de solvant ni d'état de transition ; ces indices prévoient un ordre de réactivité entre sites d'une même molécule, pas des vitesses."],
+       ["Static reactivity indices, computed on the isolated molecule in its ground state (isolated-molecule approximation), from the coefficients c_ik and the occupations n_k.",
+        "π charges q_i and bond orders p_ij (Coulson density matrix P_ij = Σ_k n_k c_ik c_jk); free valence F_i (radical attack); HOMO and LUMO frontier orbitals (orbital control); Fukui superdelocalizabilities (electrophilic and nucleophilic substitution).",
+        "Two complementary criteria: charge control (an electrophile attacks the most negative atom, a nucleophile the most positive one) and orbital control (largest HOMO coefficient for an electrophile, largest LUMO coefficient for a nucleophile); they may point to different sites.",
+        "Limitations: π system only (σ ignored), constant β, no solvent and no transition state; these indices predict an order of reactivity among the sites of one molecule, not rates."]],
+  t_charge: [["Charges π nettes q_i (sur les atomes) et indices de liaison π de Coulson p_ij (sur les liaisons), avec la flèche du moment dipolaire π quand la molécule est neutre."],
+             ["Net π charges q_i (on the atoms) and Coulson π bond orders p_ij (on the bonds), with the π dipole moment arrow when the molecule is neutral."]],
+  t_front: [["Orbitales frontières (Fukui, 1952) : HO et BV dessinées en 3D et densités c² par atome.",
+             "Un électrophile attaque l'atome de plus grande densité de la HO, un nucléophile celui de plus grande densité de la BV ; pour un radical (couche ouverte), c'est la SO, à la fois HO et BV."],
+            ["Frontier orbitals (Fukui, 1952): HOMO and LUMO drawn in 3D and c² densities per atom.",
+             "An electrophile attacks the atom of largest HOMO density, a nucleophile the atom of largest LUMO density; for a radical (open shell), it is the SOMO, both HOMO and LUMO."]],
+  t_fv: [["Valence libre de Coulson F_i = √3 − Σ_j p_ij (carbones) : capacité de liaison π non utilisée, indice des attaques radicalaires."],
+         ["Coulson free valence F_i = √3 − Σ_j p_ij (carbons): unused π bonding capacity, index of radical attacks."]],
+  t_fukui: [["Indices de superdélocalisabilité de Fukui S^élec et S^nuc (Hückel simple), utilisés au TP pour prévoir les substitutions électrophile et nucléophile.",
+             "Ce ne sont pas les fonctions de Fukui f⁺, f⁻, f⁰ de la DFT conceptuelle, que la page ne calcule pas."],
+            ["Fukui superdelocalizability indices S^elec and S^nuc (simple Hückel), used in the lab to predict electrophilic and nucleophilic substitution.",
+             "They are not the Fukui functions f⁺, f⁻, f⁰ of conceptual DFT, which the page does not compute."]],
+  q: [["Charge π nette q_i = n_π(i) − Σ_k n_k c_ik² (électrons π apportés par l'atome, moins sa population π), en unités de charge élémentaire. En eHT π, population de Mulliken (avec les termes c_ik c_jk S_ij).",
+       "q_i < 0 : excès d'électrons π, site d'attaque électrophile sous contrôle de charge ; q_i > 0 : défaut, site d'attaque nucléophile.",
+       "Hydrocarbure alternant neutre : q_i = 0 sur tous les atomes (théorème de Coulson–Rushbrooke) ; la charge ne distingue alors aucun site, il faut les indices orbitalaires.",
+       "Limite : charge π seule ; la polarisation σ due à l'électronégativité n'est pas comptée."],
+      ["Net π charge q_i = n_π(i) − Σ_k n_k c_ik² (π electrons brought by the atom, minus its π population), in units of the elementary charge. In eHT π, Mulliken population (with the c_ik c_jk S_ij terms).",
+       "q_i < 0: excess of π electrons, site of electrophilic attack under charge control; q_i > 0: deficit, site of nucleophilic attack.",
+       "Neutral alternant hydrocarbon: q_i = 0 on all atoms (Coulson–Rushbrooke theorem); the charge then distinguishes no site, the orbital indices are needed.",
+       "Limitation: π charge only; the σ polarization due to electronegativity is not counted."]],
+  bond: [["Liaison i–j du dessin (deux atomes liés)."], ["Bond i–j of the drawing (two bonded atoms)."]],
+  pij: [["Indice de liaison π de Coulson : p_ij = Σ_k n_k c_ik c_jk, somme sur les OM occupées (élément hors diagonale de la matrice densité π).",
+         "Exemples : éthylène 1 ; benzène 0,667 ; butadiène 0,894 (C1–C2) et 0,447 (C2–C3). L'ordre de liaison total vaut environ 1 (σ) + p_ij ; plus p_ij est grand, plus la liaison est courte. Une valeur négative traduit une interaction π antiliante.",
+         "En eHT π, même formule appliquée aux coefficients eHT, sans terme de recouvrement."],
+        ["Coulson π bond order: p_ij = Σ_k n_k c_ik c_jk, sum over the occupied MOs (off-diagonal element of the π density matrix).",
+         "Examples: ethylene 1; benzene 0.667; butadiene 0.894 (C1–C2) and 0.447 (C2–C3). The total bond order is about 1 (σ) + p_ij; the larger p_ij, the shorter the bond. A negative value means an antibonding π interaction.",
+         "In eHT π, the same formula is applied to the eHT coefficients, without overlap term."]],
+  mu: [["Moment dipolaire π : μ_π = Σ_i q_i r_i (charges π nettes placées sur les atomes, géométrie dessinée avec des liaisons de 1,40 Å) ; 1 e·Å = 4,803 D.",
+        "Calculé seulement si la charge totale est nulle (il ne dépend alors pas de l'origine). Flèche du pôle − vers le pôle +.",
+        "Limite : contribution π seule, sans la polarité des liaisons σ ni les paires libres ; ordre de grandeur qualitatif (azulène : sens du moment)."],
+       ["π dipole moment: μ_π = Σ_i q_i r_i (net π charges put on the atoms, drawn geometry with 1.40 Å bonds); 1 e·Å = 4.803 D.",
+        "Computed only if the total charge is zero (it then does not depend on the origin). Arrow from the − pole to the + pole.",
+        "Limitation: π contribution only, without the polarity of the σ bonds or the lone pairs; qualitative order of magnitude (azulene: direction of the moment)."]],
+  dHO: [["Densité de la HO sur l'atome i : c_i,HO² (Hückel simple ; en eHT π, population de Mulliken de l'OM : c_i² + Σ_j≠i c_i c_j S_ij).",
+         "Contrôle orbitalaire : un électrophile attaque de préférence l'atome où cette densité est la plus grande (interaction HO du substrat – BV du réactif, d'autant plus forte que le recouvrement est grand).",
+         "Si la HO est dégénérée, une seule OM du niveau est retenue (la dernière occupée) : résultat dépendant d'un choix arbitraire de base ; additionner les densités des OM dégénérées pour conclure."],
+        ["HOMO density on atom i: c_i,HOMO² (simple Hückel; in eHT π, Mulliken population of the MO: c_i² + Σ_j≠i c_i c_j S_ij).",
+         "Orbital control: an electrophile preferably attacks the atom where this density is largest (substrate HOMO – reagent LUMO interaction, stronger for larger overlap).",
+         "If the HOMO is degenerate, only one MO of the level is kept (the last occupied one): result depending on an arbitrary choice of basis; add up the densities of the degenerate MOs to conclude."]],
+  dBV: [["Densité de la BV sur l'atome i : c_i,BV² (en eHT π, population de Mulliken de l'OM).",
+         "Contrôle orbitalaire : un nucléophile attaque de préférence l'atome où cette densité est la plus grande (interaction HO du réactif – BV du substrat).",
+         "Couche ouverte : la BV est la SO, comme la HO (mêmes colonnes) ; elle désigne le site d'attaque radicalaire. BV dégénérée : une seule OM du niveau est retenue."],
+        ["LUMO density on atom i: c_i,LUMO² (in eHT π, Mulliken population of the MO).",
+         "Orbital control: a nucleophile preferably attacks the atom where this density is largest (reagent HOMO – substrate LUMO interaction).",
+         "Open shell: the LUMO is the SOMO, like the HOMO (same columns); it points to the site of radical attack. Degenerate LUMO: only one MO of the level is kept."]],
+  F: [["Valence libre de Coulson : F_i = N_max − N_i, avec N_i = Σ_j p_ij (somme des indices de liaison π des liaisons de l'atome i) et N_max = √3 ≈ 1,732, la plus grande valeur possible pour un carbone (atome central du triméthylèneméthane).",
+       "Calculée pour les carbones seulement (« — » pour les hétéroatomes).",
+       "Grande F_i : capacité de liaison π résiduelle, site d'attaque radicalaire (addition, polymérisation). Exemples : éthylène 0,732 ; butadiène C1 0,838, C2 0,391 ; benzène 0,399.",
+       "Limites : π seul (σ supposé identique pour tous les carbones) ; certains auteurs prennent N_max = 3 + √3 ≈ 4,732 (liaisons σ comprises), ce qui donne les mêmes valeurs de F."],
+      ["Coulson free valence: F_i = N_max − N_i, with N_i = Σ_j p_ij (sum of the π bond orders of the bonds of atom i) and N_max = √3 ≈ 1.732, the largest possible value for a carbon (central atom of trimethylenemethane).",
+       "Computed for carbons only (“—” for heteroatoms).",
+       "Large F_i: residual π bonding capacity, site of radical attack (addition, polymerization). Examples: ethylene 0.732; butadiene C1 0.838, C2 0.391; benzene 0.399.",
+       "Limitations: π only (σ assumed identical for all carbons); some authors take N_max = 3 + √3 ≈ 4.732 (σ bonds included), which gives the same F values."]],
+  Selec: [["Superdélocalisabilité électrophile de Fukui (Fukui, Yonezawa, Nagata) : S_i^élec = 2 Σ_k occupées (n_k/2) c_ik² / |x_k|, x_k énergie de l'OM k en unités de β mesurée depuis α (n_k/2 = 1 pour une OM pleine, 1/2 pour une OM à moitié pleine).",
+           "Mesure la stabilisation, au second ordre de perturbation, d'un électrophile modèle dont l'orbitale vacante est au niveau α : chaque OM occupée contribue d'autant plus qu'elle est haute (|x| petit) et développée sur l'atome i.",
+           "Le plus grand S^élec parmi les carbones désigne le site de substitution électrophile (un hétéroatome peut avoir un indice élevé sans être substituable).",
+           "Hückel simple seulement ; une OM non liante (x = 0) est exclue de la somme (terme infini)."],
+          ["Fukui electrophilic superdelocalizability (Fukui, Yonezawa, Nagata): S_i^elec = 2 Σ_k occupied (n_k/2) c_ik² / |x_k|, x_k energy of MO k in β units measured from α (n_k/2 = 1 for a full MO, 1/2 for a half-filled MO).",
+           "It measures the second-order perturbation stabilization of a model electrophile whose vacant orbital lies at α: each occupied MO contributes more when it is high (small |x|) and large on atom i.",
+           "The largest S^elec among the carbons points to the site of electrophilic substitution (a heteroatom may have a large index without being substitutable).",
+           "Simple Hückel only; a nonbonding MO (x = 0) is left out of the sum (infinite term)."]],
+  Snuc: [["Superdélocalisabilité nucléophile de Fukui : S_i^nuc = 2 Σ_k vacantes c_ik² / |x_k|, somme sur les OM vides (une OM à moitié pleine n'y figure pas), x_k en unités de β mesurée depuis α.",
+          "Mesure la stabilisation, au second ordre de perturbation, d'un nucléophile modèle dont la paire occupe une orbitale au niveau α : les OM vacantes basses (|x| petit) développées sur l'atome i dominent.",
+          "Le plus grand S^nuc parmi les carbones désigne le site de substitution nucléophile (TP : amination des imidazoles).",
+          "Hückel simple seulement ; une OM non liante (x = 0) est exclue de la somme."],
+         ["Fukui nucleophilic superdelocalizability: S_i^nuc = 2 Σ_k vacant c_ik² / |x_k|, sum over the empty MOs (a half-filled MO is not included), x_k in β units measured from α.",
+          "It measures the second-order perturbation stabilization of a model nucleophile whose pair occupies an orbital at α: low vacant MOs (small |x|) large on atom i dominate.",
+          "The largest S^nuc among the carbons points to the site of nucleophilic substitution (lab: amination of imidazoles).",
+          "Simple Hückel only; a nonbonding MO (x = 0) is left out of the sum."]],
+  // ---- panneau 4 : applications, Woodward–Hoffmann
+  p4: [["Exercices chargés d'un clic dans le constructeur (en Hückel simple) : réactions péricycliques (électrocyclisations, cycloadditions) et exercices complémentaires (radical benzyle, azulène, cyclooctatétraène et son dianion, décapentaène).",
+        "Les panneaux 2 et 3 et l'analyse de Woodward–Hoffmann sont mis à jour pour la molécule chargée."],
+       ["Exercises loaded in one click into the builder (in simple Hückel): pericyclic reactions (electrocyclizations, cycloadditions) and further exercises (benzyl radical, azulene, cyclooctatetraene and its dianion, decapentaene).",
+        "Panels 2 and 3 and the Woodward–Hoffmann analysis are updated for the loaded molecule."]],
+  wh: [["Règles de Woodward–Hoffmann lues sur les orbitales frontières (approche de Fukui).",
+        "Une chaîne ouverte (deux extrémités) : électrocyclisation entre ses extrémités ; le signe relatif des coefficients terminaux de la HO donne le mode de rotation.",
+        "Deux molécules séparées, neutres : cycloaddition ; chaque molécule est calculée à part en Hückel simple, l'interaction HO–BV de plus petit écart est retenue, la compatibilité des phases des extrémités (approche supra-supra) dit si la réaction thermique est permise, et les plus gros coefficients donnent la régiosélectivité.",
+        "Limites : orbitales frontières seules (pas de diagramme de corrélation complet), recouvrements et géométrie de l'état de transition non considérés."],
+       ["Woodward–Hoffmann rules read from the frontier orbitals (Fukui's approach).",
+        "One open chain (two ends): electrocyclization between its ends; the relative sign of the terminal HOMO coefficients gives the rotation mode.",
+        "Two separate, neutral molecules: cycloaddition; each molecule is computed alone in simple Hückel, the HOMO–LUMO interaction of smallest gap is kept, the phase compatibility of the ends (supra-supra approach) tells whether the thermal reaction is allowed, and the largest coefficients give the regioselectivity.",
+        "Limitations: frontier orbitals only (no full correlation diagram), transition-state overlaps and geometry not considered."]],
+  wh_mo: [["OM qui commande la réaction : la HO de l'état fondamental (voie thermique) ou celle du premier état excité (voie photochimique), où un électron est promu dans la BV, qui devient la HO* (n° de l'OM entre parenthèses)."],
+          ["MO controlling the reaction: the HOMO of the ground state (thermal path) or that of the first excited state (photochemical path), where one electron is promoted into the LUMO, which becomes the HOMO* (MO number in parentheses)."]],
+  wh_c: [["Coefficient de l'OM sur un atome terminal de la chaîne.",
+          "Produit des deux coefficients terminaux > 0 (même signe) : les lobes supérieurs se recouvrent en phase par une rotation disrotatoire ; < 0 (signes opposés) : par une rotation conrotatoire."],
+         ["Coefficient of the MO on a terminal atom of the chain.",
+          "Product of the two terminal coefficients > 0 (same sign): the upper lobes overlap in phase through a disrotatory rotation; < 0 (opposite signs): through a conrotatory rotation."]],
+  wh_close: [["Mode de fermeture permis : disrotatoire (les deux extrémités tournent en sens opposés) ou conrotatoire (dans le même sens).",
+              "Règle : 4n électrons π, conrotatoire par voie thermique, disrotatoire par voie photochimique ; 4n + 2 électrons, l'inverse."],
+             ["Allowed closure mode: disrotatory (the two ends rotate in opposite directions) or conrotatory (in the same direction).",
+              "Rule: 4n π electrons, conrotatory thermally, disrotatory photochemically; 4n + 2 electrons, the reverse."]],
+  wh_th: [["Voie thermique : la molécule réagit dans son état fondamental ; la HO commande la stéréochimie."],
+          ["Thermal path: the molecule reacts in its ground state; the HOMO controls the stereochemistry."]],
+  wh_ph: [["Voie photochimique : premier état excité, un électron promu de la HO dans la BV ; la BV devient la plus haute OM occupée (HO*) et commande la stéréochimie, d'où l'inversion de la règle."],
+          ["Photochemical path: first excited state, one electron promoted from the HOMO into the LUMO; the LUMO becomes the highest occupied MO (HOMO*) and controls the stereochemistry, hence the reversal of the rule."]],
+  fmo_orb: [["Orbitales frontières de chaque molécule (HO et BV), calculées séparément en Hückel simple, molécules neutres."],
+            ["Frontier orbitals of each molecule (HOMO and LUMO), computed separately in simple Hückel, neutral molecules."]],
+  fmo_x: [["Coefficient x de β dans E = α + xβ.",
+           "Écart HO(donneur)–BV(accepteur) = (x_HO − x_BV)|β| : le plus petit des deux écarts désigne l'interaction principale (la stabilisation au second ordre varie comme c² / ΔE)."],
+          ["Coefficient x of β in E = α + xβ.",
+           "Gap HOMO(donor)–LUMO(acceptor) = (x_HOMO − x_LUMO)|β|: the smaller of the two gaps points to the main interaction (the second-order stabilization varies as c² / ΔE)."]],
+  fmo_c: [["Coefficients des atomes de chaque molécule dans l'OM.",
+           "Approche supra-supra : réaction thermique permise si le produit des coefficients des deux extrémités a le même signe dans la HO du donneur et la BV de l'accepteur.",
+           "Régiosélectivité : la liaison se forme de préférence entre les carbones de plus gros |c| du donneur (HO) et de l'accepteur (BV)."],
+          ["Coefficients of the atoms of each molecule in the MO.",
+           "Supra-supra approach: the thermal reaction is allowed if the product of the coefficients of the two ends has the same sign in the donor HOMO and the acceptor LUMO.",
+           "Regioselectivity: the bond preferably forms between the carbons of largest |c| of the donor (HOMO) and of the acceptor (LUMO)."]],
+  // ---- méthodes et paramètres
+  p5: [["Présentation des deux modèles et des formules utilisées par la page (approximation σ–π, eHT π, Hückel simple, indices de réactivité), références, et tableau modifiable des paramètres des hétéroatomes."],
+       ["Presentation of the two models and of the formulas used by the page (σ–π approximation, eHT π, simple Hückel, reactivity indices), references, and editable table of heteroatom parameters."]],
+  pdet: [["Paramètres des hétéroatomes en Hückel simple : α_X = α + h_X β et β_CX = k_CX β ; entre deux hétéroatomes, k_XY = k_CX k_CY.",
+          "Source : Streitwieser (1961), tableau du polycopié de TP de L3 PC. Toute modification recalcule immédiatement la molécule ; elle n'est pas enregistrée (valeurs par défaut au rechargement de la page).",
+          "h_X > 0 abaisse l'orbitale de X (atome plus électronégatif que C), qui attire la densité π ; k_CX < 1 affaiblit l'interaction π C–X."],
+         ["Simple Hückel heteroatom parameters: α_X = α + h_X β and β_CX = k_CX β; between two heteroatoms, k_XY = k_CX k_CY.",
+          "Source: Streitwieser (1961), table of the L3 PC lab handout. Any change recomputes the molecule immediately; it is not saved (default values when the page is reloaded).",
+          "h_X > 0 lowers the orbital of X (atom more electronegative than C), which attracts π density; k_CX < 1 weakens the C–X π interaction."]],
+  pt_type: [["Type d'atome. Un même élément a des paramètres différents selon qu'il apporte 1 électron π (atome doublement lié : N pyridinique, O carbonyle, S thiocarbonyle) ou 2 (paire libre conjuguée : N pyrrolique, O furanique, S thiophénique, halogènes, O⁻)."],
+            ["Atom type. The same element has different parameters depending on whether it brings 1 π electron (doubly bonded atom: pyridine-type N, carbonyl O, thiocarbonyl S) or 2 (conjugated lone pair: pyrrole-type N, furan-type O, thiophene-type S, halogens, O⁻)."]],
+  pt_ne: [["n_π : nombre d'électrons π apportés par l'atome au système π (0, 1 ou 2), utilisé dans N_π = Σ_i n_π(i) − Q et dans la charge q_i = n_π(i) − population π."],
+          ["n_π: number of π electrons brought by the atom to the π system (0, 1 or 2), used in N_π = Σ_i n_π(i) − Q and in the charge q_i = n_π(i) − π population."]],
+  pt_h: [["h_X : paramètre coulombien, α_X = α + h_X β (sans dimension, modifiable).",
+          "β < 0 : h_X > 0 place l'orbitale de X sous celle du carbone (X plus électronégatif) ; h_X < 0 au-dessus (B : −1). Un atome qui apporte 2 électrons π (formellement chargé + dans les formes délocalisées) a un h_X plus grand que le même atome à 1 électron (N: 1,5 contre N 0,5 ; O: 2,0 contre O 1,0)."],
+         ["h_X: Coulomb parameter, α_X = α + h_X β (dimensionless, editable).",
+          "β < 0: h_X > 0 puts the orbital of X below that of carbon (X more electronegative); h_X < 0 above (B: −1). An atom bringing 2 π electrons (formally positive in the delocalized forms) has a larger h_X than the same atom with 1 electron (N: 1.5 vs N 0.5; O: 2.0 vs O 1.0)."]],
+  pt_k: [["k_CX : paramètre de résonance, β_CX = k_CX β (sans dimension, modifiable) ; entre deux hétéroatomes, k_XY = k_CX k_CY.",
+          "k_CX < 1 : interaction π C–X plus faible que C–C (liaison simple formelle vers une paire libre, ou recouvrement moindre avec une orbitale 3p de S ou Cl)."],
+         ["k_CX: resonance parameter, β_CX = k_CX β (dimensionless, editable); between two heteroatoms, k_XY = k_CX k_CY.",
+          "k_CX < 1: C–X π interaction weaker than C–C (formal single bond to a lone pair, or smaller overlap with a 3p orbital of S or Cl)."]],
+  pt_hii: [["H_ii : énergie de l'orbitale p de l'atome en eHT π (énergie d'ionisation de valence, paramètre de bind, en eV). Utilisée seulement par la méthode eHT π ; non modifiable ici. Elle ne dépend pas du nombre d'électrons π apportés."],
+           ["H_ii: energy of the atom's p orbital in eHT π (valence ionization energy, bind parameter, in eV). Used only by the eHT π method; not editable here. It does not depend on the number of π electrons brought."]],
+  pt_zeta: [["ζ : exposant de l'orbitale de Slater p (2p, ou 3p pour S et Cl), en bohr⁻¹ : χ ∝ r^(n−1) e^(−ζr). Grand ζ : orbitale contractée. Sert aux recouvrements de l'eHT π et aux isosurfaces."],
+            ["ζ: exponent of the p Slater orbital (2p, or 3p for S and Cl), in bohr⁻¹: χ ∝ r^(n−1) e^(−ζr). Large ζ: contracted orbital. Used for the eHT π overlaps and the isosurfaces."]],
+};
+// bulle d'un bouton d'élément : nom, électrons π et paramètres en vigueur (mise à jour si le tableau est modifié)
+function elemTips() {
+  document.querySelectorAll("#elems button").forEach(b => {
+    const e = ELEM[b.dataset.t], nm = (e.ne === 1 ? "" : "s");
+    setTip(b,
+      [`${elab(b.dataset.t)} — ${e.fr}.`,
+       `Électrons π apportés : n_π = ${e.ne}.`,
+       `Hückel simple : h_X = ${String(e.h).replace(".", ",")} (α_X = α + h_X β), k_CX = ${String(e.k).replace(".", ",")} (β_CX = k_CX β).`,
+       `eHT π : orbitale de Slater ${e.n}p, ζ = ${String(e.zeta).replace(".", ",")}, H_ii = ${String(e.Hii).replace(".", ",").replace("-", "−")} eV.`,
+       "Choisit l'élément posé (mode Atomes) ou appliqué (mode Élément)."],
+      [`${elab(b.dataset.t)} — ${e.en}.`,
+       `π electron${nm} brought: n_π = ${e.ne}.`,
+       `Simple Hückel: h_X = ${e.h} (α_X = α + h_X β), k_CX = ${e.k} (β_CX = k_CX β).`,
+       `eHT π: ${e.n}p Slater orbital, ζ = ${e.zeta}, H_ii = ${String(e.Hii).replace("-", "−")} eV.`,
+       "Chooses the element placed (Atoms mode) or applied (Element mode)."]);
+  });
+}
+// éléments fixes de la page
+[["#p1h", "p1"], ['#modes [data-m="build"]', "m_build"], ['#modes [data-m="ring6"]', "m_ring6"], ['#modes [data-m="ring5"]', "m_ring5"],
+ ['#modes [data-m="elem"]', "m_elem"], ['#modes [data-m="move"]', "m_move"], ['#modes [data-m="fuse"]', "m_fuse"], ['#modes [data-m="erase"]', "m_erase"],
+ ["#elemrow", "elemrow"], ["#tpl", "tpl"], ["#tplib", "tplib"], ["#chargelab", "charge"], ["#undo", "undo"], ["#clear", "clear"], ["#tidy", "tidy"],
+ ["#goparams", "goparams"], ["#p2h", "p2"], ['#method [data-v="hmo"]', "hmo"], ['#method [data-v="eht"]', "eht"], ["#methodnote", "methodnote"],
+ ["#levels", "levels"], ["#v-top", "v_top"], ["#v-tilt", "v_tilt"], ["#v-side", "v_side"], ["#isolab", "iso"], ["#isovallab", "isoval"],
+ ["#p3h", "p3"], ['#ptab [data-v="charge"]', "t_charge"], ['#ptab [data-v="front"]', "t_front"], ['#ptab [data-v="fv"]', "t_fv"],
+ ['#ptab [data-v="fukui"]', "t_fukui"], ["#p4h", "p4"], ["#whh", "wh"], ["#p5h", "p5"], ["#pdetails > summary", "pdet"]]
+  .forEach(([sel, k]) => setTip(document.querySelector(sel), ...TIPS[k]));
 
 // ---------------------------------------------------------------- interface
 const MODEHELP = {
@@ -1329,9 +1706,9 @@ const MODEHELP = {
 function setMode(m) { S.mode = m; S.fuseSel = null; document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === m)); $("modehelp").textContent = tr(...MODEHELP[m]); }
 function setElem(t) { S.elem = t; document.querySelectorAll("#elems button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); }
 function buildUI() {
-  $("elems").innerHTML = Object.entries(ELEM).map(([k, e]) => `<button data-t="${k}" title="${tr(e.fr, e.en)}">${elab(k)}</button>`).join("");
+  $("elems").innerHTML = Object.entries(ELEM).map(([k, e]) => `<button data-t="${k}">${elab(k)}</button>`).join("");
   document.querySelectorAll("#elems button").forEach(b => b.onclick = () => { setElem(b.dataset.t); if (S.mode !== "build") setMode("elem"); });
-  setElem(S.elem);
+  setElem(S.elem); elemTips();
   const sel = $("tpl"), cur = sel.value;
   sel.innerHTML = `<option value="">${tr("Exemples…", "Examples…")}</option>` + TPL.map(([k, fr, en]) => `<option value="${k}">${tr(fr, en)}</option>`).join("");
   sel.value = cur;
@@ -1406,5 +1783,41 @@ else { $("tplib").value = Q.get("tp"); hist = []; }
   } catch (e) { /* page ouverte hors serveur : pas de réglage pédagogique */ }
 })();
 </script>
+<div id="ptip" role="tooltip"></div>
+<script>/* explications des paramètres : survol (ou focus) d'un élément data-tip -> bulle ; texte selon la langue */
+(function () {
+  var box = document.getElementById("ptip"), cur = null, timer = null;
+  function text(el) {
+    var I = window.I18N, lang = (I && I.lang) || (/^fr/.test(document.documentElement.lang) ? "fr" : "en");
+    var fr = el.getAttribute("data-tip"), en = el.getAttribute("data-tip-en") || fr;
+    if (lang === "fr") return fr;
+    return lang === "en" || !I || !I.t ? en : I.t(en);
+  }
+  function place(el) {
+    var r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, vw = innerWidth, vh = innerHeight;
+    var x = Math.max(8, Math.min(r.left, vw - w - 8)), y = r.bottom + 6;
+    if (y + h > vh - 8 && r.top - h - 6 > 8) y = r.top - h - 6;
+    box.style.left = x + "px"; box.style.top = Math.max(8, y) + "px";
+  }
+  function show(el) {
+    var t = text(el); if (!t) return;
+    cur = el; box.textContent = t; box.style.display = "block"; place(el);
+  }
+  function hide() { clearTimeout(timer); cur = null; box.style.display = "none"; }
+  function enter(ev) {
+    var el = ev.target.closest && ev.target.closest("[data-tip]");
+    if (el === cur) return;
+    hide(); if (el) timer = setTimeout(function () { show(el); }, 250);
+  }
+  document.addEventListener("mouseover", enter);
+  document.addEventListener("focusin", enter);
+  document.addEventListener("mouseout", function (ev) {
+    if (cur && ev.relatedTarget && cur.contains(ev.relatedTarget)) return;
+    var el = ev.target.closest && ev.target.closest("[data-tip]");
+    if (el && !(ev.relatedTarget && el.contains(ev.relatedTarget))) hide();
+  });
+  document.addEventListener("focusout", hide);
+  addEventListener("scroll", hide, true);
+})();</script>
 </body>
 </html>

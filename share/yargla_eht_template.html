@@ -117,6 +117,14 @@ if (!window.I18N) (function () {
   #lang svg { display: block; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
   /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
   header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
+  /* explications des paramètres : bulle au survol (attributs data-tip en français, data-tip-en en anglais) */
+  [data-tip] { cursor: help; }
+  label[data-tip], h2[data-tip], h3[data-tip], summary[data-tip], .tiptext[data-tip] {
+    text-decoration: underline dotted #8fa6c4; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  #ptip { position: fixed; z-index: 1000; display: none; max-width: 460px; padding: 9px 12px; background: #fff;
+          color: #191919; border: 1px solid #c9d6e6; border-radius: 7px; box-shadow: 0 4px 16px #0002;
+          font: 12.5px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: pre-line;
+          pointer-events: none; text-align: start; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -132,17 +140,53 @@ if (!window.I18N) (function () {
 </header>
 
 <div class="controls">
-  <span><label>E min </label><input type="number" id="emin" step="1"></span>
-  <span><label>E max </label><input type="number" id="emax" step="1"></span>
-  <label class="cryst"><input type="checkbox" id="fzero" checked> <span data-l="fr">énergies relatives à E<sub>F</sub></span><span data-l="en">energies relative to E<sub>F</sub></span></label>
-  <button id="reset"><span data-l="fr">Fenêtre par défaut</span><span data-l="en">Default window</span></button>
-  <span class="cryst"><label>Fat bands </label><select id="fatsel"><option value="-1" data-en="none">aucune</option></select></span>
+  <span><label data-tip="Borne basse de la fenêtre d'énergie tracée (eV).
+La fenêtre est commune à tous les graphes en énergie : bandes, DOS, COOP/−HP, diagrammes d'OM et de fragments ; les tableaux de donation ne listent que les orbitales qu'elle contient.
+Si « énergies relatives à E_F » est cochée (solide), la valeur est E − E_F ; sinon c'est l'énergie absolue de bind.
+La molette sur un graphe zoome autour du pointeur et met ces champs à jour ; « Fenêtre par défaut » les rétablit." data-tip-en="Lower bound of the plotted energy window (eV).
+The window is shared by all energy plots: bands, DOS, COOP/−HP, MO and fragment diagrams; the donation tables only list the orbitals inside it.
+If “energies relative to E_F” is checked (solid), the value is E − E_F; otherwise it is bind's absolute energy.
+The mouse wheel on a plot zooms around the pointer and updates these fields; “Default window” restores them.">E min </label><input type="number" id="emin" step="1"></span>
+  <span><label data-tip="Borne haute de la fenêtre d'énergie tracée (eV).
+La fenêtre est commune à tous les graphes en énergie : bandes, DOS, COOP/−HP, diagrammes d'OM et de fragments ; les tableaux de donation ne listent que les orbitales qu'elle contient.
+Si « énergies relatives à E_F » est cochée (solide), la valeur est E − E_F ; sinon c'est l'énergie absolue de bind.
+La molette sur un graphe zoome autour du pointeur et met ces champs à jour ; « Fenêtre par défaut » les rétablit." data-tip-en="Upper bound of the plotted energy window (eV).
+The window is shared by all energy plots: bands, DOS, COOP/−HP, MO and fragment diagrams; the donation tables only list the orbitals inside it.
+If “energies relative to E_F” is checked (solid), the value is E − E_F; otherwise it is bind's absolute energy.
+The mouse wheel on a plot zooms around the pointer and updates these fields; “Default window” restores them.">E max </label><input type="number" id="emax" step="1"></span>
+  <label class="cryst" data-tip="Énergies relatives au niveau de Fermi : toutes les énergies sont décalées de −E_F ; l'axe devient E − E_F et le niveau de Fermi (pointillés rouges) est à 0.
+E_F est le niveau de Fermi lu dans la sortie de bind (#Fermi_Energy), celui qui loge les électrons de la maille dans les bandes calculées sur la grille de points k.
+Cochée par défaut pour un solide. Ne change que l'origine des énergies : courbes, gap et populations sont identiques." data-tip-en="Energies relative to the Fermi level: all energies are shifted by −E_F; the axis becomes E − E_F and the Fermi level (red dashes) is at 0.
+E_F is the Fermi level read from bind's output (#Fermi_Energy), the one that accommodates the electrons of the cell in the bands computed on the k-point grid.
+Checked by default for a solid. Only the energy origin changes: curves, gap and populations are the same."><input type="checkbox" id="fzero" checked> <span data-l="fr">énergies relatives à E<sub>F</sub></span><span data-l="en">energies relative to E<sub>F</sub></span></label>
+  <button id="reset" data-tip="Rétablit la fenêtre d'énergie par défaut.
+Solide : de E_F − 20 eV à E_F + 10 eV, limitée à l'étendue de la grille de la DOS.
+Molécule : de la plus basse OM − 2 eV jusqu'à min(plus haute OM + 2 eV ; max(HO + 20 eV ; BV + 3 eV))." data-tip-en="Restores the default energy window.
+Solid: from E_F − 20 eV to E_F + 10 eV, limited to the range of the DOS grid.
+Molecule: from the lowest MO − 2 eV up to min(highest MO + 2 eV; max(HOMO + 20 eV; LUMO + 3 eV))."><span data-l="fr">Fenêtre par défaut</span><span data-l="en">Default window</span></button>
+  <span class="cryst"><label data-tip="Fat bands (« bandes épaisses ») : sur la structure de bandes, chaque état (n, k) porte un disque de rayon proportionnel à son poids sur le groupe d'orbitales choisi (rayon = 7 px × poids ; poids &lt; 2 % non dessinés).
+Poids : population de Mulliken de l'état ψ_n,k sur les orbitales atomiques du groupe, q_μ = Re[c_μ* Σ_ν S_μν c_ν], somme 1 sur toutes les orbitales. Elles viennent d'un calcul bind supplémentaire le long du chemin des bandes (fichier .fat.bind).
+Groupes : par atome et couche (C-s, C-p…) ; par orbitale (C-px, C-py…) avec l'option -fatorb.
+Lecture : une bande épaisse pour un groupe est dominée par ces orbitales ; l'épaisseur qui passe d'une bande à l'autre signale un croisement évité ou une hybridation. Le survol d'une bande donne les poids de tous les groupes.
+« aucune » : bandes simples." data-tip-en="Fat bands: on the band structure, each state (n, k) carries a disk whose radius is proportional to its weight on the chosen orbital group (radius = 7 px × weight; weights &lt; 2% are not drawn).
+Weight: Mulliken population of the state ψ_n,k on the atomic orbitals of the group, q_μ = Re[c_μ* Σ_ν S_μν c_ν], summing to 1 over all orbitals. They come from an extra bind run along the band path (.fat.bind file).
+Groups: by atom and shell (C-s, C-p…); by orbital (C-px, C-py…) with the -fatorb option.
+How to read it: a band that is fat for a group is dominated by those orbitals; fatness moving from one band to another signals an avoided crossing or hybridization. Hovering a band gives the weights of all groups.
+“none”: plain bands.">Fat bands </label><select id="fatsel"><option value="-1" data-en="none">aucune</option></select></span>
   <span class="note molonly"><span data-l="fr">Molette sur un diagramme : zoom en énergie. Clic sur un niveau : sélectionne l'orbitale moléculaire et la dessine.</span><span data-l="en">Mouse wheel on a diagram: zoom in energy. Click a level: selects the molecular orbital and draws it.</span></span>
   <span class="note cryst"><span data-l="fr">Molette sur un graphe : zoom en énergie. Clic sur une bande : la sélectionne pour la galerie d'orbitales.</span><span data-l="en">Mouse wheel on a plot: zoom in energy. Click on a band: select it for the orbital gallery.</span></span>
 </div>
 
 <section id="molsec" class="molonly">
-  <h2><span data-l="fr">Diagramme des orbitales moléculaires</span><span data-l="en">Molecular orbital diagram</span></h2>
+  <h2 data-tip="Diagramme des niveaux d'un calcul moléculaire de bind (mot-clé Molecular) : un trait par orbitale moléculaire, à son énergie propre ε_i (eV, absolue), solution de Hc = εSc.
+Remplissage : 2 électrons par OM par énergie croissante, partagés dans un niveau dégénéré ; dans une étude par fragments, occupations données par bind.
+Étiquettes de symétrie (1a1g, 2t1u…) : calculées par la page à partir des coefficients, dans le groupe ponctuel détecté sur les positions atomiques : caractère χ(R) = c·(Rc) / c·c (trace correspondante pour un niveau dégénéré), puis décomposition en représentations irréductibles.
+Niveaux dégénérés (|ΔE| &lt; 2 meV et même étiquette) côte à côte. Flèche rouge à gauche : écart HO–BV (eV).
+Survol : composition en orbitales atomiques (parts de Mulliken ≥ 2 %) ; clic : l'OM est dessinée plus bas ; molette : zoom." data-tip-en="Level diagram of a bind molecular calculation (keyword Molecular): one line per molecular orbital, at its eigenvalue ε_i (eV, absolute), solution of Hc = εSc.
+Filling: 2 electrons per MO by increasing energy, shared within a degenerate level; in a fragment study, occupations given by bind.
+Symmetry labels (1a1g, 2t1u…): computed by the page from the coefficients, in the point group detected from the atomic positions: character χ(R) = c·(Rc) / c·c (corresponding trace for a degenerate level), then reduction into irreducible representations.
+Degenerate levels (|ΔE| &lt; 2 meV and same label) side by side. Red arrow on the left: HOMO–LUMO gap (eV).
+Hover: composition in atomic orbitals (Mulliken shares ≥ 2%); click: the MO is drawn below; wheel: zoom."><span data-l="fr">Diagramme des orbitales moléculaires</span><span data-l="en">Molecular orbital diagram</span></h2>
   <div class="flex">
     <div id="mol-diag"></div>
     <div class="note" style="max-width:520px">
@@ -174,7 +218,13 @@ if (!window.I18N) (function () {
 </section>
 
 <section id="gapsec" class="cryst" style="display:none">
-  <h2><span data-l="fr">Bande interdite et masses effectives</span><span data-l="en">Band gap and effective masses</span></h2>
+  <h2 data-tip="Bande interdite (gap) et masses effectives, tirées de la structure de bandes le long du chemin.
+VBM : maximum de la bande n° N_e/2 (dernière bande pleine) ; CBM : minimum de la bande suivante ; gap = E_CBM − E_VBM (eV), direct si les deux sont au même point k, indirect sinon. Nombre impair d'électrons par maille, ou bandes qui se recouvrent : métal (pas de gap).
+Masse effective : ajustement E − E₀ = a Δk² + b Δk³ sur les points du chemin proches de l'extremum (jusqu'à 0,1 Å⁻¹, au moins 3 points, jamais au-delà de 0,25 Å⁻¹), puis m*/m_e = ħ²/(2 m_e a) ; une valeur par direction qui part de l'extremum et par bande dégénérée (trous lourds et légers). Trous : m*_h = −m* au VBM.
+Limites : un extremum hors du chemin échappe à la recherche ; augmenter le nombre de points par segment affine l'ajustement. Les valeurs de Hückel étendu sont qualitatives." data-tip-en="Band gap and effective masses, taken from the band structure along the path.
+VBM: maximum of band no. N_e/2 (last filled band); CBM: minimum of the next band; gap = E_CBM − E_VBM (eV), direct if both are at the same k-point, indirect otherwise. Odd number of electrons per cell, or overlapping bands: metal (no gap).
+Effective mass: fit E − E₀ = a Δk² + b Δk³ over the path points close to the extremum (up to 0.1 Å⁻¹, at least 3 points, never beyond 0.25 Å⁻¹), then m*/m_e = ħ²/(2 m_e a); one value per direction leaving the extremum and per degenerate band (heavy and light holes). Holes: m*_h = −m* at the VBM.
+Limits: an extremum off the path is missed; more points per segment improve the fit. Extended Hückel values are qualitative."><span data-l="fr">Bande interdite et masses effectives</span><span data-l="en">Band gap and effective masses</span></h2>
   <div class="flex">
     <div id="gap-table"></div>
     <div class="note" style="max-width:520px">
@@ -197,14 +247,48 @@ if (!window.I18N) (function () {
 </section>
 
 <section id="fmolsec" style="display:none">
-  <h2><span data-l="fr">Diagramme d'interaction des fragments (méthode des orbitales de fragments)</span><span data-l="en">Fragment interaction diagram (fragment molecular orbital method)</span></h2>
+  <h2 data-tip="Méthode des orbitales de fragments (FMO) : la molécule est découpée en fragments (section FMO de l'entrée bind). bind calcule chaque fragment isolé, avec les positions atomiques qu'il a dans la molécule, puis exprime les orbitales moléculaires (OM) dans la base des orbitales de fragments (OF).
+Colonnes : fragment 1 à gauche, molécule au centre, autres fragments à droite. Un trait relie une OM à une OF qui y contribue.
+Poids d'un trait : élément q(OM, OF) de la matrice de charge écrite par bind (fichier .FMO), part de Mulliken de l'OF dans l'OM ; pour chaque OM, la somme sur toutes les OF vaut 1.
+Lecture : une OM liante est plus basse que les OF qui la composent, une OM antiliante plus haute ; une OF sans trait reste non liante. Flèches ↑↓ des colonnes de côté : électrons des fragments isolés (nombres d'électrons donnés à chaque fragment).
+Le tableau compare l'occupation de chaque OF dans le fragment isolé et dans la molécule : donation, rétrodonation." data-tip-en="Fragment molecular orbital (FMO) method: the molecule is split into fragments (FMO section of the bind input). bind computes each isolated fragment, with the atomic positions it has in the molecule, then expresses the molecular orbitals (MOs) in the basis of the fragment orbitals (FOs).
+Columns: fragment 1 on the left, molecule in the center, other fragments on the right. A line joins an MO to an FO that contributes to it.
+Weight of a line: element q(MO, FO) of the charge matrix written by bind (.FMO file), Mulliken share of the FO in the MO; for each MO, the sum over all FOs is 1.
+How to read it: a bonding MO lies below the FOs it is made of, an antibonding MO above them; an FO with no line stays nonbonding. ↑↓ arrows in the side columns: electrons of the isolated fragments (electron counts given to each fragment).
+The table compares each FO's occupation in the isolated fragment and in the molecule: donation, back-donation."><span data-l="fr">Diagramme d'interaction des fragments (méthode des orbitales de fragments)</span><span data-l="en">Fragment interaction diagram (fragment molecular orbital method)</span></h2>
   <div class="fgrid">
     <div class="fpanel" id="fmol-left">
-      <h3><span data-l="fr">Diagramme</span><span data-l="en">Diagram</span></h3>
+      <h3 data-tip="Diagramme d'interaction : niveaux des fragments isolés (côtés) et de la molécule (centre), reliés par des traits selon la part de chaque orbitale de fragment dans chaque OM.
+Les deux seuils règlent quels traits sont tracés, en plein ou en pointillés ; le menu règle le dessin des niveaux dégénérés.
+Survol d'un niveau : composition, et seuls ses traits restent visibles. Clic : l'orbitale est dessinée à droite. Molette : zoom en énergie ; glisser verticalement ou utiliser l'ascenseur : défilement. Sous le diagramme : structures des fragments et de la molécule (atomes cerclés de la couleur de leur fragment)." data-tip-en="Interaction diagram: levels of the isolated fragments (sides) and of the molecule (center), joined by lines according to the share of each fragment orbital in each MO.
+The two thresholds set which lines are drawn, solid or dashed; the menu sets how degenerate levels are drawn.
+Hovering a level: composition, and only its lines stay visible. Click: the orbital is drawn on the right. Wheel: energy zoom; drag vertically or use the scroll bar: scrolling. Below the diagram: structures of the fragments and of the molecule (atoms circled in the color of their fragment)."><span data-l="fr">Diagramme</span><span data-l="en">Diagram</span></h3>
   <div class="controls" style="padding:0 0 8px;border:0">
-    <span><label><span data-l="fr">Contributions tracées dès</span><span data-l="en">Contributions drawn from</span> </label><input type="range" id="fthr" min="0.01" max="0.3" step="0.01" value="0.05"> <span id="fthr-v"></span></span>
-    <span><label><span data-l="fr">trait plein dès</span><span data-l="en">solid line from</span> </label><input type="range" id="fmaj" min="0.1" max="0.6" step="0.01" value="0.3"> <span id="fmaj-v"></span></span>
-    <label><span data-l="fr">niveaux dégénérés</span><span data-l="en">degenerate levels</span> <select id="fdeg">
+    <span><label data-tip="Seuil d'affichage des traits entre OM et orbitales de fragments (OF).
+Grandeur comparée : la part q(OM, OF) de l'OF dans l'OM, lue dans la matrice de charge de bind (partition de Mulliken dans la base des OF, somme 1 sur toutes les OF pour chaque OM ; ce n'est pas le carré d'un coefficient, mais il en est proche quand les OF se recouvrent peu). Un niveau dégénéré compte une fois : on additionne les parts des OF partenaires et on fait la moyenne sur les OM partenaires.
+Un trait est tracé si cette part est ≥ au seuil ; en dessous, la contribution est ignorée. Entre ce seuil et celui du « trait plein », le trait est en pointillés.
+Le même seuil choisit les OF dessinées à côté de l'OM sélectionnée (les plus fortes, 3 au plus par fragment).
+Bornes 1 % à 30 % ; défaut 5 %. Baisser le seuil révèle les petits mélanges mais charge le diagramme ; 5 à 10 % est un bon compromis." data-tip-en="Display threshold of the lines between MOs and fragment orbitals (FOs).
+Quantity compared: the share q(MO, FO) of the FO in the MO, read from bind's charge matrix (Mulliken partition in the FO basis, summing to 1 over all FOs for each MO; it is not the square of a coefficient, but close to it when the FOs overlap little). A degenerate level counts once: the shares of the partner FOs are added and averaged over the partner MOs.
+A line is drawn if this share is ≥ the threshold; below it, the contribution is ignored. Between this threshold and the “solid line” one, the line is dashed.
+The same threshold selects the FOs drawn next to the selected MO (the largest, at most 3 per fragment).
+Range 1% to 30%; default 5%. Lowering it reveals small mixings but clutters the diagram; 5 to 10% is a good compromise."><span data-l="fr">Contributions tracées dès</span><span data-l="en">Contributions drawn from</span> </label><input type="range" id="fthr" min="0.01" max="0.3" step="0.01" value="0.05"> <span id="fthr-v"></span></span>
+    <span><label data-tip="Seuil du trait plein. Même grandeur que « Contributions tracées dès » : part de Mulliken q(OM, OF) de l'orbitale de fragment dans l'OM (moyennée sur un niveau dégénéré).
+Part ≥ ce seuil : trait plein (contribution majeure, 1,8 px) ; part entre les deux seuils : trait pointillé (contribution mineure, 1,2 px). L'épaisseur ne varie pas avec la part.
+Si ce seuil est réglé sous le premier, c'est le premier qui s'applique (seuil effectif = le plus grand des deux) : tous les traits sont alors pleins.
+Bornes 10 % à 60 % ; défaut 30 %. Les traits pleins désignent les OF qui donnent son caractère à l'OM ; monter le seuil ne laisse en plein que l'interaction principale." data-tip-en="Solid-line threshold. Same quantity as “Contributions drawn from”: Mulliken share q(MO, FO) of the fragment orbital in the MO (averaged over a degenerate level).
+Share ≥ this threshold: solid line (major contribution, 1.8 px); share between the two thresholds: dashed line (minor contribution, 1.2 px). The width does not vary with the share.
+If this threshold is set below the first one, the first one applies (effective threshold = the larger of the two): all lines are then solid.
+Range 10% to 60%; default 30%. Solid lines point to the FOs that give the MO its character; raising the threshold leaves only the main interaction solid."><span data-l="fr">trait plein dès</span><span data-l="en">solid line from</span> </label><input type="range" id="fmaj" min="0.1" max="0.6" step="0.01" value="0.3"> <span id="fmaj-v"></span></span>
+    <label data-tip="Dessin des niveaux dégénérés dans le diagramme d'interaction (même énergie à 2 meV près et même étiquette de symétrie quand elle existe) :
+• côte à côte (défaut) : un segment par orbitale, alignés horizontalement ;
+• superposés, avec accolade : segments empilés (5 px d'écart) réunis par une accolade ;
+• confondus : chaque orbitale à sa propre énergie, sans décalage ; les partenaires se superposent en un seul segment et la dégénérescence ne se voit plus.
+Dans tous les cas, un seul trait relie un niveau dégénéré à un autre niveau : son poids réunit les partenaires." data-tip-en="Drawing of degenerate levels in the interaction diagram (same energy within 2 meV and same symmetry label when there is one):
+• side by side (default): one segment per orbital, aligned horizontally;
+• stacked, with a brace: stacked segments (5 px apart) joined by a brace;
+• merged: each orbital at its own energy, without offset; the partners overlap as a single segment and the degeneracy is no longer visible.
+In every case, a single line joins a degenerate level to another level: its weight gathers the partners."><span data-l="fr">niveaux dégénérés</span><span data-l="en">degenerate levels</span> <select id="fdeg">
       <option value="side" data-en="side by side" selected>côte à côte</option>
       <option value="brace" data-en="stacked, with a brace">superposés, avec accolade</option>
       <option value="none" data-en="merged">confondus</option></select></label>
@@ -216,22 +300,52 @@ if (!window.I18N) (function () {
       </div>
     </div>
     <div class="fpanel" id="fmol-side">
-      <h3><span data-l="fr">Orbitales</span><span data-l="en">Orbitals</span></h3>
+      <h3 data-tip="Dessin des orbitales choisies dans le diagramme : clic sur une OM, elle est dessinée en haut avec les orbitales de fragments (OF) qui y contribuent au-delà du seuil des traits (3 au plus par fragment) ; clic sur une OF, elle est dessinée (fragment isolé) avec l'OM choisie.
+Les réglages de ce panneau sont indépendants de ceux de la galerie plus bas, sauf la case des niveaux dégénérés, partagée.
+Glisser sur un dessin : tourner (toutes les vues tournent ensemble) ; double-clic : vue initiale." data-tip-en="Drawing of the orbitals chosen in the diagram: click an MO, it is drawn at the top with the fragment orbitals (FOs) contributing to it above the line threshold (at most 3 per fragment); click an FO, it is drawn (isolated fragment) with the chosen MO.
+The settings of this panel are independent of those of the gallery below, except the degenerate-level box, which is shared.
+Drag a drawing: rotate (all views rotate together); double-click: initial view."><span data-l="fr">Orbitales</span><span data-l="en">Orbitals</span></h3>
       <div class="controls" style="padding:0 0 8px;border:0">
-        <span><label><span data-l="fr">Rendu</span><span data-l="en">Rendering</span> </label><select id="fo-mode">
+        <span><label data-tip="Mode de dessin des orbitales de ce panneau :
+• orbitales hybrides (s+p+d), défaut : sur chaque atome, une seule fonction angulaire f(n̂) = c_s + √3 c_p·n̂ (+ √15 d(n̂) si l'atome porte des d), parties radiales supposées égales ; montre directement la direction et le signe de l'hybride ;
+• lobes (s, p, d) : disque pour s, une orbitale p orientée (somme vectorielle de px, py, pz), forme angulaire des d ; tailles proportionnelles aux coefficients ;
+• isosurfaces (Slater) : surfaces ψ = ±t de la fonction d'onde calculée avec les orbitales de Slater de YAeHMOP (plus fidèle, plus lent).
+Bleu plein : phase + ; rouge creux : phase −." data-tip-en="Drawing mode of the orbitals in this panel:
+• hybrid orbitals (s+p+d), default: on each atom, a single angular function f(n̂) = c_s + √3 c_p·n̂ (+ √15 d(n̂) if the atom carries d orbitals), radial parts assumed equal; directly shows the direction and sign of the hybrid;
+• lobes (s, p, d): disk for s, one oriented p orbital (vector sum of px, py, pz), angular shape of the d; sizes proportional to the coefficients;
+• isosurfaces (Slater): surfaces ψ = ±t of the wavefunction computed with YAeHMOP's Slater orbitals (more faithful, slower).
+Filled blue: + phase; hollow red: − phase."><span data-l="fr">Rendu</span><span data-l="en">Rendering</span> </label><select id="fo-mode">
           <option value="hyb" data-en="hybrid orbitals (s+p+d)" selected>orbitales hybrides (s+p+d)</option>
           <option value="lobes" data-en="lobes (s, p, d)">lobes (s, p, d)</option>
           <option value="iso" data-en="isosurfaces (Slater)">isosurfaces (Slater)</option></select></span>
-        <span id="fo-isoval-w"><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="fo-isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="fo-isoval-t">25 %</span></span>
-        <span><label><span data-l="fr">Taille</span><span data-l="en">Size</span> </label><input type="range" id="fo-lobe" min="0.2" max="2.5" step="0.05" value="1" style="width:90px"></span>
-        <label title="Niveau dégénéré : partenaires recombinés pour être les plus purs possible (max Σc⁴), ex. dxy, dxz, dyz ; sinon, mélange arbitraire du diagonaliseur / Degenerate level: partners recombined to be as pure as possible (max Σc⁴), e.g. dxy, dxz, dyz; otherwise, the diagonalizer's arbitrary mixing"><input type="checkbox" id="fo-deg" checked> <span data-l="fr">niveaux dégénérés : orbitales usuelles</span><span data-l="en">degenerate levels: usual orbitals</span></label>
+        <span id="fo-isoval-w"><label data-tip="Isovaleur des isosurfaces : t = (valeur du curseur) × max|ψ|, le maximum étant pris sur la grille de calcul de ψ ; on trace les surfaces ψ = +t (bleu) et ψ = −t (rouge).
+Petite valeur : surfaces larges et enveloppantes (les recouvrements entre atomes et les nœuds se voient) ; grande valeur : petits lobes serrés autour des atomes de plus grand coefficient.
+Bornes 5 % à 70 % ; défaut 25 %. N'agit qu'en mode isosurfaces." data-tip-en="Isosurface value: t = (slider value) × max|ψ|, the maximum being taken over the grid on which ψ is computed; the surfaces ψ = +t (blue) and ψ = −t (red) are drawn.
+Small value: wide, enveloping surfaces (overlaps between atoms and nodes are visible); large value: small lobes tight around the atoms with the largest coefficients.
+Range 5% to 70%; default 25%. Only used in isosurface mode."><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="fo-isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="fo-isoval-t">25 %</span></span>
+        <span><label data-tip="Taille des lobes : facteur d'échelle des dessins en modes lobes et hybrides.
+Chaque lobe a une longueur proportionnelle à |c| / c_max (c_max : plus grand coefficient de l'orbitale dessinée) ; le lobe du plus grand coefficient mesure 0,48 × d_min × facteur, d_min étant la plus courte distance interatomique.
+N'agit pas sur les isosurfaces.
+Bornes 0,2 à 2,5 ; défaut 1. Augmenter pour voir les petits coefficients, diminuer si les lobes de deux atomes voisins se chevauchent." data-tip-en="Lobe size: scale factor of the drawings in lobe and hybrid modes.
+Each lobe has a length proportional to |c| / c_max (c_max: largest coefficient of the drawn orbital); the lobe of the largest coefficient is 0.48 × d_min × factor long, d_min being the shortest interatomic distance.
+No effect on isosurfaces.
+Range 0.2 to 2.5; default 1. Increase it to see small coefficients, decrease it if the lobes of neighboring atoms overlap."><span data-l="fr">Taille</span><span data-l="en">Size</span> </label><input type="range" id="fo-lobe" min="0.2" max="2.5" step="0.05" value="1" style="width:90px"></span>
+        <label data-tip="Niveaux dégénérés : orbitales usuelles.
+Pour un niveau dégénéré, le diagonaliseur de bind donne une base arbitraire du sous-espace (mélange quelconque des partenaires) : seul le sous-espace a un sens.
+Cochée (défaut) : les partenaires sont recombinés par une rotation orthogonale qui maximise Σ c⁴ (critère « quartimax »), pour être les plus purs possible : dxy, dxz, dyz pour t2g ; dz² et dx²−y² pour eg ; p alignées sur les axes. Pour une orbitale de fragment de type cage de ligands, le critère porte sur les composantes s, p, d vues du centre de la cage. La rotation conserve la normalisation c†Sc = 1 et l'orthogonalité. Elle n'est possible que si une base réelle existe (molécule, point Γ) ; sinon rien ne change.
+Décochée : partenaires tels que bind les donne.
+N'agit que sur les dessins et le tableau des coefficients (les énergies et les parts des diagrammes sont inchangées). Case partagée entre la galerie et le panneau des fragments." data-tip-en="Degenerate levels: usual orbitals.
+For a degenerate level, bind's diagonalizer returns an arbitrary basis of the subspace (any mixing of the partners): only the subspace is meaningful.
+Checked (default): the partners are recombined by the orthogonal rotation that maximizes Σ c⁴ (quartimax criterion), to make them as pure as possible: dxy, dxz, dyz for t2g; dz² and dx²−y² for eg; p orbitals along the axes. For a fragment orbital of a ligand cage, the criterion uses the s, p, d components seen from the center of the cage. The rotation preserves the normalization c†Sc = 1 and orthogonality. It is only possible when a real basis exists (molecule, Γ point); otherwise nothing changes.
+Unchecked: partners as returned by bind.
+Only affects the drawings and the coefficient table (energies and diagram shares are unchanged). Box shared by the gallery and the fragment panel."><input type="checkbox" id="fo-deg" checked> <span data-l="fr">niveaux dégénérés : orbitales usuelles</span><span data-l="en">degenerate levels: usual orbitals</span></label>
       </div>
       <div id="fmol-sel" class="fsel"></div>
       <div class="gallery" id="fmol-orb"></div>
     </div>
   </div>
   </div>
-  <details class="note" style="margin-top:8px"><summary><span data-l="fr">Détails</span><span data-l="en">Details</span></summary>
+  <details class="note" style="margin-top:8px"><summary data-tip="Méthode et lecture du diagramme d'interaction : origine des orbitales de fragments (mot-clé FMO de bind), signification des traits pleins et pointillés, électrons des fragments, tableau de donation et rétrodonation." data-tip-en="Method and reading of the interaction diagram: origin of the fragment orbitals (bind keyword FMO), meaning of solid and dashed lines, fragment electrons, donation and back-donation table."><span data-l="fr">Détails</span><span data-l="en">Details</span></summary>
       <div data-l="fr"><p>Orbitales des <b>fragments isolés</b> à gauche et à droite, orbitales de la molécule au centre
       (calculées par bind, mot-clé <code>FMO</code>). Un trait relie une orbitale moléculaire (OM) à une orbitale de
       fragment (OF) quand l'OF contribue à l'OM (part de Mulliken, somme 1 sur les OF) : <b>trait plein</b> pour une
@@ -251,14 +365,40 @@ if (!window.I18N) (function () {
 </section>
 
 <section id="fsolsec" style="display:none">
-  <h2><span data-l="fr">Fragments dans le solide : DOS projetée sur les orbitales de fragments et diagramme par point k</span><span data-l="en">Fragments in the solid: DOS projected on fragment orbitals and diagram per k-point</span></h2>
+  <h2 data-tip="Analyse par fragments d'un solide (section FMO ou FCO de l'entrée bind).
+DOS projetée : poids des orbitales des fragments isolés (OF, calculées par bind pour chaque fragment seul, avec les positions de la maille) dans les états du solide, élargi comme la DOS.
+Tableau : occupation de chaque OF dans le fragment isolé et dans le solide (moyenne sur la zone de Brillouin, lue dans la sortie de bind) ; Δ &lt; 0 : l'OF cède des électrons (donation), Δ &gt; 0 : elle en reçoit (rétrodonation).
+Ces deux analyses ne concernent que les fragments finis (molécule, ligand, adsorbat) ; les fragments étendus n'apparaissent que dans le diagramme FCO." data-tip-en="Fragment analysis of a solid (FMO or FCO section of the bind input).
+Projected DOS: weight of the isolated-fragment orbitals (FOs, computed by bind for each fragment alone, with the cell positions) in the states of the solid, broadened like the DOS.
+Table: occupation of each FO in the isolated fragment and in the solid (Brillouin-zone average, read from bind's output); Δ &lt; 0: the FO gives electrons (donation), Δ &gt; 0: it receives some (back-donation).
+These two analyses only concern finite fragments (molecule, ligand, adsorbate); extended fragments only appear in the FCO diagram."><span data-l="fr">Fragments dans le solide : DOS projetée sur les orbitales de fragments et diagramme par point k</span><span data-l="en">Fragments in the solid: DOS projected on fragment orbitals and diagram per k-point</span></h2>
   <div class="row" id="fsol-plots"></div>
   <div id="fsol-table" style="margin-top:10px"></div>
-  <h2 style="margin-top:14px"><span data-l="fr">Orbitales cristallines de fragments (FCO) à un point k</span><span data-l="en">Fragment crystal orbitals (FCO) at one k-point</span></h2>
+  <h2 style="margin-top:14px" data-tip="Orbitales cristallines de fragments (FCO) : à un point k, chaque fragment est traité comme un sous-réseau périodique ; bind (mot-clé FCO, calcul supplémentaire aux points k des orbitales) exprime les orbitales cristallines (OC) du solide dans la base des FCO.
+Colonnes de côté : FCO des fragments à ce k ; centre : OC du solide (noir : occupée, E ≤ E_F ; gris : vacante).
+Traits : part q(OC, FCO) lue dans la matrice de charge de bind dans la base des FCO (somme 1 sur les FCO pour chaque OC) ; épaisseur et opacité croissent avec la part.
+Clic sur une OC (centre) : sa composition ; clic sur une FCO : elle est dessinée plus bas avec, pour un fragment fini, l'orbitale du fragment isolé." data-tip-en="Fragment crystal orbitals (FCOs): at one k-point, each fragment is treated as a periodic sub-lattice; bind (keyword FCO, extra run at the orbital k-points) expresses the crystal orbitals (COs) of the solid in the FCO basis.
+Side columns: FCOs of the fragments at this k; center: COs of the solid (black: occupied, E ≤ E_F; gray: empty).
+Lines: share q(CO, FCO) read from bind's charge matrix in the FCO basis (summing to 1 over the FCOs for each CO); width and opacity grow with the share.
+Click a CO (center): its composition; click an FCO: it is drawn below with, for a finite fragment, the orbital of the isolated fragment."><span data-l="fr">Orbitales cristallines de fragments (FCO) à un point k</span><span data-l="en">Fragment crystal orbitals (FCO) at one k-point</span></h2>
   <div class="controls" style="padding-left:0;border:0">
-    <span><label><span data-l="fr">Point k</span><span data-l="en">k-point</span> </label><select id="fsol-k"></select></span>
-    <span><label><span data-l="fr">Seuil des traits</span><span data-l="en">Line threshold</span> </label><input type="range" id="fsthr" min="0.02" max="0.5" step="0.01" value="0.15"> <span id="fsthr-v"></span></span>
-    <label><span data-l="fr">niveaux dégénérés</span><span data-l="en">degenerate levels</span> <select id="fsdeg">
+    <span><label data-tip="Point k où le diagramme FCO est construit : les points k des orbitales (points spéciaux du chemin, milieux de segments, points ajoutés par -k), pour lesquels bind a fait le calcul FCO. Coordonnées réduites entre parenthèses.
+À Γ, chaque FCO est la somme en phase de l'orbitale du fragment sur toutes les mailles ; ailleurs, la phase e^(2iπk·n) change d'une maille à l'autre et modifie les recouvrements entre fragments." data-tip-en="k-point at which the FCO diagram is built: the orbital k-points (special points of the path, segment midpoints, points added with -k), for which bind ran the FCO calculation. Fractional coordinates in parentheses.
+At Γ, each FCO is the in-phase sum of the fragment orbital over all cells; elsewhere, the phase e^(2iπk·n) changes from cell to cell and modifies the overlaps between fragments."><span data-l="fr">Point k</span><span data-l="en">k-point</span> </label><select id="fsol-k"></select></span>
+    <span><label data-tip="Seuil des traits du diagramme FCO : un trait relie une orbitale du solide (OC) à une FCO si la part q(OC, FCO) est ≥ au seuil. q est lue dans la matrice de charge de bind dans la base des FCO (somme 1 sur les FCO pour chaque OC) ; pour un niveau dégénéré, parts des FCO partenaires additionnées et moyennées sur les OC partenaires.
+Pas de distinction plein / pointillé : épaisseur 0,6 + 3 × part (px) et opacité croissent avec la part.
+Bornes 2 % à 50 % ; défaut 15 %." data-tip-en="Line threshold of the FCO diagram: a line joins an orbital of the solid (CO) to an FCO if the share q(CO, FCO) is ≥ the threshold. q is read from bind's charge matrix in the FCO basis (summing to 1 over the FCOs for each CO); for a degenerate level, shares of the partner FCOs are added and averaged over the partner COs.
+No solid/dashed distinction: width 0.6 + 3 × share (px) and opacity grow with the share.
+Range 2% to 50%; default 15%."><span data-l="fr">Seuil des traits</span><span data-l="en">Line threshold</span> </label><input type="range" id="fsthr" min="0.02" max="0.5" step="0.01" value="0.15"> <span id="fsthr-v"></span></span>
+    <label data-tip="Dessin des niveaux dégénérés dans le diagramme FCO (même énergie à 2 meV près et même étiquette de symétrie quand elle existe) :
+• côte à côte (défaut) : un segment par orbitale, alignés horizontalement ;
+• superposés, avec accolade : segments empilés (5 px d'écart) réunis par une accolade ;
+• confondus : chaque orbitale à sa propre énergie, sans décalage ; les partenaires se superposent en un seul segment et la dégénérescence ne se voit plus.
+Dans tous les cas, un seul trait relie un niveau dégénéré à un autre niveau : son poids réunit les partenaires." data-tip-en="Drawing of degenerate levels in the FCO diagram (same energy within 2 meV and same symmetry label when there is one):
+• side by side (default): one segment per orbital, aligned horizontally;
+• stacked, with a brace: stacked segments (5 px apart) joined by a brace;
+• merged: each orbital at its own energy, without offset; the partners overlap as a single segment and the degeneracy is no longer visible.
+In every case, a single line joins a degenerate level to another level: its weight gathers the partners."><span data-l="fr">niveaux dégénérés</span><span data-l="en">degenerate levels</span> <select id="fsdeg">
       <option value="side" data-en="side by side" selected>côte à côte</option>
       <option value="brace" data-en="stacked, with a brace">superposés, avec accolade</option>
       <option value="none" data-en="merged">confondus</option></select></label>
@@ -299,7 +439,11 @@ if (!window.I18N) (function () {
 </section>
 
 <section id="bzsec">
-  <h2><span data-l="fr">Zone de Brillouin et chemin des bandes</span><span data-l="en">Brillouin zone and band path</span></h2>
+  <h2 data-tip="Première zone de Brillouin : cellule de Wigner-Seitz du réseau réciproque (b_i·a_j = 2π δ_ij), obtenue en coupant un grand volume par les plans médiateurs des vecteurs G = n₁b₁ + n₂b₂ + n₃b₃ (|n_i| ≤ 3), du plus court au plus long. Chaîne : segment [−π/a, π/a] ; couche : polygone plan.
+En orange : le chemin de la structure de bandes et ses points spéciaux (Γ, X, M…), lus dans le fichier .band de bind ; le tableau donne leurs coordonnées réduites.
+Lecture : chaque branche du chemin correspond à un segment de la structure de bandes ; le cercle bleu suit le point k survolé. Glisser : tourner ; double-clic : vue initiale." data-tip-en="First Brillouin zone: Wigner-Seitz cell of the reciprocal lattice (b_i·a_j = 2π δ_ij), obtained by cutting a large volume with the bisecting planes of the vectors G = n₁b₁ + n₂b₂ + n₃b₃ (|n_i| ≤ 3), from shortest to longest. Chain: segment [−π/a, π/a]; layer: planar polygon.
+In orange: the band-structure path and its special points (Γ, X, M…), read from bind's .band file; the table gives their fractional coordinates.
+How to read it: each branch of the path is one segment of the band structure; the blue circle follows the hovered k-point. Drag: rotate; double-click: initial view."><span data-l="fr">Zone de Brillouin et chemin des bandes</span><span data-l="en">Brillouin zone and band path</span></h2>
   <div class="flex">
     <svg id="bz-svg" width="360" height="330" style="border:1px solid var(--grid);border-radius:6px"></svg>
     <div class="note" style="max-width:460px">
@@ -315,30 +459,94 @@ if (!window.I18N) (function () {
 </section>
 
 <section id="orbsec">
-  <h2 class="cryst"><span data-l="fr">Orbitale de Bloch et orbitale cristalline d'une bande aux points k choisis</span><span data-l="en">Bloch orbital and crystal orbital of a band at selected k-points</span></h2>
-  <h2 class="molonly"><span data-l="fr">Orbitales moléculaires : l'OM choisie et ses voisines</span><span data-l="en">Molecular orbitals: the chosen MO and its neighbors</span></h2>
+  <h2 class="cryst" data-tip="Orbitales de la bande choisie aux points k de la galerie (points spéciaux, milieux de segments, points -k), calculées par un passage supplémentaire de bind.
+Orbitale cristalline : ψ_n,k = Σ_n e^(2iπk·n) Σ_μ c_μ(k) φ_μ(r − R_n) ; on dessine sa partie réelle dans une supermaille : sur l'atome de la maille R_n = n₁a + n₂b + n₃c, l'orbitale φ_μ porte le coefficient Re[c_μ e^(2iπk·n)]. Jauge : phase globale qui rend les coefficients le plus réels possible, puis le plus grand positif.
+Lecture : à Γ, toutes les mailles sont en phase ; quand k augmente, la phase tourne d'une maille à l'autre ; comparer les cartes le long d'une bande explique pourquoi elle monte (interactions entre mailles devenant antiliantes) ou descend.
+Clic sur une carte : ses coefficients dans le tableau. Glisser : tourner ; double-clic : vue initiale." data-tip-en="Orbitals of the chosen band at the gallery k-points (special points, segment midpoints, -k points), computed by an extra bind run.
+Crystal orbital: ψ_n,k = Σ_n e^(2iπk·n) Σ_μ c_μ(k) φ_μ(r − R_n); its real part is drawn in a supercell: on the atom of cell R_n = n₁a + n₂b + n₃c, the orbital φ_μ carries the coefficient Re[c_μ e^(2iπk·n)]. Gauge: global phase making the coefficients as real as possible, then the largest positive.
+How to read it: at Γ, all cells are in phase; as k grows, the phase turns from cell to cell; comparing the maps along a band explains why it goes up (inter-cell interactions becoming antibonding) or down.
+Click a card: its coefficients in the table. Drag: rotate; double-click: initial view."><span data-l="fr">Orbitale de Bloch et orbitale cristalline d'une bande aux points k choisis</span><span data-l="en">Bloch orbital and crystal orbital of a band at selected k-points</span></h2>
+  <h2 class="molonly" data-tip="Orbitales moléculaires dessinées : l'OM choisie (n° ci-dessous, ou clic dans un diagramme) et ses voisines, 5 OM en tout, de la plus haute à la plus basse.
+ψ_i = Σ_μ c_μi φ_μ, coefficients de bind (normalisation c†Sc = 1). Lobes bleus pleins : phase + ; rouges creux : phase − ; taille proportionnelle au coefficient. Le signe global d'une OM est arbitraire : on rend positif son plus grand coefficient.
+Glisser : tourner ; double-clic : vue initiale ; clic sur une carte : elle devient l'OM choisie." data-tip-en="Drawn molecular orbitals: the chosen MO (number below, or click in a diagram) and its neighbors, 5 MOs in all, from highest to lowest.
+ψ_i = Σ_μ c_μi φ_μ, bind coefficients (normalization c†Sc = 1). Filled blue lobes: + phase; hollow red: − phase; size proportional to the coefficient. The overall sign of an MO is arbitrary: its largest coefficient is made positive.
+Drag: rotate; double-click: initial view; click a card: it becomes the chosen MO."><span data-l="fr">Orbitales moléculaires : l'OM choisie et ses voisines</span><span data-l="en">Molecular orbitals: the chosen MO and its neighbors</span></h2>
   <div class="controls" style="padding-left:0;border:0">
-    <span><label><span class="cryst"><span data-l="fr">Bande n°</span><span data-l="en">Band no.</span></span><span class="molonly"><span data-l="fr">OM n°</span><span data-l="en">MO no.</span></span> </label><button id="bprev">◀</button>
+    <span><label data-tip="Numéro de la bande (solide) ou de l'OM (molécule) dessinée : indice par énergie croissante, 1 = la plus basse ; au plus le nombre d'orbitales atomiques de la base.
+Par défaut, si le niveau de Fermi est connu : la plus haute occupée au premier point k de la galerie.
+◀ ▶ : précédente, suivante. On peut aussi cliquer une bande sur la structure de bandes ou un niveau dans un diagramme. La bande choisie est tracée en noir épais sur la structure de bandes, avec un cercle à chaque point k de la galerie." data-tip-en="Number of the band (solid) or MO (molecule) drawn: index by increasing energy, 1 = lowest; at most the number of atomic orbitals in the basis.
+Default, if the Fermi level is known: the highest occupied one at the first gallery k-point.
+◀ ▶: previous, next. You can also click a band on the band structure or a level in a diagram. The chosen band is drawn thick black on the band structure, with a circle at each gallery k-point."><span class="cryst"><span data-l="fr">Bande n°</span><span data-l="en">Band no.</span></span><span class="molonly"><span data-l="fr">OM n°</span><span data-l="en">MO no.</span></span> </label><button id="bprev">◀</button>
       <input type="number" id="band" min="1" step="1"> <button id="bnext">▶</button></span>
-    <span><label><span data-l="fr">Vue le long de</span><span data-l="en">View along</span> </label><select id="view">
+    <span><label data-tip="Direction d'observation des dessins d'orbitales : on regarde le long de l'axe choisi, vecteur de maille (a, b, c) ou axe cartésien du fichier (x, y, z).
+Solide : défaut c (supermaille vue dans le plan a, b). Molécule : x, y, z seulement ; défaut : l'axe selon lequel la molécule est la plus mince (normale au plan d'une molécule plane).
+Changer d'axe annule les rotations faites à la souris (glisser sur un dessin : tourner ; double-clic : revenir à cet axe)." data-tip-en="Viewing direction of the orbital drawings: you look along the chosen axis, cell vector (a, b, c) or Cartesian axis of the file (x, y, z).
+Solid: default c (supercell seen in the a, b plane). Molecule: x, y, z only; default: the axis along which the molecule is thinnest (normal to the plane of a planar molecule).
+Changing the axis cancels mouse rotations (drag a drawing: rotate; double-click: back to this axis)."><span data-l="fr">Vue le long de</span><span data-l="en">View along</span> </label><select id="view">
       <option value="c">c</option><option value="b">b</option><option value="a">a</option>
       <option value="z">z</option><option value="y">y</option><option value="x">x</option></select></span>
-    <span class="cryst"><label><span data-l="fr">Supermaille</span><span data-l="en">Supercell</span> </label><input type="number" id="n1" min="1" max="6" value="3" style="width:46px"><span id="n2w">×
+    <span class="cryst"><label data-tip="Nombre de mailles dessinées le long de a × b × c (1 à 6 chacune), pour voir la phase de Bloch e^(2iπk·n) d'une maille à l'autre.
+Chaîne : n₁ seul (défaut 5) ; couche : n₁ × n₂ ; cristal : n₁ × n₂ × n₃.
+Défaut : 3 × 3 × 1 si la maille compte au plus 6 atomes, 2 × 2 × 1 jusqu'à 20 atomes, 1 × 1 × 1 au-delà.
+Conseil : au moins 2 mailles dans la direction de k pour voir le changement de signe en bord de zone (k = ½), 4 pour k = ¼." data-tip-en="Number of cells drawn along a × b × c (1 to 6 each), to see the Bloch phase e^(2iπk·n) from cell to cell.
+Chain: n₁ only (default 5); layer: n₁ × n₂; crystal: n₁ × n₂ × n₃.
+Default: 3 × 3 × 1 if the cell has at most 6 atoms, 2 × 2 × 1 up to 20 atoms, 1 × 1 × 1 beyond.
+Tip: at least 2 cells along k to see the sign change at the zone edge (k = ½), 4 for k = ¼."><span data-l="fr">Supermaille</span><span data-l="en">Supercell</span> </label><input type="number" id="n1" min="1" max="6" value="3" style="width:46px"><span id="n2w">×
       <input type="number" id="n2" min="1" max="6" value="3" style="width:46px"></span><span id="n3w">×
       <input type="number" id="n3" min="1" max="6" value="1" style="width:46px"></span></span>
-    <span><label><span data-l="fr">Taille des lobes</span><span data-l="en">Lobe size</span> </label><input type="range" id="lobe" min="0.2" max="2.5" step="0.05" value="1"></span>
-    <label class="cryst"><input type="checkbox" id="showcell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
-    <label title="Combine s, p et d de chaque atome en une seule orbitale hybride (fonction angulaire c_s + √3·c_p·n + √15·d(n), parties radiales supposées égales) / Combines the s, p and d of each atom into one hybrid orbital"><input type="checkbox" id="hyb" checked> <span data-l="fr">orbitales hybrides (s+p+d)</span><span data-l="en">hybrid orbitals (s+p+d)</span></label>
-    <label title="Niveau dégénéré : partenaires recombinés pour être les plus purs possible (max Σc⁴), ex. dxy, dxz, dyz ; sinon, mélange arbitraire du diagonaliseur / Degenerate level: partners recombined to be as pure as possible (max Σc⁴), e.g. dxy, dxz, dyz; otherwise, the diagonalizer's arbitrary mixing"><input type="checkbox" id="degfix" checked> <span data-l="fr">niveaux dégénérés : orbitales usuelles</span><span data-l="en">degenerate levels: usual orbitals</span></label>
-    <label title="Surfaces de la fonction d'onde calculées avec les orbitales de Slater de YAeHMOP / Wavefunction isosurfaces from YAeHMOP's Slater orbitals"><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
-    <span><label><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></span>
-    <span class="cryst" title="Orbitale de Bloch : l'orbitale de la maille de cette bande en Γ, répétée de maille en maille avec la phase e^{2iπk·n} / Bloch orbital: the cell orbital of this band at Γ, repeated from cell to cell with the phase e^{2iπk·n}"><label><span data-l="fr">Dessin</span><span data-l="en">Drawing</span> </label><select id="orbkind">
+    <span><label data-tip="Taille des lobes : facteur d'échelle des dessins en modes lobes et hybrides.
+Chaque lobe a une longueur proportionnelle à |c| / c_max (c_max : plus grand coefficient de l'orbitale dessinée) ; le lobe du plus grand coefficient mesure 0,48 × d_min × facteur, d_min étant la plus courte distance interatomique.
+N'agit pas sur les isosurfaces.
+Bornes 0,2 à 2,5 ; défaut 1. Augmenter pour voir les petits coefficients, diminuer si les lobes de deux atomes voisins se chevauchent." data-tip-en="Lobe size: scale factor of the drawings in lobe and hybrid modes.
+Each lobe has a length proportional to |c| / c_max (c_max: largest coefficient of the drawn orbital); the lobe of the largest coefficient is 0.48 × d_min × factor long, d_min being the shortest interatomic distance.
+No effect on isosurfaces.
+Range 0.2 to 2.5; default 1. Increase it to see small coefficients, decrease it if the lobes of neighboring atoms overlap."><span data-l="fr">Taille des lobes</span><span data-l="en">Lobe size</span> </label><input type="range" id="lobe" min="0.2" max="2.5" step="0.05" value="1"></span>
+    <label class="cryst" data-tip="Dessine en pointillés gris les arêtes de chaque maille de la supermaille (vecteurs a, b, c lus dans la sortie de bind) : repère pour situer les atomes et suivre la phase d'une maille à l'autre.
+Cochée par défaut pour un solide." data-tip-en="Draws the edges of each cell of the supercell as gray dashes (vectors a, b, c read from bind's output): a guide to locate the atoms and follow the phase from cell to cell.
+Checked by default for a solid."><input type="checkbox" id="showcell" checked> <span data-l="fr">maille</span><span data-l="en">unit cell</span></label>
+    <label data-tip="Orbitales hybrides (s+p+d) : sur chaque atome, les coefficients s, p (et d) sont réunis en une seule fonction angulaire f(n̂) = c_s + √3 c_p·n̂ + √15 d(n̂), parties radiales supposées égales ; on dessine la surface r = |f(θ, φ)|, bleue pour f &gt; 0, rouge pour f &lt; 0.
+Montre d'un coup d'œil la direction de l'hybride (ex. sp³ pointée vers un voisin, doublet non liant). Approximation : en réalité les exposants de Slater de s, p et d diffèrent.
+Décochée : s, p et d dessinées séparément (disque s, lobes p, forme des d). Sans effet si « isosurfaces » est cochée. Cochée par défaut." data-tip-en="Hybrid orbitals (s+p+d): on each atom, the s, p (and d) coefficients are combined into a single angular function f(n̂) = c_s + √3 c_p·n̂ + √15 d(n̂), radial parts assumed equal; the surface r = |f(θ, φ)| is drawn, blue for f &gt; 0, red for f &lt; 0.
+Shows at a glance the direction of the hybrid (e.g. sp³ pointing to a neighbor, lone pair). Approximation: the actual Slater exponents of s, p and d differ.
+Unchecked: s, p and d drawn separately (s disk, p lobes, d shape). No effect when “isosurfaces” is checked. Checked by default."><input type="checkbox" id="hyb" checked> <span data-l="fr">orbitales hybrides (s+p+d)</span><span data-l="en">hybrid orbitals (s+p+d)</span></label>
+    <label data-tip="Niveaux dégénérés : orbitales usuelles.
+Pour un niveau dégénéré, le diagonaliseur de bind donne une base arbitraire du sous-espace (mélange quelconque des partenaires) : seul le sous-espace a un sens.
+Cochée (défaut) : les partenaires sont recombinés par une rotation orthogonale qui maximise Σ c⁴ (critère « quartimax »), pour être les plus purs possible : dxy, dxz, dyz pour t2g ; dz² et dx²−y² pour eg ; p alignées sur les axes. Pour une orbitale de fragment de type cage de ligands, le critère porte sur les composantes s, p, d vues du centre de la cage. La rotation conserve la normalisation c†Sc = 1 et l'orthogonalité. Elle n'est possible que si une base réelle existe (molécule, point Γ) ; sinon rien ne change.
+Décochée : partenaires tels que bind les donne.
+N'agit que sur les dessins et le tableau des coefficients (les énergies et les parts des diagrammes sont inchangées). Case partagée entre la galerie et le panneau des fragments.
+Avec un partenaire recombiné, le tableau des coefficients masque les parts de Mulliken (celles de bind se rapportent aux partenaires du diagonaliseur)." data-tip-en="Degenerate levels: usual orbitals.
+For a degenerate level, bind's diagonalizer returns an arbitrary basis of the subspace (any mixing of the partners): only the subspace is meaningful.
+Checked (default): the partners are recombined by the orthogonal rotation that maximizes Σ c⁴ (quartimax criterion), to make them as pure as possible: dxy, dxz, dyz for t2g; dz² and dx²−y² for eg; p orbitals along the axes. For a fragment orbital of a ligand cage, the criterion uses the s, p, d components seen from the center of the cage. The rotation preserves the normalization c†Sc = 1 and orthogonality. It is only possible when a real basis exists (molecule, Γ point); otherwise nothing changes.
+Unchecked: partners as returned by bind.
+Only affects the drawings and the coefficient table (energies and diagram shares are unchanged). Box shared by the gallery and the fragment panel.
+With a recombined partner, the coefficient table hides the Mulliken shares (bind's refer to the diagonalizer's partners)."><input type="checkbox" id="degfix" checked> <span data-l="fr">niveaux dégénérés : orbitales usuelles</span><span data-l="en">degenerate levels: usual orbitals</span></label>
+    <label data-tip="Isosurfaces de la fonction d'onde : ψ(r) = Σ_atomes Σ_μ c_μ R_n,ζ(r) Y_lm(r̂), avec les orbitales de Slater de YAeHMOP (r^(n−1) e^(−ζr) normalisée ; d en double zêta). ψ est calculée sur une grille, les surfaces ψ = ±t sont extraites par tétraèdres marchants ; t est fixé par « Isovaleur ».
+Bleu : ψ = +t ; rouge : ψ = −t. Plus fidèle que les lobes (recouvrements, nœuds), mais plus lent. Un élément sans paramètres de Slater est signalé en rouge sous le dessin.
+Prioritaire sur les orbitales hybrides ; décochée par défaut." data-tip-en="Wavefunction isosurfaces: ψ(r) = Σ_atoms Σ_μ c_μ R_n,ζ(r) Y_lm(r̂), with YAeHMOP's Slater orbitals (normalized r^(n−1) e^(−ζr); double-zeta d). ψ is computed on a grid, the surfaces ψ = ±t are extracted by marching tetrahedra; t is set by “Isovalue”.
+Blue: ψ = +t; red: ψ = −t. More faithful than lobes (overlaps, nodes), but slower. An element without Slater parameters is reported in red below the drawing.
+Takes precedence over hybrid orbitals; unchecked by default."><input type="checkbox" id="iso"> <span data-l="fr">isosurfaces (Slater)</span><span data-l="en">isosurfaces (Slater)</span></label>
+    <span><label data-tip="Isovaleur des isosurfaces : t = (valeur du curseur) × max|ψ|, le maximum étant pris sur la grille de calcul de ψ ; on trace les surfaces ψ = +t (bleu) et ψ = −t (rouge).
+Petite valeur : surfaces larges et enveloppantes (les recouvrements entre atomes et les nœuds se voient) ; grande valeur : petits lobes serrés autour des atomes de plus grand coefficient.
+Bornes 5 % à 70 % ; défaut 25 %. N'agit qu'en mode isosurfaces." data-tip-en="Isosurface value: t = (slider value) × max|ψ|, the maximum being taken over the grid on which ψ is computed; the surfaces ψ = +t (blue) and ψ = −t (red) are drawn.
+Small value: wide, enveloping surfaces (overlaps between atoms and nodes are visible); large value: small lobes tight around the atoms with the largest coefficients.
+Range 5% to 70%; default 25%. Only used in isosurface mode."><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> </label><input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></span>
+    <span class="cryst"><label data-tip="Ce que montre chaque carte de la galerie :
+• orbitale de Bloch (motif de Γ), défaut : l'orbitale de la maille de cette bande en Γ, répétée de maille en maille avec la phase e^(2iπk·n) ; on isole ainsi l'effet de la seule phase de Bloch. Ce n'est un état propre qu'en Γ et là où la symétrie l'impose ; ailleurs, la carte donne le poids de ce motif dans le vrai état, et le tableau la décomposition ψ_k = Σ_m a_m × (somme de Bloch de la bande m de Γ), poids |a_m|² / Σ|a|² (recouvrement entre sommes de Bloch négligé : indicatif) ;
+• orbitale cristalline : le vrai état propre ψ_n,k calculé par bind à ce k (coefficients complexes, partie réelle dessinée).
+Γ doit être parmi les points k des orbitales ; sinon l'orbitale cristalline est dessinée." data-tip-en="What each gallery card shows:
+• Bloch orbital (Γ motif), default: the cell orbital of this band at Γ, repeated from cell to cell with the phase e^(2iπk·n); this isolates the effect of the Bloch phase alone. It is an eigenstate only at Γ and where symmetry forces it; elsewhere, the card gives the weight of this motif in the true state, and the table the decomposition ψ_k = Σ_m a_m × (Bloch sum of band m at Γ), weights |a_m|² / Σ|a|² (overlap between Bloch sums neglected: indicative);
+• crystal orbital: the true eigenstate ψ_n,k computed by bind at this k (complex coefficients, real part drawn).
+Γ must be among the orbital k-points; otherwise the crystal orbital is drawn."><span data-l="fr">Dessin</span><span data-l="en">Drawing</span> </label><select id="orbkind">
       <option value="co" data-en="crystal orbital">orbitale cristalline</option>
       <option value="bloch" data-en="Bloch orbital (Γ motif)" selected>orbitale de Bloch (motif de Γ)</option></select></span>
   </div>
   <div class="gallery" id="gallery"></div>
   <div class="flex" style="margin-top:12px">
-    <div><h2 id="ctitle">Coefficients</h2><div id="ctable"></div></div>
+    <div><h2 id="ctitle" data-tip="Tableau des coefficients de l'orbitale de la carte active : pour les orbitales atomiques les plus importantes (14 au plus), Re c, Im c, |c| et la part de Mulliken q_μ = Re[c_μ* Σ_ν S_μν c_ν] (somme 1 sur toutes les orbitales).
+Normalisation c†Sc = 1 : à cause du recouvrement, Σ|c|² n'est pas égal à 1.
+En mode « orbitale de Bloch » (solide) : décomposition de l'orbitale cristalline sur les sommes de Bloch des bandes de Γ." data-tip-en="Coefficient table of the orbital of the active card: for the most important atomic orbitals (at most 14), Re c, Im c, |c| and the Mulliken share q_μ = Re[c_μ* Σ_ν S_μν c_ν] (summing to 1 over all orbitals).
+Normalization c†Sc = 1: because of overlap, Σ|c|² is not equal to 1.
+In “Bloch orbital” mode (solid): decomposition of the crystal orbital on the Bloch sums of the Γ bands.">Coefficients</h2><div id="ctable"></div></div>
     <div class="note molonly" style="max-width:520px">
       <div data-l="fr">
       <p><b>Lecture.</b> Chaque OM est dessinée sur les atomes : chaque orbitale atomique porte son coefficient
@@ -401,7 +609,7 @@ if (!window.I18N) (function () {
 </section>
 
 <section>
-  <details><summary><span data-l="fr">Données et conventions</span><span data-l="en">Data and conventions</span></summary>
+  <details><summary data-tip="Origine des données et conventions de calcul : programme bind (YAeHMOP), élargissement des bâtons (gaussiennes de largeur σ ou méthode des tétraèdres), contrôle du nombre d'électrons sous E_F, définitions de COOP, HP, LOBSTER et COBI." data-tip-en="Data sources and calculation conventions: bind program (YAeHMOP), broadening of the sticks (Gaussians of width σ or tetrahedron method), check of the electron count below E_F, definitions of COOP, HP, LOBSTER and COBI."><span data-l="fr">Données et conventions</span><span data-l="en">Data and conventions</span></summary>
     <div class="note" id="conv"></div>
   </details>
 </section>
@@ -907,13 +1115,34 @@ function showTip(ev, html) {
 }
 function hideTip() { tip.style.display = "none"; }
 
-// Panneau générique : axe vertical = énergie (partagé), axe horizontal propre.
-function makePanel(parent, { title, width, xlabel, xmin, xmax, yaxis = false, symmetric = false, file }) {
+// explications au survol (bulles #ptip) des titres de graphes et des réglages créés par le script : [français, anglais]
+const TIPS = {
+  bands: ["Structure de bandes E_n(k) le long d'un chemin de points spéciaux de la zone de Brillouin (fichier .band de bind).\nChaque courbe est une valeur propre de H(k)c = E S(k)c, numérotée n = 1, 2… par énergie croissante ; abscisse : distance parcourue le long du chemin dans l'espace réciproque.\nPointillés rouges : niveau de Fermi. ▲ VBM, ▼ CBM si le solide a un gap. Trait noir épais : bande choisie ; cercles : points k de la galerie d'orbitales.\nLecture : bande plate = faible recouvrement entre mailles (états localisés) ; bande dispersée = fort recouvrement. La pente donne la vitesse de groupe, la courbure la masse effective.\nSurvol : énergie, k et poids des fat bands ; clic : choisit la bande pour la galerie.",
+         "Band structure E_n(k) along a path of special points of the Brillouin zone (bind .band file).\nEach curve is an eigenvalue of H(k)c = E S(k)c, numbered n = 1, 2… by increasing energy; abscissa: distance traveled along the path in reciprocal space.\nRed dashes: Fermi level. ▲ VBM, ▼ CBM if the solid has a gap. Thick black line: chosen band; circles: k-points of the orbital gallery.\nHow to read it: flat band = weak overlap between cells (localized states); dispersive band = strong overlap. The slope gives the group velocity, the curvature the effective mass.\nHover: energy, k and fat-band weights; click: chooses the band for the gallery."],
+  dos: ["Densité d'états n(E) (états/eV/maille) : nombre d'états par unité d'énergie, les deux spins comptés.\nMéthode : bind calcule les niveaux E_n(k) sur la grille de points k de son entrée ; ces « bâtons » sont élargis par des gaussiennes normalisées de largeur σ (-smear gauss) ou intégrés par la méthode des tétraèdres (-smear tetra) ; voir « Données et conventions ».\nDOS projetées (couleurs) : part de Mulliken des orbitales choisies dans les projections de l'entrée bind ; une projection sur toutes les orbitales redonnerait la DOS totale (en gris).\nLecture : l'aire jusqu'à E_F vaut le nombre d'électrons ; une PDOS montre où se trouvent les états d'un atome ou d'une orbitale. Le survol d'une projection dans la légende donne son intégrale jusqu'à E_F.\nCases de la légende : afficher ou masquer chaque courbe.",
+         "Density of states n(E) (states/eV/cell): number of states per unit energy, both spins counted.\nMethod: bind computes the levels E_n(k) on the k-point grid of its input; these “sticks” are broadened by normalized Gaussians of width σ (-smear gauss) or integrated by the tetrahedron method (-smear tetra); see “Data and conventions”.\nProjected DOS (colors): Mulliken share of the orbitals chosen in the projections of the bind input; a projection on all orbitals would give back the total DOS (gray).\nHow to read it: the area up to E_F equals the number of electrons; a PDOS shows where the states of an atom or orbital lie. Hovering a projection in the legend gives its integral up to E_F.\nLegend boxes: show or hide each curve."],
+  coop: ["COOP (Crystal Orbital Overlap Population, R. Hoffmann) : population de recouvrement de Mulliken d'une liaison A–B, résolue en énergie.\nCOOP_AB(E) = Σ_n,k Σ_μ∈A Σ_ν∈B Re(c_μ* c_ν) S_μν δ(E − E_n(k)), au facteur de normalisation de bind près ; elle est ensuite élargie ou intégrée par tétraèdres comme la DOS. Liaisons suivies : section COOP de l'entrée bind, regroupées par type (paire d'éléments et distance).\nLecture : > 0 (à droite, bleu) : états liants entre A et B ; < 0 (à gauche, rouge) : antiliants ; ≈ 0 : non liants. L'intégrale jusqu'à E_F est la population de recouvrement de la liaison : si E_F tombe dans une zone antiliante, retirer des électrons renforcerait la liaison.\nTotal : somme sur les liaisons de la maille (nombre de liaisons du type × courbe moyenne par liaison).",
+         "COOP (Crystal Orbital Overlap Population, R. Hoffmann): energy-resolved Mulliken overlap population of an A–B bond.\nCOOP_AB(E) = Σ_n,k Σ_μ∈A Σ_ν∈B Re(c_μ* c_ν) S_μν δ(E − E_n(k)), up to bind's normalization factor; it is then broadened or integrated by tetrahedra like the DOS. Bonds followed: COOP section of the bind input, grouped by type (element pair and distance).\nHow to read it: > 0 (right, blue): bonding states between A and B; < 0 (left, red): antibonding; ≈ 0: nonbonding. The integral up to E_F is the bond overlap population: if E_F falls in an antibonding region, removing electrons would strengthen the bond.\nTotal: sum over the bonds of the cell (number of bonds of the type × average curve per bond)."],
+  hp: ["−HP : population de Hamilton de bind, changée de signe, analogue en Hückel étendu de la −COHP (Crystal Orbital Hamilton Population).\nHP_AB(E) = Σ_n,k Σ_μ∈A Σ_ν∈B Re(c_μ* c_ν) H_μν δ(E − E_n(k)) (eV) : comme la COOP, mais pondérée par H_μν au lieu de S_μν. En Hückel étendu, H_μν = K S_μν (H_μμ + H_νν)/2 est négatif pour un recouvrement positif, d'où HP < 0 pour une interaction liante ; on trace −HP pour que le liant soit à droite.\nLecture : comme la COOP (> 0 liant, < 0 antiliant) ; l'intégrale jusqu'à E_F, en eV, mesure la contribution énergétique de la liaison. À comparer qualitativement à la −COHP de LOBSTER.",
+         "−HP: bind's Hamilton population with its sign changed, the extended Hückel analog of −COHP (Crystal Orbital Hamilton Population).\nHP_AB(E) = Σ_n,k Σ_μ∈A Σ_ν∈B Re(c_μ* c_ν) H_μν δ(E − E_n(k)) (eV): like COOP, but weighted by H_μν instead of S_μν. In extended Hückel, H_μν = K S_μν (H_μμ + H_νν)/2 is negative for a positive overlap, hence HP < 0 for a bonding interaction; −HP is plotted so that bonding is on the right.\nHow to read it: like COOP (> 0 bonding, < 0 antibonding); the integral up to E_F, in eV, measures the energy contribution of the bond. To be compared qualitatively with LOBSTER's −COHP."],
+  lobster: ["Courbes lues dans un fichier LOBSTER d'un calcul DFT (options -lobster, -lobcoop, -lobcobi), pour comparaison avec l'eHT : −COHP, COOP ou COBI, toutes positives pour une interaction liante.\nÉnergies décalées pour aligner E_F(LOBSTER) sur E_F(eHT) ; les échelles d'énergie diffèrent, seules les tendances (signes, positions relatives) se comparent. Seules les 8 premières courbes du fichier sont gardées ; le survol de la légende donne l'intégrale jusqu'à E_F (ICOBI : indice de liaison).",
+         "Curves read from a LOBSTER file of a DFT calculation (options -lobster, -lobcoop, -lobcobi), for comparison with eHT: −COHP, COOP or COBI, all positive for a bonding interaction.\nEnergies shifted to align E_F(LOBSTER) with E_F(eHT); the energy scales differ, only trends (signs, relative positions) can be compared. Only the first 8 curves of the file are kept; hovering the legend gives the integral up to E_F (ICOBI: bond index)."],
+  fdos: ["DOS projetée sur les orbitales des fragments isolés (OF) : poids de chaque OF dans les états du solide, élargi comme la DOS.\nLes OF viennent du calcul de chaque fragment seul (mot-clé FMO de bind, positions de la maille) ; OF dégénérées et fragments identiques (même formule, même énergie à 0,01 eV) sont additionnés. Partie occupée (jusqu'à E_F) remplie.\nLecture : un pic fin à l'énergie de l'OF isolée signale une OF peu perturbée ; un pic élargi, déplacé ou dédoublé, une forte interaction avec le reste du solide ; une part occupée plus petite que dans le fragment isolé, une donation.\nPar défaut, seules les OF frontières de chaque fragment (HO−1, HO, BV, BV+1) sont affichées : cases de la légende pour les autres.",
+         "DOS projected on the isolated-fragment orbitals (FOs): weight of each FO in the states of the solid, broadened like the DOS.\nThe FOs come from the calculation of each fragment alone (bind keyword FMO, cell positions); degenerate FOs and identical fragments (same formula, same energy within 0.01 eV) are added together. Occupied part (up to E_F) filled.\nHow to read it: a sharp peak at the energy of the isolated FO means a weakly perturbed FO; a broadened, shifted or split peak, a strong interaction with the rest of the solid; a smaller occupied part than in the isolated fragment, a donation.\nBy default, only the frontier FOs of each fragment (HOMO−1, HOMO, LUMO, LUMO+1) are shown: legend boxes for the others."],
+  coopsel: ["Contenu des panneaux COOP et −HP (réglage commun) :\n• total (défaut) : somme sur toutes les liaisons suivies de la maille (ou de la molécule), nombre de liaisons × courbe moyenne de chaque type ; aire bleue = liant, rouge = antiliant ;\n• total + par type de liaison : ajoute une courbe par type (paire d'éléments et distance), valeur moyenne par liaison ;\n• par type de liaison seulement.\nLe survol d'une entrée de la légende donne l'intégrale jusqu'à E_F (population de recouvrement, ou énergie pour −HP).",
+         "Content of the COOP and −HP panels (shared setting):\n• total (default): sum over all followed bonds of the cell (or molecule), number of bonds × average curve of each type; blue area = bonding, red = antibonding;\n• total + by bond type: adds one curve per type (element pair and distance), average value per bond;\n• by bond type only.\nHovering a legend entry gives the integral up to E_F (overlap population, or energy for −HP)."],
+  spec: ["Spectre élargi de la molécule : niveaux d'OM ×2 (spin) élargis par des gaussiennes normalisées de largeur σ (option -sigma), DOS projetées et COOP/−HP des liaisons suivies dans l'entrée bind, sur la même échelle d'énergie que le diagramme.\nUtile pour repérer le caractère liant ou antiliant des OM et comparer à un solide. Replié par défaut.",
+         "Broadened spectrum of the molecule: MO levels ×2 (spin) broadened by normalized Gaussians of width σ (option -sigma), projected DOS and COOP/−HP of the bonds followed in the bind input, on the same energy scale as the diagram.\nUseful to spot the bonding or antibonding character of the MOs and to compare with a solid. Collapsed by default."],
+};
+const setTip = (e, t) => { if (e && t) { e.setAttribute("data-tip", t[0]); e.setAttribute("data-tip-en", t[1]); } return e; };
+// Panneau générique : axe vertical = énergie (partagé), axe horizontal propre. tip : [français, anglais] (bulle du titre)
+function makePanel(parent, { title, width, xlabel, xmin, xmax, yaxis = false, symmetric = false, file, tip = null }) {
   const H = 470, m = { l: yaxis ? 48 : 8, r: 10, t: 6, b: 40 };
   const div = document.createElement("div");
   div.className = "panel"; div.style.width = width + "px";
   const tt = document.createElement("div"); tt.className = "ptitle";
   tt.innerHTML = `<span>${title}</span>`;
+  if (tip) { tt.firstChild.className = "tiptext"; setTip(tt.firstChild, tip); }
   const btn = document.createElement("button"); btn.textContent = "SVG"; btn.title = tr("Exporter en SVG", "Export as SVG");
   tt.appendChild(btn);
   div.appendChild(tt);
@@ -1064,7 +1293,7 @@ function initBdScroll() {
 function drawBands(root, sh) {
   const B = D.bands, x = B.x;
   const P = makePanel(root, { title: tr("Structure de bandes", "Band structure"), width: 500, xlabel: "",
-                              xmin: x[0], xmax: x[x.length - 1], yaxis: true, file: tr("yargla-eht_bandes.svg", "yargla-eht_bands.svg") });
+                              xmin: x[0], xmax: x[x.length - 1], yaxis: true, file: tr("yargla-eht_bandes.svg", "yargla-eht_bands.svg"), tip: TIPS.bands });
   const { plot, X, Y, svg, m, H } = P;
   for (const t of B.ticks) {
     el("line", { x1: X(t.x), x2: X(t.x), y1: m.t, y2: H - m.b, stroke: "#d0d0d0" }, plot);
@@ -1173,7 +1402,7 @@ function drawDOS(root, E) {
   const shown = items.filter(it => !S.hidden.has(it.key));
   const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
   const P = makePanel(root, { title: "DOS", width: 190, xlabel: tr("états/eV/maille", "states/eV/cell"), xmin: 0, xmax: mx,
-                              yaxis: !D.bands, file: "yargla-eht_dos.svg" });
+                              yaxis: !D.bands, file: "yargla-eht_dos.svg", tip: TIPS.dos });
   for (const it of shown) {
     if (it.key === "dos:tot") {
       const d = pathFrom([0, ...it.y, 0], [E[0], ...E, E[E.length - 1]], P.X, P.Y);
@@ -1192,7 +1421,7 @@ function drawCurves(root, E, curves, xlabel, title, sign, file) {
   const unit = curves.length && curves[0].kind === "HP" ? " eV" : "";
   const items = curves.map((c, j) => ({
     key: "coop:" + c.i, color: COLORS[j % 8], y: c.y.map(v => sign * v),
-    label: `${c.label} ${fmt(c.d, 3)} Å`,
+    label: `${c.label} ${fmt(c.d, 2)} Å`,
     title: tr(`${c.nbonds} liaison(s) par maille, courbe moyenne par liaison · ∫ jusqu'à E_F = `,
               `${c.nbonds} bond(s) per cell, average curve per bond · ∫ up to E_F = `) + `${fmt(c.avg, 4)}${unit}`,
   }));
@@ -1204,7 +1433,7 @@ function drawCurves(root, E, curves, xlabel, title, sign, file) {
   const mx = visibleMax(E, [...shown.map(it => it.y), ...(showTot ? [tot] : [])]) * 1.05;
   if (typeof xlabel === "object") xlabel = xlabel[S.coopMode];     // libellé selon l'affichage (par maille / par liaison)
   const P = makePanel(root, { title: title + tr(" (liant > 0)", " (bonding > 0)"), width: 230, xlabel, xmin: -mx, xmax: mx,
-                              symmetric: true, file });
+                              symmetric: true, file, tip: title === "COOP" ? TIPS.coop : TIPS.hp });
   const { X, Y, m, H } = P;
   // côtés : antiliant à gauche, liant à droite
   for (const [x, txt, col, anchor] of [[X(0) - 6, tr("← antiliant", "← antibonding"), "var(--neg)", "end"],
@@ -1229,6 +1458,7 @@ function drawCurves(root, E, curves, xlabel, title, sign, file) {
   // choix de l'affichage
   const sel = document.createElement("select");
   sel.style.cssText = "font-size:11px;margin:4px 0 2px;max-width:100%";
+  setTip(sel, TIPS.coopsel);
   for (const [v, fr, en] of [["total", "total : liant / non liant / antiliant", "total: bonding / nonbonding / antibonding"],
                              ["both", "total + par type de liaison (distance)", "total + by bond type (distance)"],
                              ["bonds", "par type de liaison (distance)", "by bond type (distance)"]]) {
@@ -1252,14 +1482,14 @@ function drawLobster(root, L, xlabel, sign) {
   const E = L.E.map(e => e + off);
   const items = L.curves.slice(0, 8).map((c, j) => ({
     key: "lob" + L.kind + ":" + j, color: COLORS[j % 8], y: c.y.map(v => sign * v),
-    label: c.label.replace(/^No\.\d+:/, "").replace(/\((\d+\.\d+)\)$/, (m, x) => ` ${(+x).toFixed(3)} Å`),
+    label: c.label.replace(/^No\.\d+:/, "").replace(/\((\d+\.\d+)\)$/, (m, x) => ` ${(+x).toFixed(2)} Å`),
     title: (L.kind === "COBI" ? "ICOBI = " : "") + `∫ ${tr("jusqu'à", "up to")} E_F = ${fmt(interpAt(L.E, c.int, 0), 4)}` +
            (L.kind === "COBI" ? tr(" (indice de liaison)", " (bond index)") : ""),
   }));
   const shown = items.filter(it => !S.hidden.has(it.key));
   const mx = visibleMax(E, shown.map(it => it.y)) * 1.05;
   const P = makePanel(root, { title: (L.kind === "COBI" ? "COBI " : "") + tr("LOBSTER (liant > 0)", "LOBSTER (bonding > 0)"), width: 200, xlabel, xmin: -mx, xmax: mx,
-                              symmetric: true, file: "yargla-eht_lobster.svg" });
+                              symmetric: true, file: "yargla-eht_lobster.svg", tip: TIPS.lobster });
   el("line", { x1: P.X(0), x2: P.X(0), y1: P.m.t, y2: P.H - P.m.b, stroke: "#aaa" }, P.plot);
   for (const it of shown)
     el("path", { d: pathFrom(it.y, E, P.X, P.Y), fill: "none", stroke: it.color, "stroke-width": 1.4 }, P.plot);
@@ -3157,7 +3387,7 @@ function drawFragSolid() {
     const mx = visibleMax(E, (proj.length ? proj : shown).map(it => it.y)) * 1.1;
     const P = makePanel(root, { title: tr("DOS projetée sur les orbitales de fragments", "DOS projected on fragment orbitals"),
                                 width: 360, xlabel: tr("états/eV/maille", "states/eV/cell"), xmin: 0, xmax: mx, yaxis: true,
-                                file: "yargla-eht_dos_fragments.svg" });
+                                file: "yargla-eht_dos_fragments.svg", tip: TIPS.fdos });
     const ef = D.has_fermi ? D.fermi - sh : null;
     for (const it of shown) {
       if (it.key === "fdos:tot") {
@@ -3331,6 +3561,7 @@ function molLayout() {
   const last = $("conv").closest("section"), main = last.parentNode;
   const det = document.createElement("details");
   det.innerHTML = `<summary><span data-l="fr">Spectre élargi (DOS) et COOP</span><span data-l="en">Broadened spectrum (DOS) and COOP</span></summary>`;
+  setTip(det.firstElementChild, TIPS.spec);
   $("plotsec").insertBefore(det, $("plots")); det.appendChild($("plots"));
   for (const id of ["fmolsec", "orbsec", "plotsec"]) main.insertBefore($(id), last);
   // étude par fragments : le diagramme d'interaction en tête, le diagramme d'OM ensuite
@@ -3389,5 +3620,41 @@ function init() {
 }
 init();
 </script>
+<div id="ptip" role="tooltip"></div>
+<script>/* explications des paramètres : survol (ou focus) d'un élément data-tip -> bulle ; texte selon la langue */
+(function () {
+  var box = document.getElementById("ptip"), cur = null, timer = null;
+  function text(el) {
+    var I = window.I18N, lang = (I && I.lang) || (/^fr/.test(document.documentElement.lang) ? "fr" : "en");
+    var fr = el.getAttribute("data-tip"), en = el.getAttribute("data-tip-en") || fr;
+    if (lang === "fr") return fr;
+    return lang === "en" || !I || !I.t ? en : I.t(en);
+  }
+  function place(el) {
+    var r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, vw = innerWidth, vh = innerHeight;
+    var x = Math.max(8, Math.min(r.left, vw - w - 8)), y = r.bottom + 6;
+    if (y + h > vh - 8 && r.top - h - 6 > 8) y = r.top - h - 6;
+    box.style.left = x + "px"; box.style.top = Math.max(8, y) + "px";
+  }
+  function show(el) {
+    var t = text(el); if (!t) return;
+    cur = el; box.textContent = t; box.style.display = "block"; place(el);
+  }
+  function hide() { clearTimeout(timer); cur = null; box.style.display = "none"; }
+  function enter(ev) {
+    var el = ev.target.closest && ev.target.closest("[data-tip]");
+    if (el === cur) return;
+    hide(); if (el) timer = setTimeout(function () { show(el); }, 250);
+  }
+  document.addEventListener("mouseover", enter);
+  document.addEventListener("focusin", enter);
+  document.addEventListener("mouseout", function (ev) {
+    if (cur && ev.relatedTarget && cur.contains(ev.relatedTarget)) return;
+    var el = ev.target.closest && ev.target.closest("[data-tip]");
+    if (el && !(ev.relatedTarget && el.contains(ev.relatedTarget))) hide();
+  });
+  document.addEventListener("focusout", hide);
+  addEventListener("scroll", hide, true);
+})();</script>
 </body>
 </html>

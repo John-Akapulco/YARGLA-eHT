@@ -40,7 +40,8 @@ if (!window.I18N) (function () {
   #lang button.on { opacity: 1; border-color: #888; font-weight: 600; }
   main { max-width: 1420px; margin: 0 auto; padding: 16px 22px 40px; }
   .cols { display: grid; grid-template-columns: minmax(520px, 1fr) minmax(480px, 1fr); gap: 16px; align-items: start; }
-  #view-setup { max-width: 900px; margin: 0 auto; }
+  #view-setup { max-width: 1420px; margin: 0 auto; }
+  #setup-cols { grid-template-columns: minmax(420px, 1fr) minmax(480px, 1.2fr); }   /* sélection | molécule, hauts alignés */
   #view-setup .card { margin-bottom: 16px; }
   @media (max-width: 1150px) { .cols { grid-template-columns: 1fr; } }
   .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
@@ -81,6 +82,14 @@ if (!window.I18N) (function () {
   html[lang="fr"] [data-l="en"], html[lang="en-US"] [data-l="fr"] { display: none !important; }
   /* bannière fixe : le reste de la page défile sous elle (barre de défilement de la fenêtre) */
   header { position: sticky; top: 0; z-index: 5; background: var(--surface); }
+  /* explications des paramètres : bulle au survol (attributs data-tip en français, data-tip-en en anglais) */
+  [data-tip] { cursor: help; }
+  label[data-tip], h2[data-tip], h3[data-tip], summary[data-tip], .tiptext[data-tip] {
+    text-decoration: underline dotted #8fa6c4; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  #ptip { position: fixed; z-index: 1000; display: none; max-width: 460px; padding: 9px 12px; background: #fff;
+          color: #191919; border: 1px solid #c9d6e6; border-radius: 7px; box-shadow: 0 4px 16px #0002;
+          font: 12.5px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: pre-line;
+          pointer-events: none; text-align: start; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -101,78 +110,183 @@ if (!window.I18N) (function () {
 <main>
 <div id="view-setup">
   <div class="card" id="card-run">
-    <h2><span data-l="fr">Lancer le calcul et visualiser le diagramme de Walsh et les orbitales</span><span data-l="en">Run the calculation and view the Walsh diagram and the orbitals</span></h2>
+    <h2 data-tip="Déroulement du calcul.
+1. La page construit les N géométries du chemin à partir de la géométrie de référence : seule la coordonnée choisie varie, de « de » à « à » par pas égaux ; toutes les autres distances et angles restent figés (aucune optimisation de géométrie).
+2. Les géométries sont recentrées et tournées dans un repère de symétrie commun (celui d'une géométrie quelconque du chemin).
+3. Le serveur calcule chaque géométrie en Hückel étendu avec bind (YAeHMOP), molécule isolée, paramètres standard de bind (eht_parms.dat), jusqu'à 8 points en parallèle.
+4. La page classe les OM par symétrie, les relie d'un point au suivant et trace le diagramme de Walsh, l'énergie totale et les orbitales." data-tip-en="How the calculation runs.
+1. The page builds the N geometries of the path from the reference geometry: only the chosen coordinate varies, from “from” to “to” in equal steps; all other distances and angles stay frozen (no geometry optimization).
+2. The geometries are centred and rotated into a common symmetry frame (that of a generic geometry of the path).
+3. The server computes each geometry with extended Hückel using bind (YAeHMOP), isolated molecule, bind's standard parameters (eht_parms.dat), up to 8 points in parallel.
+4. The page classifies the MOs by symmetry, connects them from one point to the next and draws the Walsh diagram, the total energy and the orbitals."><span data-l="fr">Lancer le calcul et visualiser le diagramme de Walsh et les orbitales</span><span data-l="en">Run the calculation and view the Walsh diagram and the orbitals</span></h2>
     <div class="bar">
-      <button class="b go" id="run"><span data-l="fr">Calculer le diagramme</span><span data-l="en">Compute the diagram</span></button>
+      <button class="b go" id="run" data-tip="Lance le calcul eHT de toutes les géométries du chemin, puis ouvre la page des résultats.
+Bouton inactif tant que le chemin n'est pas défini (2 à 4 atomes cliqués, valeurs « de » et « à » différentes).
+Contrôles avant envoi : angle de valence entre 0 et 180°, distance d'au moins 0,3 Å, pyramidalisation entre −80° et 80°, deux atomes jamais à moins de 0,45 Å l'un de l'autre le long du chemin.
+Durée : quelques secondes pour une petite molécule ; elle croît avec le nombre d'atomes et de points." data-tip-en="Runs the eHT calculation of every geometry of the path, then opens the results page.
+Disabled until the path is defined (2 to 4 atoms clicked, different “from” and “to” values).
+Checks before sending: bond angle between 0 and 180°, distance of at least 0.3 Å, pyramidalization between −80° and 80°, no two atoms closer than 0.45 Å along the path.
+Run time: a few seconds for a small molecule; it grows with the number of atoms and points."><span data-l="fr">Calculer le diagramme</span><span data-l="en">Compute the diagram</span></button>
       <span id="busy"><span class="spin"></span> <span data-l="fr">calcul…</span><span data-l="en">computing…</span></span>
-      <button class="b" id="tores" hidden><span data-l="fr">Revoir le dernier diagramme →</span><span data-l="en">Back to the last diagram →</span></button>
+      <button class="b" id="tores" hidden data-tip="Revient à la page des résultats du dernier calcul, sans le refaire.
+Attention : les résultats affichés sont ceux du dernier calcul lancé, même si vous avez changé depuis la molécule ou la coordonnée." data-tip-en="Goes back to the results page of the last calculation, without running it again.
+Note: the results shown are those of the last calculation, even if you have changed the molecule or the coordinate since."><span data-l="fr">Revoir le dernier diagramme →</span><span data-l="en">Back to the last diagram →</span></button>
     </div>
     <p class="help" style="margin:4px 0 0"><span data-l="fr">Choisissez la molécule et la coordonnée à faire varier (panneau ci-dessous), puis lancez : le diagramme de Walsh et les orbitales s'ouvrent dans une page dédiée.</span><span data-l="en">Choose the molecule and the coordinate to vary (panel below), then run: the Walsh diagram and the orbitals open in a dedicated page.</span></p>
     <div id="msg"></div>
   </div>
+  <div class="cols" id="setup-cols">
   <div class="card">
-      <h2><span class="n">1</span><span data-l="fr">Molécule et paramètre de distorsion</span><span data-l="en">Molecule and distortion parameter</span></h2>
+      <h2 data-tip="Diagramme de Walsh (A. D. Walsh, J. Chem. Soc. 1953) : énergies des orbitales moléculaires (OM) en fonction d'une coordonnée géométrique.
+On choisit ici la molécule (exemple ou fichier XYZ), sa charge, la coordonnée qui varie (distance, angle de valence, angle dièdre ou pyramidalisation, définie en cliquant 2, 3 ou 4 atomes dans le panneau « Molécule »), la plage de variation, le nombre de points et la formule de H_ij.
+Seule cette coordonnée change : le chemin est une distorsion rigide, pas un chemin de réaction optimisé." data-tip-en="Walsh diagram (A. D. Walsh, J. Chem. Soc. 1953): energies of the molecular orbitals (MOs) as a function of a geometric coordinate.
+Here you choose the molecule (example or XYZ file), its charge, the coordinate that varies (distance, bond angle, dihedral angle or pyramidalization, defined by clicking 2, 3 or 4 atoms in the “Molecule” panel), the range, the number of points and the H_ij formula.
+Only this coordinate changes: the path is a rigid distortion, not an optimized reaction path."><span class="n">1</span><span data-l="fr">Molécule et paramètre de distorsion</span><span data-l="en">Molecule and distortion parameter</span></h2>
       <div class="bar">
-        <select id="ex"></select>
-        <label><span data-l="fr">charge</span><span data-l="en">charge</span> <input type="number" id="charge" value="0" min="-6" max="6" step="1"></label>
-        <button class="b" id="clearsel"><span data-l="fr">Effacer la sélection</span><span data-l="en">Clear selection</span></button>
-        <span class="muted" id="views"><span data-l="fr">vue :</span><span data-l="en">view:</span>
+        <select id="ex" data-tip="Exemples prêts à calculer : molécule, charge, coordonnée, plage et nombre de points sont remplis.
+Classiques : pliage des AH₂ (H₂O ; BeH₂, CH₂, H₂O en changeant le nombre d'électrons), pyramidalisation de NH₃ et BH₃, torsion de l'éthylène et de H₂O₂, pliage de CO₂ et de H₃⁺, élongation de H₂ et N₂.
+Deux chemins prédéfinis : cycloaddition [2+2] de deux éthylènes face à face (manuel de CACAO, ETHYLDM.IN) et passage tétraèdre → plan carré de (NiH₄)⁴⁻ par torsion D2d.
+Vous pouvez ensuite changer la sélection d'atomes ou la plage." data-tip-en="Ready-to-run examples: molecule, charge, coordinate, range and number of points are filled in.
+Classics: bending of AH₂ (H₂O; BeH₂, CH₂, H₂O by changing the electron count), pyramidalization of NH₃ and BH₃, twisting of ethylene and H₂O₂, bending of CO₂ and H₃⁺, stretching of H₂ and N₂.
+Two predefined paths: face-to-face [2+2] cycloaddition of two ethylenes (CACAO manual, ETHYLDM.IN) and the tetrahedron → square plane interconversion of (NiH₄)⁴⁻ by a D2d twist.
+You can then change the atom selection or the range."></select>
+        <label data-tip="Charge totale de la molécule (entier, de −6 à +6 ; 0 par défaut).
+Nombre d'électrons = somme des électrons de valence des atomes (fichier de paramètres de bind) − charge. Exemple : H₃⁺, 3 − 1 = 2 électrons.
+En Hückel étendu le calcul n'est pas autocohérent : la charge ne modifie pas les OM, seulement leur remplissage. On peut donc aussi changer le nombre d'électrons après coup, sur la page des résultats, sans refaire le calcul." data-tip-en="Total charge of the molecule (integer, from −6 to +6; 0 by default).
+Number of electrons = sum of the atoms' valence electrons (bind's parameter file) − charge. Example: H₃⁺, 3 − 1 = 2 electrons.
+Extended Hückel is not self-consistent: the charge does not change the MOs, only their filling. The electron count can therefore also be changed afterwards, on the results page, without recomputing."><span data-l="fr">charge</span><span data-l="en">charge</span> <input type="number" id="charge" value="0" min="-6" max="6" step="1"></label>
+      </div>
+      <div class="bar" id="range">
+        <label data-tip="Valeur de départ de la coordonnée (Å pour une distance, degrés pour un angle).
+Proposée : la valeur mesurée dans la géométrie de référence ; elle peut être différente : chaque géométrie du chemin est construite à partir de la géométrie de référence en donnant à la coordonnée la valeur voulue.
+Angle dièdre : de −180° à 180°. Pyramidalisation : 0° pour un centre plan." data-tip-en="Starting value of the coordinate (Å for a distance, degrees for an angle).
+Suggested: the value measured in the reference geometry; it may differ: each geometry of the path is built from the reference geometry by giving the coordinate the requested value.
+Dihedral angle: from −180° to 180°. Pyramidalization: 0° for a planar centre."><span data-l="fr">de</span><span data-l="en">from</span> <input type="number" id="v0" step="any"></label>
+        <label data-tip="Valeur d'arrivée de la coordonnée ; elle peut être plus petite que la valeur de départ.
+Proposée à la sélection : distance + 1 Å ; angle de valence 180° (ou 90° s'il est déjà plat) ; dièdre + 90° ; pyramidalisation 40° (ou 0° si le centre est déjà pyramidal).
+Bornes : angle de valence entre 0 et 180°, distance ≥ 0,3 Å, pyramidalisation entre −80° et 80°. Si le minimum d'énergie tombe au bord du chemin, élargissez la plage." data-tip-en="Final value of the coordinate; it may be smaller than the starting value.
+Suggested on selection: distance + 1 Å; bond angle 180° (or 90° if already linear); dihedral + 90°; pyramidalization 40° (or 0° if the centre is already pyramidal).
+Limits: bond angle between 0 and 180°, distance ≥ 0.3 Å, pyramidalization between −80° and 80°. If the energy minimum falls at the edge of the path, widen the range."><span data-l="fr">à</span><span data-l="en">to</span> <input type="number" id="v1" step="any"></label>
+        <span id="unit" class="muted" data-tip="Unité de la coordonnée : Å pour une distance, degrés pour un angle de valence, un angle dièdre ou une pyramidalisation." data-tip-en="Unit of the coordinate: Å for a distance, degrees for a bond angle, a dihedral angle or a pyramidalization."></span>
+        <label data-tip="Nombre de géométries calculées, régulièrement espacées de « de » à « à » (extrémités comprises) : valeur s = de + (à − de)·k/(N − 1), k = 0 … N − 1.
+De 3 à 61 ; 19 par défaut (pas de 5° pour 90° → 180°).
+Plus de points : courbes plus lisses et croisements mieux localisés, calcul plus long (un calcul bind par point). Un nombre impair place un point au milieu du chemin." data-tip-en="Number of computed geometries, evenly spaced from “from” to “to” (end points included): value s = from + (to − from)·k/(N − 1), k = 0 … N − 1.
+From 3 to 61; 19 by default (5° steps for 90° → 180°).
+More points: smoother curves and better located crossings, longer run (one bind calculation per point). An odd number puts a point at the middle of the path."><span data-l="fr">points</span><span data-l="en">points</span> <input type="number" id="npts" value="19" min="3" max="61" step="1"></label>
+        <label data-tip="Éléments non diagonaux du hamiltonien de Hückel étendu (formule de Wolfsberg–Helmholz, K = 1,75).
+Non pondérée (Hoffmann, J. Chem. Phys. 1963) : H_ij = K S_ij (H_ii + H_jj)/2, avec S_ij le recouvrement des orbitales de Slater et H_ii, H_jj les énergies des orbitales atomiques (potentiels d'ionisation de valence changés de signe).
+Pondérée (Ammeter, Bürgi, Thibeault et Hoffmann, J. Am. Chem. Soc. 1978), choix par défaut de bind : K est remplacé par K′ = K + Δ² + Δ⁴(1 − K), avec Δ = (H_ii − H_jj)/(H_ii + H_jj). Elle atténue les mélanges « contre-intuitifs » entre orbitales d'énergies très différentes.
+Conseil : garder la formule pondérée ; refaire le calcul avec l'autre pour vérifier qu'une conclusion ne dépend pas de ce choix (les géométries préférées peuvent en dépendre)." data-tip-en="Off-diagonal elements of the extended Hückel Hamiltonian (Wolfsberg–Helmholz formula, K = 1.75).
+Non-weighted (Hoffmann, J. Chem. Phys. 1963): H_ij = K S_ij (H_ii + H_jj)/2, with S_ij the overlap of the Slater orbitals and H_ii, H_jj the atomic orbital energies (valence ionization potentials with the sign changed).
+Weighted (Ammeter, Bürgi, Thibeault and Hoffmann, J. Am. Chem. Soc. 1978), bind's default: K is replaced by K′ = K + Δ² + Δ⁴(1 − K), with Δ = (H_ii − H_jj)/(H_ii + H_jj). It damps the “counterintuitive” mixing between orbitals of very different energies.
+Advice: keep the weighted formula; rerun with the other one to check that a conclusion does not depend on this choice (preferred geometries may depend on it).">H<sub>ij</sub>
+          <select id="hij"><option value="weighted" data-en="weighted (bind)">pondérée (bind)</option>
+            <option value="nonweighted" data-en="non-weighted (Hoffmann 1963)">non pondérée (Hoffmann 1963)</option></select></label>
+      </div>
+      <div class="bar" data-tip="Aperçu du chemin, avant tout calcul : le curseur fait défiler les géométries qui seront calculées et les affiche dans le panneau « Molécule » ; la valeur de la coordonnée est indiquée à droite.
+Vérifiez ici que ce sont bien les atomes voulus qui bougent et qu'aucun atome n'en heurte un autre." data-tip-en="Path preview, before any calculation: the slider steps through the geometries that will be computed and shows them in the “Molecule” panel; the value of the coordinate is shown on the right.
+Check here that the intended atoms move and that no atom runs into another.">
+        <span class="muted"><span data-l="fr">aperçu du chemin</span><span data-l="en">path preview</span></span>
+        <input type="range" id="prev" min="0" max="18" value="0" style="flex:1;min-width:160px">
+        <span id="prevval" class="muted"></span>
+      </div>
+      <div id="fraglink" class="help" data-tip="Lien vers le module « fragments » : même molécule construite à partir de deux fragments (diagramme d'interaction d'OM de fragments).
+Complément utile du diagramme de Walsh : il explique l'origine de chaque OM et pourquoi son énergie varie avec la géométrie." data-tip-en="Link to the “fragments” module: the same molecule built from two fragments (fragment MO interaction diagram).
+A useful complement to the Walsh diagram: it explains where each MO comes from and why its energy changes with the geometry."></div>
+      <details><summary data-tip="Utiliser votre propre molécule au lieu d'un exemple : collez un fichier XYZ ou choisissez-le sur le disque, puis « Utiliser ce XYZ ».
+Format : nombre d'atomes, ligne de titre (en-tête facultatif), puis une ligne « élément x y z » par atome, en Å. 40 atomes au plus ; chaque élément doit avoir des paramètres eHT dans bind.
+Les liaisons sont déduites des distances (somme des rayons covalents × 1,2) : elles décident quels atomes suivent le mouvement. Partez d'une géométrie raisonnable (expérimentale ou optimisée)." data-tip-en="Use your own molecule instead of an example: paste an XYZ file or pick it from disk, then “Use this XYZ”.
+Format: number of atoms, a title line (optional header), then one line “element x y z” per atom, in Å. At most 40 atoms; every element needs eHT parameters in bind.
+Bonds are deduced from distances (sum of covalent radii × 1.2): they decide which atoms follow the motion. Start from a sensible geometry (experimental or optimized)."><span data-l="fr">Coller ou charger une structure (XYZ)</span><span data-l="en">Paste or load a structure (XYZ)</span></summary>
+        <textarea id="xyz" rows="7" spellcheck="false" data-tip="Coordonnées cartésiennes de la molécule (format XYZ, Å). Pour un exemple, la géométrie de référence y est recopiée : vous pouvez la modifier puis cliquer « Utiliser ce XYZ »." data-tip-en="Cartesian coordinates of the molecule (XYZ format, Å). For an example, the reference geometry is copied here: you may edit it, then click “Use this XYZ”."></textarea>
+        <div class="bar"><button class="b" id="loadxyz" data-tip="Lit le texte XYZ ci-dessus et en fait la géométrie de référence. La sélection d'atomes est effacée : cliquez de nouveau 2, 3 ou 4 atomes.
+La charge n'est pas remise à zéro : vérifiez-la." data-tip-en="Reads the XYZ text above and makes it the reference geometry. The atom selection is cleared: click 2, 3 or 4 atoms again.
+The charge is not reset: check it."><span data-l="fr">Utiliser ce XYZ</span><span data-l="en">Use this XYZ</span></button>
+          <input type="file" id="file" accept=".xyz,.txt" data-tip="Choisir un fichier .xyz sur le disque : son contenu est recopié dans la zone de texte et chargé aussitôt." data-tip-en="Pick an .xyz file from disk: its content is copied into the text box and loaded at once."></div>
+        <p class="help"><span data-l="fr">Format XYZ : nombre d'atomes, ligne de titre, puis « élément x y z » en Å. Molécules de 40 atomes au plus.</span>
+          <span data-l="en">XYZ format: number of atoms, a title line, then “element x y z” in Å. Molecules of at most 40 atoms.</span></p>
+      </details>
+    </div>
+  <div class="card">
+      <h2 data-tip="Géométrie de référence (ou, avec le curseur d'aperçu, un point du chemin). Atomes numérotés comme dans le fichier XYZ ; les pastilles orange donnent l'ordre de sélection.
+Cliquez les atomes dans l'ordre : 2 = distance 1–2 ; 3 = angle de valence 1–2–3 (sommet au milieu) ; 4 = angle dièdre autour de la liaison 2–3, ou pyramidalisation si l'atome 1 est lié aux trois autres.
+Un nouveau clic sur un atome sélectionné le retire ; un 5e clic recommence la sélection. Glisser : tourner ; double-clic : vue de départ." data-tip-en="Reference geometry (or, with the preview slider, a point of the path). Atoms are numbered as in the XYZ file; orange badges give the selection order.
+Click the atoms in order: 2 = distance 1–2; 3 = bond angle 1–2–3 (vertex in the middle); 4 = dihedral angle about the 2–3 bond, or pyramidalization if atom 1 is bonded to the other three.
+Clicking a selected atom again removes it; a 5th click starts a new selection. Drag: rotate; double-click: initial view."><span data-l="fr">Molécule</span><span data-l="en">Molecule</span></h2>
+      <div class="bar">
+        <span class="muted" id="views" data-tip="Orientation de la vue : regarder la molécule le long de l'axe x, y ou z du repère des coordonnées (après un calcul, repère de symétrie dans lequel les géométries ont été tournées).
+La même vue sert aux vignettes et au dessin des orbitales. Glisser dans le dessin pour tourner librement." data-tip-en="View orientation: look at the molecule along the x, y or z axis of the coordinate frame (after a calculation, the symmetry frame into which the geometries were rotated).
+The same view is used for the thumbnails and the orbital drawing. Drag in the drawing to rotate freely."><span data-l="fr">vue :</span><span data-l="en">view:</span>
           <button class="b" data-v="x">x</button><button class="b" data-v="y">y</button><button class="b" data-v="z">z</button></span>
+        <button class="b" id="clearsel" data-tip="Efface la sélection d'atomes (et le chemin prédéfini d'un exemple) pour définir une autre coordonnée. La géométrie de référence est conservée." data-tip-en="Clears the atom selection (and the predefined path of an example) to define another coordinate. The reference geometry is kept."><span data-l="fr">Effacer la sélection</span><span data-l="en">Clear selection</span></button>
       </div>
       <svg id="mol" height="340" viewBox="0 0 600 340"></svg>
       <p class="help"><span data-l="fr">Cliquez les atomes dans l'ordre : 2 atomes = distance, 3 = angle de valence (sommet au
         milieu), 4 = angle dièdre (autour de la liaison 2–3). Glisser : tourner la molécule ; double-clic : vue de départ.</span>
         <span data-l="en">Click the atoms in order: 2 atoms = distance, 3 = bond angle (vertex in the middle), 4 = dihedral
         angle (about the 2–3 bond). Drag: rotate the molecule; double-click: initial view.</span></p>
-      <div id="coord" class="coord"></div>
-      <div class="bar" id="range">
-        <label><span data-l="fr">de</span><span data-l="en">from</span> <input type="number" id="v0" step="any"></label>
-        <label><span data-l="fr">à</span><span data-l="en">to</span> <input type="number" id="v1" step="any"></label>
-        <span id="unit" class="muted"></span>
-        <label><span data-l="fr">points</span><span data-l="en">points</span> <input type="number" id="npts" value="19" min="3" max="61" step="1"></label>
-        <label title="Wolfsberg–Helmholz, K = 1,75" data-en-title="Wolfsberg–Helmholz, K = 1.75">H<sub>ij</sub>
-          <select id="hij"><option value="weighted" data-en="weighted (bind)">pondérée (bind)</option>
-            <option value="nonweighted" data-en="non-weighted (Hoffmann 1963)">non pondérée (Hoffmann 1963)</option></select></label>
-      </div>
-      <div class="bar">
-        <span class="muted"><span data-l="fr">aperçu du chemin</span><span data-l="en">path preview</span></span>
-        <input type="range" id="prev" min="0" max="18" value="0" style="flex:1;min-width:160px">
-        <span id="prevval" class="muted"></span>
-      </div>
-      <div id="fraglink" class="help"></div>
-      <details><summary><span data-l="fr">Coller ou charger une structure (XYZ)</span><span data-l="en">Paste or load a structure (XYZ)</span></summary>
-        <textarea id="xyz" rows="7" spellcheck="false"></textarea>
-        <div class="bar"><button class="b" id="loadxyz"><span data-l="fr">Utiliser ce XYZ</span><span data-l="en">Use this XYZ</span></button>
-          <input type="file" id="file" accept=".xyz,.txt"></div>
-        <p class="help"><span data-l="fr">Format XYZ : nombre d'atomes, ligne de titre, puis « élément x y z » en Å. Molécules de 40 atomes au plus.</span>
-          <span data-l="en">XYZ format: number of atoms, a title line, then “element x y z” in Å. Molecules of at most 40 atoms.</span></p>
-      </details>
+      <div id="coord" class="coord" data-tip="Coordonnée choisie, sa valeur dans la géométrie de référence et la façon dont la géométrie est modifiée :
+• distance : les deux parties de la molécule (atomes reliés à chacun des deux atomes) s'écartent ou se rapprochent de la moitié de la variation chacune, le long de l'axe des deux atomes ;
+• angle de valence : les deux bras tournent chacun de la moitié de la variation, en sens opposés, autour d'un axe perpendiculaire au plan des trois atomes passant par le sommet ;
+• angle dièdre : les deux moitiés tournent de la moitié de la variation, en sens opposés, autour de la liaison 2–3 (impossible si cette liaison est dans un cycle) ;
+• pyramidalisation : les trois liaisons issues de l'atome central s'inclinent du même angle hors du plan des trois atomes liés, longueurs et azimuts gardés (angle = moyenne des angles liaison–plan, 0° : plan).
+Ce déplacement symétrique garde les éléments de symétrie qui échangent les deux parties. Dans un cycle, seuls les atomes sélectionnés bougent. Toutes les autres coordonnées internes restent figées." data-tip-en="Chosen coordinate, its value in the reference geometry and how the geometry is changed:
+• distance: the two parts of the molecule (atoms connected to each of the two atoms) move apart or together by half the change each, along the axis of the two atoms;
+• bond angle: the two arms each rotate by half the change, in opposite directions, about an axis through the vertex perpendicular to the plane of the three atoms;
+• dihedral angle: the two halves rotate by half the change, in opposite directions, about the 2–3 bond (impossible if that bond is in a ring);
+• pyramidalization: the three bonds from the central atom tilt by the same angle out of the plane of the three bonded atoms, lengths and azimuths kept (angle = mean of the bond–plane angles, 0°: planar).
+This symmetric motion keeps the symmetry elements that exchange the two parts. In a ring only the selected atoms move. All other internal coordinates stay frozen."></div>
     </div>
+  </div>
 </div>
 <div id="view-res" hidden>
   <div class="bar" style="margin:0 0 12px">
-    <button class="b" id="back">← <span data-l="fr">Molécule et paramètre de distorsion</span><span data-l="en">Molecule and distortion parameter</span></button>
-    <span class="muted" id="ressum"></span>
+    <button class="b" id="back" data-tip="Retour au réglage (molécule, coordonnée, plage). Le diagramme calculé est gardé : « Revoir le dernier diagramme » y ramène sans recalcul." data-tip-en="Back to the set-up (molecule, coordinate, range). The computed diagram is kept: “Back to the last diagram” returns to it without recomputing.">← <span data-l="fr">Molécule et paramètre de distorsion</span><span data-l="en">Molecule and distortion parameter</span></button>
+    <span class="muted" id="ressum" data-tip="Résumé du balayage calculé : molécule, valeurs de départ et d'arrivée de la coordonnée, nombre de géométries calculées." data-tip-en="Summary of the computed scan: molecule, start and end values of the coordinate, number of computed geometries."></span>
   </div>
   <div class="cols">
   <div class="card">
-    <h2><span class="n">2</span><span data-l="fr">Diagramme de Walsh</span><span data-l="en">Walsh diagram</span></h2>
-    <div class="groups" id="groups"></div>
+    <h2 data-tip="Énergie de chaque OM (eV, ordonnée) en fonction de la coordonnée (abscisse) : un calcul eHT par point, OM de valence seulement.
+Suivi des OM : elles sont classées par symétrie dans le groupe du chemin (celui d'une géométrie quelconque du balayage : plus grand sous-groupe de D2h, ou groupe non abélien C3v, D3h, D3, D3d, D2d, Td s'il est conservé tout le long). Dans chaque représentation irréductible, la n-ième OM d'un point est reliée à la n-ième du point suivant, par énergie croissante (règle de non-croisement). Deux OM de symétries différentes peuvent se croiser.
+Étiquettes 1a₁, 2a₁… : numérotées parmi les OM de valence seulement (pas d'orbitales de cœur en eHT), donc décalées par rapport aux tables tous électrons (1a₁ de H₂O ici = 2a₁ usuelle). Aux extrémités : étiquettes dans le groupe propre de la géométrie (D∞h, C∞v pour une molécule linéaire).
+Lecture (règles de Walsh) : une OM qui descend quand la géométrie change favorise ce changement si elle est occupée. La géométrie préférée minimise la somme des énergies des OM occupées, souvent dictée par la HO.
+Survolez un point d'une courbe pour ses données, cliquez-le pour dessiner l'OM." data-tip-en="Energy of each MO (eV, vertical axis) as a function of the coordinate (horizontal axis): one eHT calculation per point, valence MOs only.
+MO tracking: MOs are classified by symmetry in the path group (that of a generic geometry of the scan: largest subgroup of D2h, or the non-abelian group C3v, D3h, D3, D3d, D2d, Td if kept all along). Within each irreducible representation, the n-th MO of a point is connected to the n-th of the next point, by increasing energy (non-crossing rule). Two MOs of different symmetries may cross.
+Labels 1a₁, 2a₁…: numbered among the valence MOs only (no core orbitals in eHT), hence shifted with respect to all-electron tables (1a₁ of H₂O here = the usual 2a₁). At the ends: labels in the geometry's own group (D∞h, C∞v for a linear molecule).
+Reading (Walsh's rules): an MO that goes down as the geometry changes favours that change if it is occupied. The preferred geometry minimizes the sum of the occupied MO energies, often governed by the HOMO.
+Hover a point of a curve for its data, click it to draw the MO."><span class="n">2</span><span data-l="fr">Diagramme de Walsh</span><span data-l="en">Walsh diagram</span></h2>
+    <div class="groups" id="groups" data-tip="Géométries clés du chemin : départ, géométrie quelconque (qui définit le groupe du chemin, celui des couleurs), point particulier éventuel (géométrie intermédiaire plus symétrique, ex. triangle équilatéral D3h de H₃⁺), arrivée.
+Sous chaque vignette : valeur de la coordonnée et groupe ponctuel complet (notation de Schoenflies), déterminé par pymatgen (PointGroupAnalyzer, tolérance 0,05 Å). « Étiquettes dans … » : groupe utilisé pour nommer les OM quand il diffère." data-tip-en="Key geometries of the path: start, a generic geometry (which defines the path group, that of the colours), a possible special point (a more symmetric intermediate geometry, e.g. the equilateral D3h triangle of H₃⁺), end.
+Under each thumbnail: value of the coordinate and full point group (Schoenflies notation), found by pymatgen (PointGroupAnalyzer, tolerance 0.05 Å). “Labels in …”: group used to name the MOs when it differs."></div>
     <div class="bar">
-      <label><span data-l="fr">électrons</span><span data-l="en">electrons</span> <input type="number" id="nel" min="0" step="1" style="width:60px"></label>
-      <label>E<sub>min</sub> <input type="number" id="emin" step="1" style="width:64px"></label>
-      <label>E<sub>max</sub> <input type="number" id="emax" step="1" style="width:64px"></label>
-      <button class="b" id="eauto"><span data-l="fr">fenêtre auto</span><span data-l="en">auto window</span></button>
-      <button class="b" id="svgdl">SVG</button>
+      <label data-tip="Nombre d'électrons placés dans les OM, en tout point du chemin. Par défaut celui du calcul (électrons de valence − charge).
+Remplissage par énergie croissante (principe d'aufbau), 2 électrons par OM ; des niveaux à moins de 0,02 eV l'un de l'autre se partagent les électrons (occupations fractionnaires possibles). Le remplissage est refait à chaque point : l'ensemble des OM occupées peut changer quand deux niveaux se croisent.
+Changer ce nombre ne refait pas le calcul (les OM eHT ne dépendent pas de l'occupation) : c'est la démonstration de Walsh, ex. AH₂ avec 4 (BeH₂), 6 (CH₂) ou 8 électrons (H₂O)." data-tip-en="Number of electrons placed in the MOs, at every point of the path. By default that of the calculation (valence electrons − charge).
+Filling by increasing energy (aufbau principle), 2 electrons per MO; levels within 0.02 eV of each other share the electrons (fractional occupations possible). The filling is redone at each point: the set of occupied MOs may change when two levels cross.
+Changing this number does not rerun the calculation (eHT MOs do not depend on the occupation): this is Walsh's demonstration, e.g. AH₂ with 4 (BeH₂), 6 (CH₂) or 8 electrons (H₂O)."><span data-l="fr">électrons</span><span data-l="en">electrons</span> <input type="number" id="nel" min="0" step="1" style="width:60px"></label>
+      <label data-tip="Bas de la fenêtre d'énergie du diagramme (eV). Les OM plus basses sont coupées à l'affichage mais restent comptées dans le remplissage et dans la courbe du bas." data-tip-en="Bottom of the diagram's energy window (eV). Lower MOs are clipped from the plot but still count in the filling and in the bottom curve.">E<sub>min</sub> <input type="number" id="emin" step="1" style="width:64px"></label>
+      <label data-tip="Haut de la fenêtre d'énergie du diagramme (eV). Resserrez E_min et E_max pour lire la région de la HO et de la BV." data-tip-en="Top of the diagram's energy window (eV). Narrow E_min and E_max to read the HOMO–LUMO region.">E<sub>max</sub> <input type="number" id="emax" step="1" style="width:64px"></label>
+      <button class="b" id="eauto" data-tip="Fenêtre d'énergie automatique : tous les niveaux avec 1 eV de marge pour une petite molécule (16 courbes au plus) ; sinon du niveau le plus bas jusqu'à 12 eV au-dessus de la plus haute OM occupée." data-tip-en="Automatic energy window: all levels with a 1 eV margin for a small molecule (16 curves at most); otherwise from the lowest level up to 12 eV above the highest occupied MO."><span data-l="fr">fenêtre auto</span><span data-l="en">auto window</span></button>
+      <button class="b" id="svgdl" data-tip="Télécharge le diagramme de Walsh tel qu'affiché (fenêtre d'énergie, électrons, OM sélectionnée) en image vectorielle SVG (walsh.svg), modifiable dans Inkscape ou Illustrator." data-tip-en="Downloads the Walsh diagram as displayed (energy window, electrons, selected MO) as an SVG vector image (walsh.svg), editable in Inkscape or Illustrator.">SVG</button>
     </div>
     <svg id="walsh" height="560" viewBox="0 0 640 560" style="width:100%"></svg>
-    <div id="legend" class="muted"></div>
-    <div class="bar" style="margin-top:8px"><span class="muted"><span data-l="fr">courbe du bas :</span><span data-l="en">bottom curve:</span></span>
+    <div id="legend" class="muted" data-tip="Une couleur par représentation irréductible du groupe du chemin : deux courbes de même couleur ne se croisent pas, deux couleurs différentes peuvent se croiser (croisement permis par la symétrie).
+Trait plein : OM occupée aux deux points voisins ; tirets : OM vacante. Le trait orange vertical marque le point choisi." data-tip-en="One colour per irreducible representation of the path group: two curves of the same colour do not cross, two different colours may cross (symmetry-allowed crossing).
+Solid line: MO occupied at both neighbouring points; dashes: empty MO. The vertical orange line marks the chosen point."></div>
+    <div class="bar" style="margin-top:8px" data-tip="Grandeur tracée sous le diagramme, en fonction de la coordonnée, relative à son minimum (0 au minimum, point orange) :
+• somme des énergies des OM occupées, Σ n_i ε_i (n_i : occupation, 0 à 2) : c'est l'énergie totale de Hückel étendu, l'argument de Walsh. Sans répulsion entre noyaux ni répulsion électronique explicite, elle ne donne pas de longueurs de liaison fiables mais de bonnes tendances pour les angles ;
+• énergie de la HO (plus haute OM occupée) : la règle simplifiée de Walsh, la géométrie suit la HO quand celle-ci varie beaucoup.
+Comparez les deux : quand elles ne s'accordent pas, ce sont les OM plus profondes qui décident." data-tip-en="Quantity plotted under the diagram, versus the coordinate, relative to its minimum (0 at the minimum, orange dot):
+• sum of the occupied MO energies, Σ n_i ε_i (n_i: occupation, 0 to 2): this is the extended Hückel total energy, Walsh's argument. With no nuclear repulsion and no explicit electron repulsion, it gives no reliable bond lengths but good trends for angles;
+• HOMO energy: Walsh's simplified rule, the geometry follows the HOMO when the latter changes a lot.
+Compare the two: when they disagree, the deeper MOs decide."><span class="muted"><span data-l="fr">courbe du bas :</span><span data-l="en">bottom curve:</span></span>
       <select id="etmode"><option value="sum" data-en="sum of the occupied MO energies">somme des énergies des OM occupées</option>
         <option value="homo" data-en="energy of the HOMO (Walsh's rule)">énergie de la HO (règle de Walsh)</option></select></div>
     <svg id="etot" height="170" viewBox="0 0 640 170" style="width:100%"></svg>
-    <p class="help" id="etotnote"></p>
-    <details><summary><span data-l="fr">Lire le diagramme</span><span data-l="en">Reading the diagram</span></summary>
+    <p class="help" id="etotnote" data-tip="Position du minimum de la courbe du bas, pour le nombre d'électrons choisi. Un minimum au bord du chemin indique que la géométrie préférée est peut-être au-delà : élargissez la plage.
+C'est un minimum le long de cette seule coordonnée, les autres étant figées : une tendance, pas une géométrie d'équilibre." data-tip-en="Position of the minimum of the bottom curve, for the chosen electron count. A minimum at the edge of the path means the preferred geometry may lie beyond: widen the range.
+It is a minimum along this coordinate only, the others being frozen: a trend, not an equilibrium geometry."></p>
+    <details><summary data-tip="Mode d'emploi du diagramme : classement par symétrie, règle de non-croisement, étiquettes aux extrémités, formule de H_ij et courbe d'énergie totale. Cliquez pour déplier." data-tip-en="How to read the diagram: symmetry classification, non-crossing rule, labels at the ends, H_ij formula and total energy curve. Click to expand."><span data-l="fr">Lire le diagramme</span><span data-l="en">Reading the diagram</span></summary>
       <p class="help"><span data-l="fr">Les OM sont classées dans le groupe de symétrie que la molécule garde tout au long du chemin
         (géométrie « quelconque », hors des points de départ et d'arrivée). Deux OM de même symétrie ne se croisent pas (règle de
         non-croisement) ; des OM de symétries différentes peuvent se croiser. Traits pleins : OM occupées ; tirets : OM vacantes.
@@ -196,20 +310,36 @@ if (!window.I18N) (function () {
         is linear and H₂O bent.</span></p></details>
   </div>
     <div class="card">
-      <h2><span class="n">3</span><span data-l="fr">Orbitale le long du chemin</span><span data-l="en">Orbital along the path</span></h2>
+      <h2 data-tip="Dessin de l'OM choisie (cliquez un point d'une courbe du diagramme) à la géométrie choisie : on voit comment ses coefficients et ses recouvrements changent avec la distorsion, ce qui explique la pente de la courbe.
+Une OM descend quand ses recouvrements liants augmentent (ou ses antiliants diminuent), et monte dans le cas inverse. Au départ, la HO du premier point est dessinée.
+Coefficients réels des orbitales de Slater de valence, tirés du calcul bind de ce point." data-tip-en="Drawing of the chosen MO (click a point of a curve in the diagram) at the chosen geometry: you see how its coefficients and overlaps change with the distortion, which explains the slope of the curve.
+An MO goes down when its bonding overlaps increase (or its antibonding ones decrease), and up in the opposite case. At first, the HOMO of the first point is drawn.
+Real coefficients of the valence Slater orbitals, from the bind calculation of that point."><span class="n">3</span><span data-l="fr">Orbitale le long du chemin</span><span data-l="en">Orbital along the path</span></h2>
       <div class="bar">
-        <button class="b" id="pm">◀</button><button class="b" id="pp">▶</button>
-        <button class="b" id="play"><span data-l="fr">▶ animer</span><span data-l="en">▶ animate</span></button>
-        <input type="range" id="ptr" min="0" max="18" value="0" style="flex:1;min-width:140px">
+        <button class="b" id="pm" data-tip="Point précédent du chemin (même courbe, géométrie précédente). Raccourci : flèche gauche du clavier." data-tip-en="Previous point of the path (same curve, previous geometry). Shortcut: left arrow key.">◀</button><button class="b" id="pp" data-tip="Point suivant du chemin (même courbe, géométrie suivante). Raccourci : flèche droite du clavier." data-tip-en="Next point of the path (same curve, next geometry). Shortcut: right arrow key.">▶</button>
+        <button class="b" id="play" data-tip="Anime l'OM choisie le long du chemin (un point toutes les 0,26 s) jusqu'à la géométrie d'arrivée ; un nouveau clic l'arrête. On suit ainsi la courbe du diagramme et la déformation de l'orbitale en même temps." data-tip-en="Animates the chosen MO along the path (one point every 0.26 s) up to the final geometry; click again to stop. You follow the curve of the diagram and the deformation of the orbital at the same time."><span data-l="fr">▶ animer</span><span data-l="en">▶ animate</span></button>
+        <input type="range" id="ptr" min="0" max="18" value="0" style="flex:1;min-width:140px" data-tip="Point du chemin où l'OM est dessinée (du départ à l'arrivée). Le point est aussi repéré par le trait orange vertical du diagramme et de la courbe du bas." data-tip-en="Point of the path where the MO is drawn (from start to end). The point is also marked by the vertical orange line in the diagram and the bottom curve.">
       </div>
       <div class="bar" id="rendbar">
-        <label><span data-l="fr">Rendu</span><span data-l="en">Rendering</span> <select id="wmode">
+        <label data-tip="Mode de dessin de l'OM :
+• orbitales hybrides (par défaut) : s, p (et d) d'un même atome réunies en une seule forme angulaire c_s + √3 c_p cos θ (+ √15 d(n) pour un métal), bleu +, rouge − ; on voit directement la direction de l'hybride ;
+• lobes : une sphère s et deux lobes p par atome, taille proportionnelle au coefficient (relatif au plus grand), plein : positif, vide : négatif ;
+• isosurfaces : ψ = ±t calculée avec les orbitales de Slater de bind, la représentation la plus fidèle (seulement quand la page est servie par eht-gui).
+Les deux premiers modes ignorent les parties radiales : ils montrent signes et poids, pas l'extension spatiale." data-tip-en="MO drawing mode:
+• hybrid orbitals (default): s, p (and d) of the same atom combined into one angular shape c_s + √3 c_p cos θ (+ √15 d(n) for a metal), blue +, red −; the direction of the hybrid is seen directly;
+• lobes: one s sphere and two p lobes per atom, size proportional to the coefficient (relative to the largest), filled: positive, open: negative;
+• isosurfaces: ψ = ±t computed with bind's Slater orbitals, the most faithful picture (only when the page is served by eht-gui).
+The first two modes ignore radial parts: they show signs and weights, not spatial extent."><span data-l="fr">Rendu</span><span data-l="en">Rendering</span> <select id="wmode">
           <option value="hyb" data-en="hybrid orbitals (s+p+d)" selected>orbitales hybrides (s+p+d)</option>
           <option value="lobes" data-en="lobes (s, p, d)">lobes (s, p, d)</option>
           <option value="iso" data-en="isosurfaces (Slater)">isosurfaces (Slater)</option></select></label>
-        <label id="isovalw"><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> <input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></label>
+        <label id="isovalw" data-tip="Isovaleur t des isosurfaces, en pourcentage de max|ψ| (de 5 à 70 %, 25 % par défaut).
+Petite valeur : surfaces enveloppantes, recouvrements bien visibles ; grande valeur : seules les régions de forte amplitude restent, ce qui sépare les contributions atomiques." data-tip-en="Isovalue t of the isosurfaces, as a percentage of max|ψ| (5 to 70 %, 25 % by default).
+Small value: enveloping surfaces, overlaps clearly visible; large value: only high-amplitude regions remain, which separates the atomic contributions."><span data-l="fr">Isovaleur</span><span data-l="en">Isovalue</span> <input type="range" id="isoval" min="5" max="70" step="1" value="25" style="width:90px"> <span id="isoval_t">25 %</span></label>
       </div>
-      <div class="sum" id="moinfo"><span class="muted"><span data-l="fr">Cliquez un point d'une courbe du diagramme.</span><span data-l="en">Click a point on a curve of the diagram.</span></span></div>
+      <div class="sum" id="moinfo" data-tip="Carte d'identité de l'OM au point choisi : étiquette dans le groupe du chemin (et dans le groupe complet non abélien s'il y a lieu) ; étiquette dans le groupe propre de cette géométrie ; énergie (eV) ; occupation (0 à 2, fractionnaire pour un niveau partagé) ; valeur de la coordonnée.
+Poids |c|² approchés : carrés des coefficients regroupés par atome et par type (s, p, d), divisés par leur somme ; recouvrements ignorés (ce n'est pas une population de Mulliken). Seuls les poids supérieurs à 4 % sont donnés (6 au plus)." data-tip-en="Identity card of the MO at the chosen point: label in the path group (and in the full non-abelian group where relevant); label in the own group of this geometry; energy (eV); occupation (0 to 2, fractional for a shared level); value of the coordinate.
+Approximate |c|² weights: squared coefficients grouped by atom and type (s, p, d), divided by their sum; overlaps ignored (this is not a Mulliken population). Only weights above 4 % are given (6 at most)."><span class="muted"><span data-l="fr">Cliquez un point d'une courbe du diagramme.</span><span data-l="en">Click a point on a curve of the diagram.</span></span></div>
       <svg id="movw" height="300" viewBox="0 0 600 300" style="width:100%;border:1px solid var(--grid);border-radius:6px;cursor:grab;touch-action:none"></svg>
       <p class="help"><span data-l="fr">Orbitales hybrides : s et p de chaque atome réunies en une seule forme (c<sub>s</sub> + √3 c<sub>p</sub> cos θ) ; pour un métal, s, p et d réunies en une surface c<sub>s</sub> + √3 c<sub>p</sub>·n + √15 d(n) (bleue +, rouge −). Lobes pleins : coefficient positif ; lobes vides : négatif. La taille est proportionnelle au coefficient.
         Isosurfaces : ψ = +t en bleu, ψ = −t en rouge, calculées avec les orbitales de Slater de bind (t : fraction de max|ψ|).
@@ -886,7 +1016,7 @@ function suggestRange() {
   const n = ck(SEL);
   if (n < 2) { $("v0").value = ""; $("v1").value = ""; return; }
   const cur = measure(M.atoms, SEL);
-  $("v0").value = +cur.toFixed(n === 2 ? 3 : 1);
+  $("v0").value = +cur.toFixed(n === 2 ? 2 : 1);
   $("v1").value = n === 2 ? +(cur + 1).toFixed(2) : n === 3 ? (cur < 179 ? 180 : 90) : n === 5 ? (Math.abs(cur) < 1 ? 40 : 0)
                  : +(((cur + 90 + 180) % 360) - 180).toFixed(1);
 }
@@ -903,7 +1033,7 @@ function drawCoord() {
   else {
     const v = measure(at, SEL);
     const what = n === 2 ? tr("distance", "distance") : n === 3 ? tr("angle de valence", "bond angle") : n === 5 ? tr("angle de pyramidalisation", "pyramidalization angle") : tr("angle dièdre", "dihedral angle");
-    h = `<b>${what}</b> ${n === 5 ? `${name(SEL[0])} (${SEL.slice(1).map(name).join(", ")})` : SEL.map(name).join("–")} = ${v.toFixed(n === 2 ? 3 : 1)} ${unitOf(n)}` +
+    h = `<b>${what}</b> ${n === 5 ? `${name(SEL[0])} (${SEL.slice(1).map(name).join(", ")})` : SEL.map(name).join("–")} = ${v.toFixed(n === 2 ? 2 : 1)} ${unitOf(n)}` +
         ` <span class="muted">· ${n === 2 ? tr("les deux parties s'écartent symétriquement le long de la liaison", "both parts move apart symmetrically along the bond")
           : n === 3 ? tr("les deux bras tournent chacun de la moitié autour du sommet", "both arms rotate by half each about the vertex")
           : n === 5 ? tr("les trois liaisons partant de l'atome central s'inclinent ensemble hors du plan des trois atomes liés (0° : plan)", "the three bonds from the central atom tilt together out of the plane of the three bonded atoms (0°: planar)")
@@ -915,11 +1045,11 @@ function drawCoord() {
   else if (CUSTOM && CUSTOM.sel.join() === SEL.join()) h = `<b>${tr("distance entre les deux plans moléculaires", "distance between the two molecular planes")}</b> ` +
     `C1···C3 = ${measure(at, SEL).toFixed(2)} Å <span class="muted">· ${tr("chemin du manuel de CACAO (ETHYLDM.IN) : C=C fixe à 1,40 Å, cycle C₄ carré à 1,40 Å",
       "path from the CACAO manual (ETHYLDM.IN): C=C fixed at 1.40 Å, square C₄ ring at 1.40 Å")}</span>` +
-    `<div class="bar" style="margin:6px 0 0"><label><input type="checkbox" id="dimtilt"${CUSTOM.tilt === false ? "" : " checked"}> ` +
+    `<div class="bar" style="margin:6px 0 0"><label data-tip="${tr("Chemin de la cycloaddition [2+2], comme dans le manuel de CACAO (Mealli et Proserpio, ETHYLDM.IN) :\ncoché, les quatre CH₂ se replient en même temps que les deux éthylènes s'approchent, linéairement de 0° (3,0 Å) à 44° (1,4 Å), en tournant autour d'un axe passant par C et perpendiculaire au plan des quatre C, vers la géométrie du cyclobutane ;\ndécoché, les éthylènes restent plans et rigides. C=C fixe à 1,40 Å, C–H 1,09 Å.", "Path of the [2+2] cycloaddition, as in the CACAO manual (Mealli and Proserpio, ETHYLDM.IN):\nchecked, the four CH₂ groups fold while the two ethylenes approach, linearly from 0° (3.0 Å) to 44° (1.4 Å), rotating about an axis through C perpendicular to the plane of the four C, towards the cyclobutane geometry;\nunchecked, the ethylenes stay planar and rigid. C=C fixed at 1.40 Å, C–H 1.09 Å.")}"><input type="checkbox" id="dimtilt"${CUSTOM.tilt === false ? "" : " checked"}> ` +
     `${tr("repli des CH₂ couplé à l'approche (0° → 44°)", "CH₂ folding coupled to the approach (0° → 44°)")}</label></div>`;
   if (SEL.length === 4) h += `<div class="bar" style="margin:6px 0 0"><span class="muted">${tr("4 atomes :", "4 atoms:")}</span>
-    <button class="b${n === 4 ? " go" : ""}" data-m4="dihedral">${tr("angle dièdre (autour de 2–3)", "dihedral angle (about 2–3)")}</button>
-    <button class="b${n === 5 ? " go" : ""}" data-m4="pyr">${tr("pyramidalisation (1 = atome central)", "pyramidalization (1 = central atom)")}</button></div>`;
+    <button class="b${n === 4 ? " go" : ""}" data-m4="dihedral" data-tip="${tr("Avec 4 atomes 1–2–3–4 : angle dièdre, angle entre les plans 1–2–3 et 2–3–4 (de −180° à 180°).\nLes deux moitiés de la molécule tournent en sens opposés autour de la liaison 2–3, chacune de la moitié de la variation (torsion de l'éthylène, de H₂O₂).", "With 4 atoms 1–2–3–4: dihedral angle, the angle between the planes 1–2–3 and 2–3–4 (from −180° to 180°).\nThe two halves of the molecule rotate in opposite directions about the 2–3 bond, each by half the change (twisting of ethylene, of H₂O₂).")}">${tr("angle dièdre (autour de 2–3)", "dihedral angle (about 2–3)")}</button>
+    <button class="b${n === 5 ? " go" : ""}" data-m4="pyr" data-tip="${tr("Avec 4 atomes, l'atome 1 étant le centre : pyramidalisation, moyenne des angles entre les liaisons centre–X et le plan des trois atomes X (0° : centre plan ; 19,5° environ pour un tétraèdre régulier).\nLes trois liaisons s'inclinent ensemble hors du plan, longueurs et azimuts gardés (passage plan D3h → pyramide C3v de NH₃, BH₃). Choisi d'office quand l'atome 1 est lié aux trois autres.", "With 4 atoms, atom 1 being the centre: pyramidalization, mean of the angles between the centre–X bonds and the plane of the three X atoms (0°: planar centre; about 19.5° for a regular tetrahedron).\nThe three bonds tilt together out of the plane, lengths and azimuths kept (planar D3h → C3v pyramid of NH₃, BH₃). Chosen automatically when atom 1 is bonded to the other three.")}">${tr("pyramidalisation (1 = atome central)", "pyramidalization (1 = central atom)")}</button></div>`;
   $("coord").innerHTML = h;
   if ($("dimtilt")) $("dimtilt").onchange = () => { CUSTOM.tilt = $("dimtilt").checked; drawMol(); };
   $("coord").querySelectorAll("[data-m4]").forEach(b => b.onclick = () => { MODE4 = b.dataset.m4; setRefN(); $("prev").value = 0; suggestRange(); drawMol(); drawCoord(); });
@@ -1020,7 +1150,7 @@ function occupations(s, ne) {
 // ------------------------------------------------------------------ diagramme
 const PAL = ["#257de0", "#e5533d", "#00a37a", "#9b59b6", "#f2a600", "#ee7fac", "#5a6b7d", "#8a5a00", "#888"];
 const irrColor = ir => SCAN ? PAL[Math.max(0, SCAN.irreps.indexOf(ir) < 0 ? 8 : SCAN.irreps.indexOf(ir))] : "#888";
-const fmtV = v => SCAN.kind === 2 ? v.toFixed(2) : v.toFixed(0);
+const fmtV = v => SCAN.kind === 2 ? v.toFixed(2) : v.toFixed(1);   // distance au centième d'Å, angle au dixième de degré
 function drawGroups() {
   const host = $("groups");
   if (!SCAN) { host.innerHTML = ""; return; }
@@ -1480,5 +1610,41 @@ loadExample(EXAMPLES.some(e => e.key === Q.get("ex")) ? Q.get("ex") : "h2o");
 $("ex").value = EXAMPLES.some(e => e.key === Q.get("ex")) ? Q.get("ex") : "h2o";
 applyLang();
 </script>
+<div id="ptip" role="tooltip"></div>
+<script>/* explications des paramètres : survol (ou focus) d'un élément data-tip -> bulle ; texte selon la langue */
+(function () {
+  var box = document.getElementById("ptip"), cur = null, timer = null;
+  function text(el) {
+    var I = window.I18N, lang = (I && I.lang) || (/^fr/.test(document.documentElement.lang) ? "fr" : "en");
+    var fr = el.getAttribute("data-tip"), en = el.getAttribute("data-tip-en") || fr;
+    if (lang === "fr") return fr;
+    return lang === "en" || !I || !I.t ? en : I.t(en);
+  }
+  function place(el) {
+    var r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, vw = innerWidth, vh = innerHeight;
+    var x = Math.max(8, Math.min(r.left, vw - w - 8)), y = r.bottom + 6;
+    if (y + h > vh - 8 && r.top - h - 6 > 8) y = r.top - h - 6;
+    box.style.left = x + "px"; box.style.top = Math.max(8, y) + "px";
+  }
+  function show(el) {
+    var t = text(el); if (!t) return;
+    cur = el; box.textContent = t; box.style.display = "block"; place(el);
+  }
+  function hide() { clearTimeout(timer); cur = null; box.style.display = "none"; }
+  function enter(ev) {
+    var el = ev.target.closest && ev.target.closest("[data-tip]");
+    if (el === cur) return;
+    hide(); if (el) timer = setTimeout(function () { show(el); }, 250);
+  }
+  document.addEventListener("mouseover", enter);
+  document.addEventListener("focusin", enter);
+  document.addEventListener("mouseout", function (ev) {
+    if (cur && ev.relatedTarget && cur.contains(ev.relatedTarget)) return;
+    var el = ev.target.closest && ev.target.closest("[data-tip]");
+    if (el && !(ev.relatedTarget && el.contains(ev.relatedTarget))) hide();
+  });
+  document.addEventListener("focusout", hide);
+  addEventListener("scroll", hide, true);
+})();</script>
 </body>
 </html>

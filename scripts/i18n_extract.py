@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extrait les textes anglais des pages de share/ (clés des traductions es, ar, zh).
 
-Sources : contenu des éléments data-l="en", attributs data-en, data-en-placeholder, data-en-title, et second argument
+Sources : contenu des éléments data-l="en", attributs data-en, data-en-placeholder, data-en-title, data-tip-en, et second argument
 des appels tr(fr, en) du JavaScript. Dans un gabarit JavaScript, chaque ${…} devient {0}, {1}… Les clés sont
 normalisées (espaces repliés). Écrit share/i18n/source.json (liste triée) ; avec --check LANG, liste les clés absentes
 de share/i18n/LANG.json.
@@ -104,7 +104,7 @@ def extract():
     for p in PAGES:
         s = (SHARE / p).read_text()
         keys.update(norm(x) for x in html_spans(s))
-        keys.update(norm(x) for x in re.findall(r'\bdata-en(?:-placeholder|-title)?="([^"]*)"', s))
+        keys.update(norm(x) for x in re.findall(r'\bdata-(?:en(?:-placeholder|-title)?|tip(?:-mol)?-en)="([^"]*)"', s))
         keys.update(norm(x) for x in tr_calls(s))
         keys.update(norm(x) for x in pairs(s))
         keys.update(norm(x) for x in re.findall(r'\ben:\s*"([^"]+)"', s))
