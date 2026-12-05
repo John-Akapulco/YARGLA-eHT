@@ -1,0 +1,6 @@
+4
+nh3 SMILES N (RDKit ETKDG + MMFF94 ; atomes lourds dans l'ordre du SMILES)
+N      0.001179    -0.004039     0.295565
+H     -0.582879    -0.735997    -0.106275
+H     -0.347735     0.874388    -0.085204
+H      0.929435    -0.134351    -0.104086
