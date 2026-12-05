@@ -89,6 +89,18 @@ def read_dump(path) -> list:
     return mats
 
 
+def orb_kind(label: str) -> str:
+    """« 2px » → p ; « 3dx2y2 », « 3z2 » (dz², bind écrit « 3z2 ») → d ; « 4fxyz » → f."""
+    body = label.lstrip("0123456789")
+    if body.startswith("s"):
+        return "s"
+    if body.startswith("p"):
+        return "p"
+    if body.startswith("d") or body.startswith("z2"):
+        return "d"
+    return "f"
+
+
 @dataclass
 class BindRun:
     """Données d'un calcul bind relues par yaehmop_react."""
@@ -110,6 +122,11 @@ class BindRun:
     @property
     def n_atoms(self):
         return len(self.symbols)
+
+    @property
+    def orb_type(self):
+        """Type de chaque orbitale : « s », « p », « d » ou « f » (étiquettes 2s, 2px, 3dx2y2, 3z2…)."""
+        return [orb_kind(l) for l in self.orb_label]
 
     @property
     def Z(self):
