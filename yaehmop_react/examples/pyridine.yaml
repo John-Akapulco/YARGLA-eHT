@@ -1,0 +1,10 @@
+# Exemple de bout en bout : pyridine (géométrie RDKit/MMFF94 de tests/data)
+#   cd yaehmop_react && PYTHONPATH=src python -m yaehmop_react.cli examples/pyridine.yaml --table --out examples/pyridine.json --csv examples/pyridine.csv
+title: pyridine
+geometry: ../tests/data/pyridine.xyz
+charge: 0
+mode: lowdin
+pi: true
+eta: half
+polarizability: lowdin
+localization: [2, 3, 4]
