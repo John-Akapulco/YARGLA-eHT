@@ -8,3 +8,4 @@ spglib>=2.6,<2.7
 scipy
 pyyaml
 pytest
+rdkit

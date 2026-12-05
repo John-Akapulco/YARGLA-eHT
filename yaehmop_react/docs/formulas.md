@@ -19,6 +19,10 @@ Toutes les énergies sont en eV, les distances en Å. Les indices d'atomes sont 
   précision float, soit |Δε| ≤ |ε| · 2⁻²⁴ ≈ 2·10⁻⁶ eV à 30 eV. Le critère « 10⁻⁶ eV » du plan n'est donc vérifiable
   qu'à cette précision. Pour retrouver exactement les charges de bind en couche ouverte, il faut `deg_tol = 1e-6`.
 
+- **Contrôle en double précision** : `rdkit.Chem.rdEHTTools` embarque le même YAeHMOP. Ses H et S sont identiques à
+  ceux de bind, et ses énergies (double précision) coïncident avec eigh(H, S) à 10⁻¹³ eV : le critère 10⁻⁶ eV est
+  ainsi vérifié strictement (`tests/test_rdkit.py`).
+
 ## 2. Populations (population.py)
 
 | Grandeur | Formule |

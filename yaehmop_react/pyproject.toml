@@ -13,6 +13,7 @@ dependencies = ["numpy", "scipy"]
 
 [project.optional-dependencies]
 yaml = ["pyyaml"]
+rdkit = ["rdkit"]
 test = ["pytest"]
 
 [project.scripts]

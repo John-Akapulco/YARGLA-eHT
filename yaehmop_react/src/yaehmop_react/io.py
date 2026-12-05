@@ -193,7 +193,8 @@ def run_molecule(structure, charge: int = 0, workdir=None, keep=False, extra_pri
     if r.returncode != 0 or not out.exists():
         raise RuntimeError(f"bind a échoué ({r.returncode}) : {r.stderr[-500:]}")
     d = parse_output(out)
-    run = BindRun(symbols=d["symbols"], xyz=d["xyz"], n_electrons=d["n_electrons"], charge=charge, valence=d["valence"],
+    # coordonnées exactement passées à bind (10 décimales) ; la sortie de bind ne les imprime qu'à 6 décimales
+    run = BindRun(symbols=d["symbols"], xyz=np.round(np.asarray(xyz, dtype=float), 10), n_electrons=d["n_electrons"], charge=charge, valence=d["valence"],
                   orb_atom=d["orb_atom"], orb_label=d["orb_label"],
                   H=read_dump(tmp / f"{title}.bind.HAM"), S=read_dump(tmp / f"{title}.bind.OV"),
                   energies_bind=d.get("energies_dos", d["energies"]), total_energy_bind=d["total_energy"],

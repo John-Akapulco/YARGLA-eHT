@@ -7,8 +7,13 @@ Constats faits le 05/12/2026 sur `bind` compilé depuis github.com/greglandrum/y
 
 - `bind` n'est pas dans le PATH : chemin donné par `$EHT_BIND` (défaut `~/codes/yaehmop/tightbind/build/bind`).
   `eht_parms.dat` : `$YAEHMOP_PARMS` (défaut à côté des sources).
-- `rdkit.Chem.rdEHTTools` n'est pas utilisé : RDKit n'est pas installé dans les environnements du projet et ses
-  paramètres ne sont pas ceux de `eht_parms.dat`. On appelle le binaire `bind`, comme le reste de YARGLA-eHT.
+- `rdkit.Chem.rdEHTTools` (RDKit 2025.09, installé dans `mp-api` le 05/12/2026) contient une copie de YAeHMOP :
+  sur les molécules de `tests/data`, ses H et S sont **identiques bit à bit** à ceux de bind (mêmes paramètres,
+  même Wolfsberg–Helmholz pondéré), rangés de la même façon (triangle supérieur). Ses énergies orbitalaires sont en
+  double précision et coïncident avec `eigh(H, S)` à 1e-13 eV : le critère « 1e-6 eV » de l'étape 1 est vérifié
+  strictement par ce biais (`tests/test_rdkit.py`). Ses charges de Mulliken diffèrent de celles de bind de < 1e-7.
+  Il ne donne pas la table orbitale → atome ni le mode cristal : bind reste le moteur ; rdEHTTools sert de contrôle
+  croisé (`yaehmop-react --rdkit-check`, `rdkit_tools.cross_check`).
 - Python : environnement conda `mp-api` (numpy, scipy 1.17, pyyaml, pytest).
 
 ## Commande reproductible (critère de l'étape 0)
@@ -67,7 +72,9 @@ K' = K + Δ² + Δ⁴(1 − K), Δ = (H_ii − H_jj)/(H_ii + H_jj), K = 1,75. V�
 - bind regroupe dans la DOS les niveaux distants de moins de `DOS_DEGEN_TOL` = 1 meV (bind.h:182) et n'écrit que
   l'énergie du plus bas du groupe : la comparaison se fait groupe par groupe (benzène et NH₃ de géométrie MMFF :
   paires quasi dégénérées séparées de ~10⁻⁴ eV).
-- **Aucune divergence** entre H, S de bind et `eigh(H, S)` à la précision des sorties de bind.
+- **Aucune divergence** entre H, S de bind et `eigh(H, S)` à la précision des sorties de bind ; en double précision
+  (énergies de rdEHTTools, mêmes H et S) l'écart est de 1e-13 eV.
+- La sortie de bind n'imprime les coordonnées qu'à 6 décimales : `BindRun.xyz` garde celles de l'entrée (10).
 
 ## Pièges
 

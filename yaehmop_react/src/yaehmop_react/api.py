@@ -70,6 +70,7 @@ class ReactResult:
 
     def to_dict(self):
         return _jsonable({"title": self.title, "options": self.options,
+                          "geometry": [[s, *np.round(x, 6)] for s, x in zip(self.symbols, self.xyz)],
                           "atoms": [{"label": l, **{k: (v[i] if v is not None else None) for k, v in self.atoms.items()}}
                                     for i, l in enumerate(self.labels())],
                           "bonds": self.bonds, "global": self.global_,
@@ -117,13 +118,27 @@ class ReactResult:
         return "\n".join(L)
 
 
-def run_react(structure, charge=0, spin=None, mode="lowdin", pi=False, eta="half", ref_homo=None, eps_R=None,
-              polarizability="lowdin", localization=False, deg_tol=core.DEG_TOL, title=None) -> ReactResult:
+def run_react(structure=None, charge=None, spin=None, mode="lowdin", pi=False, eta="half", ref_homo=None, eps_R=None,
+              polarizability="lowdin", localization=False, deg_tol=core.DEG_TOL, title=None, smiles=None,
+              cross_check_rdkit=False) -> ReactResult:
     """Calcul bind + tous les descripteurs.
 
     structure : fichier xyz, ou (symboles, coordonnées en Å). pi : orbitales frontières π (molécules planes).
     polarizability : lowdin | hii | full_response | None. localization : False, True (atomes lourds avec p) ou liste
-    d'atomes (indices à partir de 1). EXPÉRIMENTAL pour L±•."""
+    d'atomes (indices à partir de 1). EXPÉRIMENTAL pour L±•.
+    smiles : à la place de structure, géométrie RDKit (ETKDG + MMFF94) ; charge par défaut = charge formelle.
+    cross_check_rdkit : compare H, S, ε et charges de bind à ceux de rdEHTTools (contrôle « rdkit_vs_bind »)."""
+    warnings = []
+    if (structure is None) == (smiles is None):
+        raise ValueError("donner structure ou smiles (un seul des deux)")
+    if smiles is not None:
+        from . import rdkit_tools
+        sym, xyz, q, warnings = rdkit_tools.geometry_from_smiles(smiles)
+        if charge is not None and charge != q:
+            raise ValueError(f"charge {charge} différente de la charge formelle du SMILES ({q})")
+        charge, structure = q, (sym, xyz)
+        title = title or smiles
+    charge = 0 if charge is None else charge
     run = io.run_molecule(structure, charge=charge)
     sol = core.from_run(run, spin=spin, deg_tol=deg_tol)
     pop = population.populations(sol)
@@ -158,8 +173,14 @@ def run_react(structure, charge=0, spin=None, mode="lowdin", pi=False, eta="half
     if run.mulliken_bind is not None and (not sol.front.open_shell or deg_tol <= 1e-6):   # bind : DEGEN_TOL 1e-6
         dq = float(np.abs(pop["Q_mulliken"] - run.mulliken_bind).max())
         checks["mulliken_vs_bind"] = {"max_dev": dq, "ok": dq < 2e-6}
+    if cross_check_rdkit:
+        from . import rdkit_tools
+        c = rdkit_tools.cross_check(run)
+        checks["rdkit_vs_bind"] = {**c, "ok": c["dH"] < 1e-10 and c["dS"] < 1e-10 and c["deps"] < 1e-6}
+    if warnings:
+        extra["warnings"] = list(warnings)
     opts = {"charge": charge, "spin": spin, "mode": mode, "pi": pi, "eta": eta, "ref_homo": ref_homo, "eps_R": eps_R,
-            "polarizability": polarizability, "localization": localization, "deg_tol": deg_tol,
+            "polarizability": polarizability, "localization": localization, "deg_tol": deg_tol, "smiles": smiles,
             "bind": _home(io.find_bind()), "parms": _home(io.find_parms())}
     name = title or (Path(structure).stem if isinstance(structure, (str, Path)) else "molecule")
     return ReactResult(title=name, symbols=run.symbols, xyz=run.xyz, options=opts, energies=sol.eps,

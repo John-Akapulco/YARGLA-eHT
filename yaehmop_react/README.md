@@ -24,7 +24,7 @@ Il faut `bind`, compilé comme indiqué dans le README principal de YARGLA-eHT. 
 
 ```
 cd yaehmop_react
-pip install -e ".[yaml,test]"          # numpy, scipy ; pyyaml pour les entrées YAML ; pytest
+pip install -e ".[yaml,rdkit,test]"    # numpy, scipy ; pyyaml (YAML), rdkit (SMILES, contrôle croisé), pytest
 ```
 
 Pour les solides, `scripts/poscar2bind.py` (dans le dépôt) a besoin d'ASE. Sans installation, on peut aussi lancer
@@ -86,11 +86,30 @@ Ce qu'on y lit (orbitales frontières π) :
 - L'azote porte une charge négative.
 - Sans `pi: true`, la HO est le doublet n de l'azote, et f⁻(N) = 0,51.
 
+### Entrée SMILES et contrôle par RDKit
+
+Avec RDKit (`pip install rdkit`), une molécule peut être donnée par son SMILES :
+
+```
+yaehmop-react --smiles "c1ccncc1" --pi --table --save-xyz pyridine.xyz
+yaehmop-react --smiles "C[NH3+]" --rdkit-check        # charge = charge formelle du SMILES
+```
+
+La géométrie vient d'ETKDG puis de MMFF94 (UFF si MMFF n'a pas de paramètres). Les atomes lourds sont dans l'ordre
+du SMILES, puis viennent les H. Le programme affiche un avertissement : MMFF peut donner une géométrie peu réaliste
+pour un système conjugué (doubles liaisons localisées de l'azulène, CO₂ coudé). `--save-xyz` écrit la géométrie
+pour la vérifier ou la corriger. Dans un YAML, la clé `smiles:` remplace `geometry:`.
+
+`--rdkit-check` (clé YAML `rdkit_check: true`) compare H, S, les énergies et les charges de bind à celles de
+`rdkit.Chem.rdEHTTools`, qui embarque le même YAeHMOP. Les matrices sont identiques et les énergies coïncident à
+1e-13 eV ; le contrôle `rdkit_vs_bind` signale tout écart.
+
 ### API Python
 
 ```python
 from yaehmop_react.api import run_react
 r = run_react("tests/data/azulene.xyz", pi=True, localization=True)
+r = run_react(smiles="c1ccc2cccccc12", pi=True, cross_check_rdkit=True)   # avec RDKit
 print(r.table())
 r.to_json("azulene.json"); r.to_csv("azulene.csv")
 r.atoms["dual"], r.global_["omega"], r.bonds[0]["wiberg"]
@@ -109,7 +128,7 @@ compare aux valeurs attendues : acènes, azulène, pyridine, acroléine, aniline
 ## Tests
 
 ```
-cd yaehmop_react && python -m pytest -q       # 90 tests ; ceux qui lancent bind sont sautés s'il est absent
+cd yaehmop_react && python -m pytest -q       # 100 tests ; ceux qui lancent bind sont sautés s'il est absent
 ```
 
 ## Limites
