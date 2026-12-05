@@ -1,0 +1,2313 @@
+{
+ "categories": [
+  {
+   "key": "energie",
+   "titre": "1. Descripteurs énergétiques",
+   "resume": "Énergies des OM, énergie de délocalisation, écart HO–BV, potentiels d'ionisation."
+  },
+  {
+   "key": "population",
+   "titre": "2. Population et structure électronique",
+   "resume": "Charges π, ordres de liaison, valence libre, moment dipolaire, coefficients."
+  },
+  {
+   "key": "locale",
+   "titre": "3. Réactivité locale",
+   "resume": "Indices de Fukui, superdélocalisabilités, énergies de localisation, polarisabilités."
+  },
+  {
+   "key": "globale",
+   "titre": "4. Réactivité globale",
+   "resume": "Dureté, mollesse et électrophilie (DFT conceptuelle à la Hückel)."
+  },
+  {
+   "key": "radicaux",
+   "titre": "5. Radicaux et RPE",
+   "resume": "Densité de spin et relation de McConnell."
+  },
+  {
+   "key": "topologie",
+   "titre": "6. Aromaticité et topologie",
+   "resume": "Règle de Hückel, dégénérescences, structures de Kekulé, indices de graphe."
+  }
+ ],
+ "sujets": [
+  {
+   "key": "polyenes-gap",
+   "cat": "energie",
+   "titre": "Écart HO–BV des polyènes linéaires",
+   "resume": "Pourquoi l'absorption se déplace vers le visible quand la conjugaison s'allonge.",
+   "molecules": [
+    {
+     "mol": "polyene2",
+     "label": "polyène linéaire C2H4",
+     "extra": ""
+    },
+    {
+     "mol": "polyene4",
+     "label": "polyène linéaire C4H6",
+     "extra": ""
+    },
+    {
+     "mol": "polyene6",
+     "label": "polyène linéaire C6H8",
+     "extra": ""
+    },
+    {
+     "mol": "polyene8",
+     "label": "polyène linéaire C8H10",
+     "extra": ""
+    },
+    {
+     "mol": "polyene10",
+     "label": "polyène linéaire C10H12",
+     "extra": ""
+    }
+   ],
+   "problematique": "L'éthylène absorbe dans l'UV lointain, le β-carotène (11 doubles liaisons conjuguées) est orange. On cherche à relier la longueur de la chaîne conjuguée à l'énergie de la transition π→π*.",
+   "hypotheses": [
+    "Modèle π seul, Hückel simple : toutes les liaisons C–C ont le même β (pas d'alternance des longueurs).",
+    "La transition la plus basse est HO → BV ; son énergie est approchée par l'écart orbitalaire (x_HO − x_BV)|β|."
+   ],
+   "questions": [
+    "Pour C₂H₄ à C₁₀H₁₂, relever x_HO et x_BV et calculer l'écart en unités de |β|.",
+    "Tracer l'écart en fonction de 1/N (N : nombre de carbones). Quelle loi obtient-on ?",
+    "Avec |β| = 2,7 eV, convertir en longueur d'onde. Comparer aux valeurs expérimentales (butadiène 217 nm, hexatriène 258 nm).",
+    "Que prévoit le modèle pour une chaîne infinie ? Est-ce réaliste ?"
+   ],
+   "mise_en_oeuvre": [
+    "Charger chaque polyène (liens ci-dessous) ; panneau 2 : diagramme d'énergie, x_HO et x_BV.",
+    "Panneau 5 : « écart HO–BV » donne directement l'écart, l'énergie en eV et λ (β réglable).",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key polyene6 --beta -2.7"
+   ],
+   "tableau": {
+    "entetes": [
+     "N (carbones)",
+     "x_HO",
+     "x_BV",
+     "écart (|β|)",
+     "λ (nm, |β| = 2,7 eV)",
+     "λ exp. (nm)"
+    ],
+    "lignes": [
+     [
+      "2",
+      "1,000",
+      "−1,000",
+      "2,000",
+      "230",
+      "165"
+     ],
+     [
+      "4",
+      "0,618",
+      "−0,618",
+      "1,236",
+      "372",
+      "217"
+     ],
+     [
+      "6",
+      "0,445",
+      "−0,445",
+      "0,890",
+      "516",
+      "258"
+     ],
+     [
+      "8",
+      "0,347",
+      "−0,347",
+      "0,695",
+      "661",
+      "—"
+     ],
+     [
+      "10",
+      "0,285",
+      "−0,285",
+      "0,569",
+      "807",
+      "—"
+     ]
+    ]
+   },
+   "analyse": [
+    "L'écart diminue régulièrement : 2,00, 1,24, 0,89, 0,69, 0,57 |β| de C₂ à C₁₀. Pour une chaîne de N atomes, x_k = 2 cos(kπ/(N+1)) : l'écart vaut 4 sin(π/(2(N+1))), soit ≈ 2π/N pour N grand (loi en 1/N).",
+    "La tendance (déplacement bathochrome) est correcte ; les valeurs absolues dépendent du β choisi : un seul β ne reproduit pas toute la série.",
+    "Pour N → ∞, le modèle prévoit un écart nul (un métal). Le polyacétylène réel garde un écart d'environ 1,5 eV, car ses liaisons alternent (voir le sujet « Polarisabilité de liaison ») : limite d'un β unique."
+   ]
+  },
+  {
+   "key": "delocalisation",
+   "cat": "energie",
+   "titre": "Énergie de délocalisation : stabilité relative",
+   "resume": "Benzène, cyclobutadiène, anthracène et phénanthrène : qui est stabilisé par la délocalisation ?",
+   "molecules": [
+    {
+     "mol": "benzene",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "cyclobutadiene",
+     "label": "cyclobutadiène (carré)",
+     "extra": ""
+    },
+    {
+     "mol": "anthracene",
+     "label": "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+     "extra": ""
+    },
+    {
+     "mol": "phenanthrene",
+     "label": "phénanthrène (C1–C10, C4a, C4b, C8a, C10a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Le benzène est exceptionnellement stable, le cyclobutadiène n'existe qu'à basse température, et des deux isomères C₁₄H₁₀ le phénanthrène est le plus stable. Peut-on le prévoir par le calcul ?",
+   "hypotheses": [
+    "DE = E_π − E_π(référence localisée), la référence étant faite de doubles liaisons isolées (éthylènes) : DE = E_π − Nβ·… soit E_π − 2 × (nombre de doubles liaisons) en |β| pour un hydrocarbure.",
+    "β < 0 : DE > 0 signifie une stabilisation."
+   ],
+   "questions": [
+    "Calculer E_π et DE pour le benzène et le cyclobutadiène. Conclure.",
+    "Calculer DE pour l'anthracène et le phénanthrène (mêmes atomes, mêmes électrons). Lequel est le plus stable ?",
+    "Le cyclobutadiène a-t-il une couche fermée ? Quelle conséquence pour sa géométrie ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : lignes « E_π », « E_π localisée » et « DE ».",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key phenanthrene"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "N_π",
+     "E_π (β)",
+     "DE (|β|)",
+     "multiplicité"
+    ],
+    "lignes": [
+     [
+      "benzène",
+      "6",
+      "8,000",
+      "2,000",
+      "1"
+     ],
+     [
+      "cyclobutadiène (carré)",
+      "4",
+      "4,000",
+      "0,000",
+      "3"
+     ],
+     [
+      "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+      "14",
+      "19,314",
+      "5,314",
+      "1"
+     ],
+     [
+      "phénanthrène (C1–C10, C4a, C4b, C8a, C10a)",
+      "14",
+      "19,448",
+      "5,448",
+      "1"
+     ]
+    ]
+   },
+   "analyse": [
+    "Benzène : DE = 2,000 |β| (valeur classique 2β) ; cyclobutadiène : DE = 0,000 : aucune stabilisation, et deux électrons célibataires dans deux OM non liantes dégénérées (triplet en Hückel) : la molécule se déforme en rectangle (Jahn–Teller).",
+    "Phénanthrène : DE = 5,448 > anthracène 5,314 |β| : le phénanthrène est plus stable, ce qu'on observe (enthalpies de formation ; l'anthracène est aussi le plus réactif)."
+   ]
+  },
+  {
+   "key": "de-par-electron",
+   "cat": "energie",
+   "titre": "DE par électron : limite du descripteur (acènes)",
+   "resume": "DE/N_π mesure-t-elle l'aromaticité du benzène au pentacène ?",
+   "molecules": [
+    {
+     "mol": "acene1",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "acene2",
+     "label": "naphtalène",
+     "extra": ""
+    },
+    {
+     "mol": "acene3",
+     "label": "anthracène",
+     "extra": ""
+    },
+    {
+     "mol": "acene4",
+     "label": "tétracène",
+     "extra": ""
+    },
+    {
+     "mol": "acene5",
+     "label": "pentacène",
+     "extra": ""
+    }
+   ],
+   "problematique": "Du benzène au pentacène, la réactivité augmente (le pentacène s'oxyde à l'air). Un bon indice d'aromaticité par électron devrait donc diminuer le long de la série.",
+   "hypotheses": [
+    "DE/N_π : énergie de délocalisation par électron π, référence éthylène.",
+    "REPE de Hess et Schaad : même idée, mais la référence est un polyène dont les énergies de liaison dépendent du type de liaison (ce qui retire la délocalisation « normale » des polyènes)."
+   ],
+   "questions": [
+    "Relever DE/N_π et REPE pour les 5 acènes.",
+    "Comment varient-ils ? Lequel suit la réactivité observée ?",
+    "Calculer DE/N_π et REPE pour l'hexatriène. Pourquoi la REPE d'un polyène est-elle ≈ 0 ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : « DE par électron π » et « REPE (Hess–Schaad) ».",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key acene5"
+   ],
+   "tableau": {
+    "entetes": [
+     "acène",
+     "cycles",
+     "DE (|β|)",
+     "DE/N_π",
+     "REPE (|β|)"
+    ],
+    "lignes": [
+     [
+      "benzène",
+      "1",
+      "2,000",
+      "0,333",
+      "0,065"
+     ],
+     [
+      "naphtalène",
+      "2",
+      "3,683",
+      "0,368",
+      "0,055"
+     ],
+     [
+      "anthracène",
+      "3",
+      "5,314",
+      "0,380",
+      "0,047"
+     ],
+     [
+      "tétracène",
+      "4",
+      "6,931",
+      "0,385",
+      "0,042"
+     ],
+     [
+      "pentacène",
+      "5",
+      "8,544",
+      "0,388",
+      "0,038"
+     ],
+     [
+      "hexatriène (polyène)",
+      "0",
+      "0,988",
+      "0,165",
+      "−0,002"
+     ]
+    ]
+   },
+   "analyse": [
+    "DE/N_π augmente (0,333, 0,368, 0,380, 0,385, 0,388) : contre-intuitif, car une partie de la DE est la délocalisation qu'a déjà un polyène (hexatriène : 0,165).",
+    "La REPE diminue (0,065, 0,055, 0,047, 0,042, 0,038) : l'aromaticité par électron baisse du benzène au pentacène, en accord avec la réactivité. Une référence bien calibrée est indispensable ; DE seule ne mesure pas l'aromaticité."
+   ]
+  },
+  {
+   "key": "acenes-gap",
+   "cat": "energie",
+   "titre": "Écart HO–BV des acènes : couleur et instabilité",
+   "resume": "Pourquoi le tétracène est orange, le pentacène bleu-violet et instable.",
+   "molecules": [
+    {
+     "mol": "acene1",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "acene2",
+     "label": "naphtalène",
+     "extra": ""
+    },
+    {
+     "mol": "acene3",
+     "label": "anthracène",
+     "extra": ""
+    },
+    {
+     "mol": "acene4",
+     "label": "tétracène",
+     "extra": ""
+    },
+    {
+     "mol": "acene5",
+     "label": "pentacène",
+     "extra": ""
+    }
+   ],
+   "problematique": "Benzène, naphtalène et anthracène sont incolores, le tétracène est orange, le pentacène bleu-violet et il s'oxyde ou se dimérise facilement.",
+   "hypotheses": [
+    "Énergie de la première transition ≈ écart (x_HO − x_BV)|β|.",
+    "Un écart faible signale aussi une molécule facile à oxyder (HO haute) et à réduire (BV basse)."
+   ],
+   "questions": [
+    "Relever l'écart HO–BV des cinq acènes.",
+    "Comparer à la série des polyènes : quelle famille voit son écart diminuer le plus vite ?",
+    "Relier écart, couleur et réactivité."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 2 : niveaux ; panneau 5 : « écart HO–BV » et λ.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key acene4"
+   ],
+   "tableau": {
+    "entetes": [
+     "acène",
+     "x_HO",
+     "écart (|β|)",
+     "λ (nm, |β| = 2,7 eV)"
+    ],
+    "lignes": [
+     [
+      "benzène",
+      "1,000",
+      "2,000",
+      "230"
+     ],
+     [
+      "naphtalène",
+      "0,618",
+      "1,236",
+      "372"
+     ],
+     [
+      "anthracène",
+      "0,414",
+      "0,828",
+      "554"
+     ],
+     [
+      "tétracène",
+      "0,295",
+      "0,590",
+      "778"
+     ],
+     [
+      "pentacène",
+      "0,220",
+      "0,439",
+      "1045"
+     ]
+    ]
+   },
+   "analyse": [
+    "L'écart passe de 2,00 à 0,44 |β| : l'absorption glisse de l'UV vers le visible (tétracène, pentacène colorés).",
+    "La HO monte et la BV descend : le pentacène est à la fois bon donneur et bon accepteur, d'où sa réactivité (endoperoxyde avec O₂, dimérisation, Diels–Alder sur le cycle central).",
+    "Les λ calculés avec un seul β sont des ordres de grandeur ; seule la tendance est fiable."
+   ]
+  },
+  {
+   "key": "ip-koopmans",
+   "cat": "energie",
+   "titre": "Potentiels d'ionisation (Koopmans)",
+   "resume": "Prévoir les potentiels d'ionisation d'une série d'aromatiques à partir de x_HO.",
+   "molecules": [
+    {
+     "mol": "benzene",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (C1–C8, C4a, C8a)",
+     "extra": ""
+    },
+    {
+     "mol": "anthracene",
+     "label": "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+     "extra": ""
+    },
+    {
+     "mol": "aniline",
+     "label": "aniline (C1 ipso, C2–C6, N7)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Les potentiels d'ionisation mesurés en photoélectrons diminuent du benzène à l'anthracène. Le modèle de Hückel le reproduit-il ?",
+   "hypotheses": [
+    "Théorème de Koopmans : IP = −ε_HO = −α − x_HO β = −α + x_HO|β| (orbitales figées, pas de relaxation).",
+    "α et β sont inconnus : on cherche une relation linéaire IP = a + b·x_HO, de pente b = |β|."
+   ],
+   "questions": [
+    "Relever x_HO pour le benzène, le naphtalène et l'anthracène.",
+    "Tracer les IP expérimentaux (9,24 ; 8,14 ; 7,44 eV) en fonction de x_HO ; déterminer la pente et l'ordonnée à l'origine.",
+    "Prévoir l'IP de l'aniline et comparer à la valeur expérimentale (≈ 7,7 eV)."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 2 : énergie de la HO ; panneau 5 : IP (donner α et β pour l'avoir en eV).",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key anthracene"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "x_HO",
+     "IP exp. (eV)",
+     "IP ajusté (eV)"
+    ],
+    "lignes": [
+     [
+      "benzène",
+      "1,000",
+      "9,24",
+      "9,26"
+     ],
+     [
+      "naphtalène (C1–C8, C4a, C8a)",
+      "0,618",
+      "8,14",
+      "8,09"
+     ],
+     [
+      "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+      "0,414",
+      "7,44",
+      "7,47"
+     ],
+     [
+      "aniline (C1 ipso, C2–C6, N7)",
+      "0,744",
+      "≈ 7,7",
+      "8,48"
+     ]
+    ]
+   },
+   "analyse": [
+    "La droite IP = 6,21 + 3,05·x_HO (eV) passe très près des trois points : pente « |β| » ≈ 3,0 eV.",
+    "Aniline : x_HO = 0,744 (benzène 1,000) : le doublet de N relève la HO ; IP prévu 8,5 eV, du bon ordre (≈ 7,7 eV).",
+    "De même, x_BV corrèle avec les potentiels de réduction polarographiques des aromatiques (relation de Hoijtink). Le β ainsi ajusté n'est valable que pour cette propriété."
+   ]
+  },
+  {
+   "key": "charges-heterocycles",
+   "cat": "population",
+   "titre": "Charges π de la pyridine et du pyrrole",
+   "resume": "Contrôle de charge ou contrôle orbitalaire ? Deux hétérocycles qui ne réagissent pas où l'on croit.",
+   "molecules": [
+    {
+     "mol": "pyridine",
+     "label": "pyridine (N1, C2 à C6)",
+     "extra": ""
+    },
+    {
+     "mol": "pyrrole",
+     "label": "pyrrole (N1, C2 à C5)",
+     "extra": ""
+    }
+   ],
+   "problematique": "La pyridine subit l'attaque des nucléophiles en 2 et 4 (réaction de Chichibabin) et la substitution électrophile, difficile, en 3. Le pyrrole est substitué par les électrophiles en 2. Les charges π expliquent-elles ces sites ?",
+   "hypotheses": [
+    "N pyridinique : 1 électron π, h = 0,5, k = 1 ; N pyrrolique : 2 électrons π, h = 1,5, k = 0,8 (Streitwieser).",
+    "Q_μ = Z_μ − q_μ (électrons apportés − population π) ; un électrophile attaque l'atome le plus négatif (contrôle de charge), ou celui où la HO est la plus grande (contrôle orbitalaire, f⁻)."
+   ],
+   "questions": [
+    "Relever Q_μ pour chaque atome de la pyridine. Quels carbones sont appauvris ?",
+    "Même question pour le pyrrole. Quel carbone devrait attaquer un électrophile d'après les charges ?",
+    "Relever f⁻ pour le pyrrole. Quel type de contrôle explique la substitution en C2 ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 3, onglet « Charges et indices de liaison π » ; panneau 5 : colonnes Q et f⁻.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key pyrrole"
+   ],
+   "tableau": {
+    "entetes": [
+     "atome",
+     "Q (pyridine)",
+     "f⁺ (pyridine)",
+     "atome",
+     "Q (pyrrole)",
+     "f⁻ (pyrrole)"
+    ],
+    "lignes": [
+     [
+      "N1",
+      "−0,195",
+      "0,298",
+      "N1",
+      "+0,280",
+      "0,000"
+     ],
+     [
+      "C2",
+      "+0,077",
+      "0,134",
+      "C2",
+      "−0,035",
+      "0,362"
+     ],
+     [
+      "C3",
+      "−0,004",
+      "0,057",
+      "C3",
+      "−0,106",
+      "0,138"
+     ],
+     [
+      "C4",
+      "+0,050",
+      "0,321",
+      "C4",
+      "−0,106",
+      "0,138"
+     ],
+     [
+      "C5",
+      "−0,004",
+      "0,057",
+      "C5",
+      "−0,035",
+      "0,362"
+     ],
+     [
+      "C6",
+      "+0,077",
+      "0,134",
+      "",
+      "",
+      ""
+     ]
+    ]
+   },
+   "analyse": [
+    "Pyridine : Q(N1) = −0,20, Q(C2) = +0,08, Q(C4) = +0,05, Q(C3) = +0,00 : C2 et C4 sont appauvris (attaque nucléophile, Chichibabin) ; C3 est le moins pauvre, d'où la substitution électrophile en 3. Charges et f⁺ (C4, N, C2) concordent.",
+    "Pyrrole : Q(C3) = −0,11 est plus négatif que Q(C2) = −0,03 : les charges prévoient C3, l'expérience donne C2. La HO est plus grande en C2 (f⁻ = 0,36 contre 0,14 en C3) : la substitution est sous contrôle orbitalaire (frontalier).",
+    "N1 du pyrrole porte Q = +0,28 : il a cédé une partie de son doublet au cycle (d'où la faible basicité du pyrrole)."
+   ]
+  },
+  {
+   "key": "ordres-liaison",
+   "cat": "population",
+   "titre": "Ordres de liaison π et longueurs de liaison",
+   "resume": "Naphtalène, phénanthrène, butadiène : quelles liaisons sont courtes, lesquelles s'additionnent ?",
+   "molecules": [
+    {
+     "mol": "butadiene",
+     "label": "butadiène (C1 à C4)",
+     "extra": ""
+    },
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (C1–C8, C4a, C8a)",
+     "extra": ""
+    },
+    {
+     "mol": "phenanthrene",
+     "label": "phénanthrène (C1–C10, C4a, C4b, C8a, C10a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Les liaisons C–C des aromatiques polycycliques n'ont pas toutes la même longueur ; la liaison C9–C10 du phénanthrène additionne Br₂ ou OsO₄ comme une double liaison isolée (« région K »).",
+   "hypotheses": [
+    "Ordre de liaison π de Coulson p_μν = Σ n_i c_μi c_νi ; ordre total = 1 + p_μν.",
+    "Relation de Coulson : plus p_μν est grand, plus la liaison est courte (éthylène p = 1, 1,34 Å ; benzène p = 0,667, 1,40 Å)."
+   ],
+   "questions": [
+    "Relever p_μν pour le butadiène. Quelle liaison est la plus « double » ?",
+    "Relever p pour les liaisons C1–C2, C2–C3, C1–C8a et C4a–C8a du naphtalène. Classer les longueurs.",
+    "Repérer la liaison de plus grand ordre du phénanthrène. Interpréter sa réactivité."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 3, onglet « Charges et indices de liaison π » (valeurs sur les liaisons) ; panneau 5, tableau par liaison.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key phenanthrene --csv phen"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "liaison",
+     "p_μν",
+     "longueur exp. (Å)"
+    ],
+    "lignes": [
+     [
+      "butadiène",
+      "C1–C2",
+      "0,894",
+      "1,34"
+     ],
+     [
+      "butadiène",
+      "C2–C3",
+      "0,447",
+      "1,46"
+     ],
+     [
+      "naphtalène",
+      "C1–C2",
+      "0,725",
+      "1,37"
+     ],
+     [
+      "naphtalène",
+      "C2–C3",
+      "0,603",
+      "1,42"
+     ],
+     [
+      "naphtalène",
+      "C1–C8a",
+      "0,555",
+      "1,42"
+     ],
+     [
+      "naphtalène",
+      "C4a–C8a",
+      "0,518",
+      "1,42"
+     ],
+     [
+      "phénanthrène",
+      "C9–C10",
+      "0,775",
+      "1,35"
+     ]
+    ]
+   },
+   "analyse": [
+    "Butadiène : liaisons terminales p = 0,894, centrale 0,447 : la liaison centrale a un caractère partiellement double (rotation gênée).",
+    "Naphtalène : C1–C2 (0,725) est la plus courte ; C2–C3 (0,603) et C4a–C8a (0,518) sont plus longues, comme mesuré.",
+    "Phénanthrène : C9–C10 a le plus grand ordre (0,775) : c'est presque une double liaison isolée, qui additionne Br₂ ou OsO₄ (région K).",
+    "Les longueurs expérimentales citées sont des valeurs arrondies de la littérature (ordre de grandeur)."
+   ]
+  },
+  {
+   "key": "valence-libre",
+   "cat": "population",
+   "titre": "Valence libre et attaque radicalaire",
+   "resume": "Quelles positions du naphtalène et de l'anthracène réagissent avec un radical ?",
+   "molecules": [
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (C1–C8, C4a, C8a)",
+     "extra": ""
+    },
+    {
+     "mol": "anthracene",
+     "label": "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "L'anthracène réagit en 9,10 : photodimérisation, endoperoxyde avec O₂ singulet, Diels–Alder avec l'anhydride maléique.",
+   "hypotheses": [
+    "Valence libre de Coulson F_μ = √3 − Σ_ν p_μν : capacité de liaison π restante de l'atome (√3 : maximum, atome central du triméthylèneméthane).",
+    "Un radical attaque l'atome de plus grande valence libre."
+   ],
+   "questions": [
+    "Relever F pour les positions α (C1) et β (C2) du naphtalène.",
+    "Relever F pour C1, C2 et C9 de l'anthracène. Quel site est attendu ?",
+    "Pourquoi les atomes de jonction ont-ils une valence libre très faible ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 3, onglet « Valence libre » ; panneau 5, colonne F.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key anthracene"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "position",
+     "F"
+    ],
+    "lignes": [
+     [
+      "naphtalène",
+      "C1 (α)",
+      "0,453"
+     ],
+     [
+      "naphtalène",
+      "C2 (β)",
+      "0,404"
+     ],
+     [
+      "naphtalène",
+      "C4a (jonction)",
+      "0,104"
+     ],
+     [
+      "anthracène",
+      "C1",
+      "0,459"
+     ],
+     [
+      "anthracène",
+      "C2",
+      "0,409"
+     ],
+     [
+      "anthracène",
+      "C9 (méso)",
+      "0,520"
+     ]
+    ]
+   },
+   "analyse": [
+    "Naphtalène : F(α) = 0,453 > F(β) = 0,404 : attaque en α.",
+    "Anthracène : F(C9) = 0,520, la plus grande : les réactions en 9,10 sont attendues, et elles conservent deux cycles benzéniques intacts.",
+    "Les atomes de jonction (F ≈ 0,10) engagent trois liaisons π : il ne leur reste presque rien."
+   ]
+  },
+  {
+   "key": "azulene-dipole",
+   "cat": "population",
+   "titre": "Azulène : un hydrocarbure polaire",
+   "resume": "Pourquoi un hydrocarbure non alternant a-t-il un moment dipolaire ?",
+   "molecules": [
+    {
+     "mol": "azulene",
+     "label": "azulène (C1–C3 cycle à 5, C4–C8 cycle à 7, C3a, C8a)",
+     "extra": ""
+    },
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (isomère alternant)",
+     "extra": ""
+    }
+   ],
+   "problematique": "L'azulène (C₁₀H₈, bleu) a un moment dipolaire d'environ 1 D, son isomère le naphtalène (incolore) aucun.",
+   "hypotheses": [
+    "Moment dipolaire π μ = Σ Q_μ r_μ (charges π nettes sur les atomes, géométrie dessinée).",
+    "Théorème de Coulson–Rushbrooke : dans un hydrocarbure alternant neutre, toutes les charges π sont nulles. L'azulène (cycles à 5 et 7) n'est pas alternant."
+   ],
+   "questions": [
+    "Relever les charges Q des atomes de l'azulène et du naphtalène.",
+    "Sommer les charges de chaque cycle de l'azulène. Proposer une forme limite ionique.",
+    "Comparer le moment dipolaire π calculé à la valeur expérimentale. Conclure sur le modèle."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 3, onglet « Charges » : charges et flèche du moment dipolaire π.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key azulene"
+   ],
+   "tableau": {
+    "entetes": [
+     "atome",
+     "Q"
+    ],
+    "lignes": [
+     [
+      "C1",
+      "−0,173"
+     ],
+     [
+      "C2",
+      "−0,047"
+     ],
+     [
+      "C3",
+      "−0,173"
+     ],
+     [
+      "C4",
+      "+0,145"
+     ],
+     [
+      "C5",
+      "+0,014"
+     ],
+     [
+      "C6",
+      "+0,130"
+     ],
+     [
+      "C7",
+      "+0,014"
+     ],
+     [
+      "C8",
+      "+0,145"
+     ],
+     [
+      "C3a",
+      "−0,027"
+     ],
+     [
+      "C8a",
+      "−0,027"
+     ]
+    ]
+   },
+   "analyse": [
+    "Cycle à 5 (C1–C3, C3a, C8a) : charge totale −0,45 ; cycle à 7 : +0,45. Forme limite : anion cyclopentadiényle (6 e⁻ π) accolé à un cation tropylium (6 e⁻ π), deux cycles aromatiques.",
+    "Moment dipolaire π calculé : 6,5 D, contre ≈ 1 D mesuré : le sens est bon (cycle à 5 négatif) mais Hückel surestime fortement le transfert de charge, car il néglige la répulsion entre électrons qui s'oppose à l'accumulation de charge. Les méthodes auto-cohérentes (PPP, ω-technique) corrigent ce défaut.",
+    "Naphtalène : toutes les charges sont nulles (alternant), moment nul."
+   ]
+  },
+  {
+   "key": "coefficients-wh",
+   "cat": "population",
+   "titre": "Coefficients des OM frontières et règles de Woodward–Hoffmann",
+   "resume": "Prévoir la stéréochimie des électrocyclisations à partir des phases de la HO.",
+   "molecules": [
+    {
+     "mol": "butadiene",
+     "label": "butadiène (C1 à C4)",
+     "extra": ""
+    },
+    {
+     "mol": "hexatriene",
+     "label": "hexatriène (C1 à C6)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Par voie thermique, le butadiène se cyclise en cyclobutène par rotation conrotatoire des extrémités, l'hexatriène en cyclohexadiène par rotation disrotatoire. Pourquoi ?",
+   "hypotheses": [
+    "La liaison σ se forme entre les deux carbones terminaux, à partir de la HO (voie thermique) ou de la BV (voie photochimique, un électron promu).",
+    "Il faut que les lobes des extrémités qui se recouvrent soient de même phase."
+   ],
+   "questions": [
+    "Relever les coefficients des extrémités (C1, C_N) dans la HO et la BV du butadiène et de l'hexatriène.",
+    "Les phases des extrémités sont-elles égales ou opposées ? En déduire le mode de rotation (con- ou disrotatoire).",
+    "Que se passe-t-il par voie photochimique ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 2 : cliquer sur la HO puis la BV ; panneau 4 : analyse de Woodward–Hoffmann.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key hexatriene"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "OM",
+     "c(C1)",
+     "c(C_N)",
+     "phases",
+     "mode"
+    ],
+    "lignes": [
+     [
+      "butadiène",
+      "HO",
+      "0,602",
+      "−0,602",
+      "opposées",
+      "conrotatoire (thermique)"
+     ],
+     [
+      "butadiène",
+      "BV",
+      "0,602",
+      "0,602",
+      "égales",
+      "disrotatoire (photochimique)"
+     ],
+     [
+      "hexatriène",
+      "HO",
+      "0,521",
+      "0,521",
+      "égales",
+      "disrotatoire (thermique)"
+     ],
+     [
+      "hexatriène",
+      "BV",
+      "0,521",
+      "−0,521",
+      "opposées",
+      "conrotatoire (photochimique)"
+     ]
+    ]
+   },
+   "analyse": [
+    "Butadiène (4 e⁻ π) : HO de phases terminales opposées ; pour réunir deux lobes de même signe, les extrémités tournent dans le même sens (conrotatoire).",
+    "Hexatriène (6 e⁻ π) : phases égales, rotation en sens opposés (disrotatoire). Par voie photochimique, c'est la BV qui compte et les modes s'inversent.",
+    "L'amplitude terminale de la HO du butadiène (0,602) est la plus grande : ce sont aussi les extrémités qui réagissent en Diels–Alder ; avec des substituants, les amplitudes inégales fixent la régiochimie (exemple chargeable au panneau 4)."
+   ]
+  },
+  {
+   "key": "fukui-quinoleine",
+   "cat": "locale",
+   "titre": "Indices de Fukui f⁻ et f⁺ : quinoléine",
+   "resume": "Où la quinoléine est-elle nitrée ? Où un nucléophile l'attaque-t-il ?",
+   "molecules": [
+    {
+     "mol": "quinoleine",
+     "label": "quinoléine (N1, C2–C8, C4a, C8a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "La nitration de la quinoléine donne les 5- et 8-nitroquinoléines (cycle benzénique) ; les nucléophiles (amidure, organolithiens) attaquent en 2 et 4 (cycle pyridinique).",
+   "hypotheses": [
+    "Approximation des orbitales figées : f⁻_μ = c²_μ,HO (attaque électrophile), f⁺_μ = c²_μ,BV (attaque nucléophile).",
+    "N1 pyridinique : h = 0,5, k = 1."
+   ],
+   "questions": [
+    "Relever f⁻ et f⁺ pour chaque atome.",
+    "Quels carbones ont les plus grands f⁻ ? Les plus grands f⁺ ?",
+    "Comparer avec les charges Q : prévoient-elles les mêmes sites ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : colonnes f⁻, f⁺ (le meilleur site carboné est en gras) ; panneau 3, onglet « Orbitales frontières » pour voir la HO et la BV.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key quinoleine"
+   ],
+   "tableau": {
+    "entetes": [
+     "atome",
+     "f⁻",
+     "f⁺",
+     "Q"
+    ],
+    "lignes": [
+     [
+      "N1",
+      "0,156",
+      "0,178",
+      "−0,216"
+     ],
+     [
+      "C2",
+      "0,028",
+      "0,125",
+      "+0,104"
+     ],
+     [
+      "C3",
+      "0,078",
+      "0,056",
+      "−0,009"
+     ],
+     [
+      "C4",
+      "0,131",
+      "0,228",
+      "+0,068"
+     ],
+     [
+      "C5",
+      "0,216",
+      "0,151",
+      "+0,011"
+     ],
+     [
+      "C6",
+      "0,091",
+      "0,049",
+      "−0,003"
+     ],
+     [
+      "C7",
+      "0,063",
+      "0,074",
+      "+0,016"
+     ],
+     [
+      "C8",
+      "0,230",
+      "0,133",
+      "−0,013"
+     ],
+     [
+      "C4a",
+      "0,001",
+      "0,000",
+      "−0,002"
+     ],
+     [
+      "C8a",
+      "0,007",
+      "0,006",
+      "+0,043"
+     ]
+    ]
+   },
+   "analyse": [
+    "f⁻ est maximal en C8 (0,23) et C5 (0,22), faible en C6 (0,09) et C7 (0,06) : nitration en 5 et 8, comme observé.",
+    "f⁺ est maximal en C4 (0,23), puis N1 (0,18) et C2 (0,12) : attaque nucléophile en 4 et 2 (l'attaque sur N n'aboutit pas à une substitution).",
+    "La HO est localisée sur le cycle benzénique, la BV sur le cycle pyridinique : chaque type de réactif choisit son cycle."
+   ]
+  },
+  {
+   "key": "alternants-f0",
+   "cat": "locale",
+   "titre": "Hydrocarbures alternants : f⁺ = f⁻",
+   "resume": "Peut-on distinguer site électrophile et site nucléophile dans le naphtalène ?",
+   "molecules": [
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (C1–C8, C4a, C8a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Le naphtalène est attaqué en α par les électrophiles, les nucléophiles (réduction de Birch) et les radicaux. Est-ce un hasard ?",
+   "hypotheses": [
+    "Théorème d'appariement (Coulson–Rushbrooke) : dans un hydrocarbure alternant, les OM vont par paires ±x avec les mêmes c² ; HO et BV ont donc les mêmes densités.",
+    "f⁰ = (f⁺ + f⁻)/2 : indice d'attaque radicalaire."
+   ],
+   "questions": [
+    "Relever f⁻, f⁺ et f⁰ aux positions α et β.",
+    "Vérifier que Δf = f⁺ − f⁻ est nul partout.",
+    "Que faut-il ajouter pour que les deux réactivités se distinguent ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : colonnes f⁻, f⁺, f⁰, Δf.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key naphtalene"
+   ],
+   "tableau": {
+    "entetes": [
+     "position",
+     "f⁻",
+     "f⁺",
+     "f⁰",
+     "Δf"
+    ],
+    "lignes": [
+     [
+      "C1",
+      "0,181",
+      "0,181",
+      "0,181",
+      "+0,000"
+     ],
+     [
+      "C2",
+      "0,069",
+      "0,069",
+      "0,069",
+      "+0,000"
+     ],
+     [
+      "C4a",
+      "0,000",
+      "0,000",
+      "0,000",
+      "+0,000"
+     ]
+    ]
+   },
+   "analyse": [
+    "f⁺ = f⁻ en chaque atome : 0,181 en α, 0,069 en β, 0 aux jonctions (C4a, C8a, nœud de la HO).",
+    "Les trois réactivités (électrophile, nucléophile, radicalaire) se font en α ; seul un hétéroatome ou une charge (non alternant) peut les distinguer (voir quinoléine, azulène)."
+   ]
+  },
+  {
+   "key": "dual-azulene",
+   "cat": "locale",
+   "titre": "Descripteur dual Δf : azulène",
+   "resume": "Repérer d'un coup d'œil les sites nucléophiles et électrophiles d'un hydrocarbure non alternant.",
+   "molecules": [
+    {
+     "mol": "azulene",
+     "label": "azulène (C1–C3 cycle à 5, C4–C8 cycle à 7, C3a, C8a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "L'azulène est substitué par les électrophiles en 1 et 3 (cycle à 5) et attaqué par les nucléophiles en 4, 6 et 8 (cycle à 7).",
+   "hypotheses": [
+    "Descripteur dual Δf = f⁺ − f⁻ : Δf > 0, site électrophile (accepte des électrons) ; Δf < 0, site nucléophile.",
+    "Σ Δf = 0."
+   ],
+   "questions": [
+    "Relever Δf pour chaque atome.",
+    "Repérer les sites de Δf le plus négatif et le plus positif. Comparer à l'expérience.",
+    "Pourquoi Δf est-il nul dans le naphtalène ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : colonne Δf.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key azulene"
+   ],
+   "tableau": {
+    "entetes": [
+     "atome",
+     "f⁻",
+     "f⁺",
+     "Δf"
+    ],
+    "lignes": [
+     [
+      "C1",
+      "0,295",
+      "0,004",
+      "−0,291"
+     ],
+     [
+      "C2",
+      "0,000",
+      "0,100",
+      "+0,100"
+     ],
+     [
+      "C3",
+      "0,295",
+      "0,004",
+      "−0,291"
+     ],
+     [
+      "C4",
+      "0,026",
+      "0,221",
+      "+0,195"
+     ],
+     [
+      "C5",
+      "0,113",
+      "0,010",
+      "−0,102"
+     ],
+     [
+      "C6",
+      "0,000",
+      "0,261",
+      "+0,261"
+     ],
+     [
+      "C7",
+      "0,113",
+      "0,010",
+      "−0,102"
+     ],
+     [
+      "C8",
+      "0,026",
+      "0,221",
+      "+0,195"
+     ],
+     [
+      "C3a",
+      "0,067",
+      "0,084",
+      "+0,017"
+     ],
+     [
+      "C8a",
+      "0,067",
+      "0,084",
+      "+0,017"
+     ]
+    ]
+   },
+   "analyse": [
+    "Δf = −0,29 en C1/C3 : sites nucléophiles (substitution électrophile en 1,3).",
+    "Δf = +0,20 en C4/C8 et +0,26 en C6 : sites électrophiles (attaque nucléophile en 4, 6, 8). Le modèle retrouve les deux comportements.",
+    "Dans un alternant, f⁺ = f⁻ et Δf = 0 partout (sujet précédent)."
+   ]
+  },
+  {
+   "key": "superdeloc-aniline",
+   "cat": "locale",
+   "titre": "Superdélocalisabilité : orientation ortho/para de NH₂",
+   "resume": "Pourquoi NH₂ active-t-il les positions ortho et para ?",
+   "molecules": [
+    {
+     "mol": "aniline",
+     "label": "aniline (C1 ipso, C2–C6, N7)",
+     "extra": ""
+    },
+    {
+     "mol": "benzene",
+     "label": "benzène",
+     "extra": ""
+    }
+   ],
+   "problematique": "L'aniline est substituée par les électrophiles en ortho et para, beaucoup plus vite que le benzène.",
+   "hypotheses": [
+    "Superdélocalisabilité électrophile de Fukui S_E = 2 Σ_occ c²_μi / x_i : somme de toutes les OM occupées, chacune pondérée par l'inverse de son énergie (une perturbation au 2ᵉ ordre).",
+    "N de l'aniline : 2 électrons π, h = 1,5, k = 0,8."
+   ],
+   "questions": [
+    "Relever S_E pour C2 (ortho), C3 (méta), C4 (para) et pour le benzène.",
+    "Quelles positions sont activées ? Lesquelles ne le sont pas ?",
+    "Quel indice utiliser pour une attaque nucléophile ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 3, onglet « Indices de Fukui » ou panneau 5, colonne S_E.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key aniline"
+   ],
+   "tableau": {
+    "entetes": [
+     "position",
+     "S_E (aniline)",
+     "S_E (benzène)"
+    ],
+    "lignes": [
+     [
+      "C2 (ortho)",
+      "0,985",
+      "0,833"
+     ],
+     [
+      "C3 (méta)",
+      "0,831",
+      "0,833"
+     ],
+     [
+      "C4 (para)",
+      "0,975",
+      "0,833"
+     ]
+    ]
+   },
+   "analyse": [
+    "S_E(ortho) = 0,985, S_E(para) = 0,975, S_E(méta) = 0,831 contre 0,833 pour le benzène : ortho et para sont activés, méta est inchangé, comme le prévoient les formes limites où le doublet de N se délocalise en ortho et para.",
+    "Pour une attaque nucléophile, on utilise S_N (OM vacantes) ; pour une attaque radicalaire, S_R = (S_E + S_N)/2."
+   ]
+  },
+  {
+   "key": "wheland-lplus",
+   "cat": "locale",
+   "titre": "Énergies de localisation de Wheland L⁺",
+   "resume": "Classer les positions et les molécules selon leur réactivité vis-à-vis des électrophiles.",
+   "molecules": [
+    {
+     "mol": "benzene",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (C1–C8, C4a, C8a)",
+     "extra": ""
+    },
+    {
+     "mol": "anthracene",
+     "label": "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "L'anthracène est plus réactif que le naphtalène, lui-même plus réactif que le benzène ; le naphtalène est attaqué en α.",
+   "hypotheses": [
+    "Modèle de Wheland : l'intermédiaire σ (cation arénium) retire l'atome attaqué de la conjugaison ; deux électrons π partent dans la liaison σ.",
+    "L⁺_μ = E_π(molécule) − E_π(résidu sans μ, N_π − 2 électrons), en |β| : énergie perdue pour former l'intermédiaire. Plus L⁺ est petite, plus le site est réactif."
+   ],
+   "questions": [
+    "Expliquer pourquoi on refait une diagonalisation sans l'atome μ.",
+    "Relever L⁺ pour le benzène, le naphtalène (α, β) et l'anthracène (C1, C2, C9).",
+    "Classer les sites. Comparer avec f⁻ : les deux indices donnent-ils le même ordre ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : colonne L⁺ (plus petite valeur en gras).",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key anthracene"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "position",
+     "L⁺ (|β|)",
+     "f⁻"
+    ],
+    "lignes": [
+     [
+      "benzène",
+      "C1",
+      "2,536",
+      "0,167"
+     ],
+     [
+      "naphtalène",
+      "C1 (α)",
+      "2,299",
+      "0,181"
+     ],
+     [
+      "naphtalène",
+      "C2 (β)",
+      "2,480",
+      "0,069"
+     ],
+     [
+      "anthracène",
+      "C1",
+      "2,231",
+      "0,097"
+     ],
+     [
+      "anthracène",
+      "C2",
+      "2,423",
+      "0,048"
+     ],
+     [
+      "anthracène",
+      "C9",
+      "2,013",
+      "0,193"
+     ]
+    ]
+   },
+   "analyse": [
+    "L⁺ : benzène 2,54 > naphtalène β 2,48 > naphtalène α 2,30 > anthracène C9 2,01 |β|.",
+    "Ordre de réactivité : anthracène (9) > naphtalène (α) > naphtalène (β) > benzène, comme observé. f⁻ donne ici le même ordre.",
+    "L⁺ décrit l'état de transition (intermédiaire de Wheland), f⁻ le réactif : L⁺ est en général plus fiable quand les deux divergent."
+   ]
+  },
+  {
+   "key": "wheland-lmoins-lrad",
+   "cat": "locale",
+   "titre": "Énergies de localisation L⁻ et L· : nucléophiles et radicaux",
+   "resume": "Étendre le modèle de Wheland aux attaques nucléophile (pyridine) et radicalaire (arènes).",
+   "molecules": [
+    {
+     "mol": "pyridine",
+     "label": "pyridine (N1, C2 à C6)",
+     "extra": ""
+    },
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (C1–C8, C4a, C8a)",
+     "extra": ""
+    },
+    {
+     "mol": "anthracene",
+     "label": "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "La pyridine est attaquée par les nucléophiles en 2 et 4 ; le radical méthyle s'additionne bien plus vite à l'anthracène qu'au naphtalène et au benzène (affinités de Szwarc).",
+   "hypotheses": [
+    "L⁻ : le résidu sans l'atome attaqué garde les N_π électrons (le nucléophile apporte sa paire) ; L· : il en garde N_π − 1.",
+    "Pour un hydrocarbure alternant, L⁺ = L⁻ = L·."
+   ],
+   "questions": [
+    "Relever L⁻ pour C2, C3 et C4 de la pyridine. Classer.",
+    "Relever L· pour le benzène, le naphtalène (α) et l'anthracène (C9).",
+    "Vérifier que L⁺ = L⁻ = L· pour le naphtalène."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : colonnes L⁻ et L·.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key pyridine"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "position",
+     "L⁻ (|β|)",
+     "L· (|β|)"
+    ],
+    "lignes": [
+     [
+      "pyridine",
+      "C2",
+      "2,353",
+      "2,512"
+     ],
+     [
+      "pyridine",
+      "C3",
+      "2,538",
+      "2,538"
+     ],
+     [
+      "pyridine",
+      "C4",
+      "2,374",
+      "2,537"
+     ],
+     [
+      "benzène",
+      "C1",
+      "2,536",
+      "2,536"
+     ],
+     [
+      "naphtalène",
+      "C1 (α)",
+      "2,299",
+      "2,299"
+     ],
+     [
+      "anthracène",
+      "C9",
+      "2,013",
+      "2,013"
+     ]
+    ]
+   },
+   "analyse": [
+    "Pyridine : L⁻(C2) = 2,35 ≈ L⁻(C4) = 2,37 < L⁻(C3) = 2,54 : attaque nucléophile en 2 et 4 (Chichibabin).",
+    "L· : benzène 2,54 > naphtalène α 2,30 > anthracène C9 2,01 : même ordre que les affinités pour le radical méthyle mesurées par Szwarc.",
+    "Pour les alternants, les trois énergies de localisation sont égales : seul un hétéroatome les sépare."
+   ]
+  },
+  {
+   "key": "polarisabilite-atome",
+   "cat": "locale",
+   "titre": "Polarisabilité atome-atome : transmission de l'effet inductif",
+   "resume": "Comment un substituant électroattracteur redistribue-t-il la charge π du benzène ?",
+   "molecules": [
+    {
+     "mol": "benzene",
+     "label": "benzène",
+     "extra": ""
+    }
+   ],
+   "problematique": "Un substituant inductif modifie l'électronégativité de l'atome qui le porte. Comment cette perturbation se propage-t-elle aux autres positions ?",
+   "hypotheses": [
+    "Polarisabilité de Coulson et Longuet-Higgins : π_μν = ∂q_μ/∂h_ν = 4 Σ_occ Σ_vac c_μi c_νi c_μa c_νa / (x_i − x_a), en 1/|β|.",
+    "Un substituant attracteur sur C1 augmente h_1 de δh > 0 : Δq_μ ≈ π_μ1 δh (perturbation au 1er ordre)."
+   ],
+   "questions": [
+    "Relever la ligne π_μ1 (μ = 1 à 6) du benzène.",
+    "Interpréter le signe en ortho, méta, para.",
+    "Vérifier numériquement : changer h de l'atome 1 de 0,1 (tableau des paramètres) et comparer Δq à π_μ1 × 0,1."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : colonne π_μμ (diagonale) ; la ligne complète est dans l'export JSON (pol_aa) ou en ligne de commande.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key benzene --out bz.json puis lire pol_aa."
+   ],
+   "tableau": {
+    "entetes": [
+     "position",
+     "ipso (1)",
+     "ortho (2, 6)",
+     "méta (3, 5)",
+     "para (4)"
+    ],
+    "lignes": [
+     [
+      "π_μ1 (1/|β|)",
+      "0,398",
+      "−0,157",
+      "+0,009",
+      "−0,102"
+     ]
+    ]
+   },
+   "analyse": [
+    "π_11 = 0,398 > 0 : l'atome rendu plus électronégatif gagne de la densité π. Ortho (−0,16) et para (−0,10) en perdent ; méta (+0,01) presque rien.",
+    "La perturbation alterne de signe le long du cycle (polarisation alternée) : c'est la transmission de l'effet inductif par le système π, qui explique la désactivation ortho/para par un groupe attracteur et l'orientation méta qui en résulte.",
+    "Σ_μ π_μ1 = 0 : la charge totale est conservée."
+   ]
+  },
+  {
+   "key": "autopolarisabilite",
+   "cat": "locale",
+   "titre": "Autopolarisabilité π_μμ",
+   "resume": "Quel atome se laisse le plus facilement polariser par un réactif chargé qui approche ?",
+   "molecules": [
+    {
+     "mol": "benzene",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (C1–C8, C4a, C8a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Un réactif chargé qui approche modifie l'électronégativité effective de l'atome visé ; la réponse de la densité π dépend du site.",
+   "hypotheses": [
+    "π_μμ = ∂q_μ/∂h_μ ≥ 0 : variation de densité de l'atome quand son propre α change.",
+    "Grande π_μμ : densité facile à déplacer, site plus réactif (pour un même type d'atome)."
+   ],
+   "questions": [
+    "Relever π_μμ du benzène (référence).",
+    "Relever π_μμ pour les positions α, β et de jonction du naphtalène. Classer.",
+    "Comparer au classement par f⁻ ou L⁺."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : colonne π_μμ.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key naphtalene"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "position",
+     "π_μμ (1/|β|)"
+    ],
+    "lignes": [
+     [
+      "benzène",
+      "C1",
+      "0,398"
+     ],
+     [
+      "naphtalène",
+      "C1 (α)",
+      "0,443"
+     ],
+     [
+      "naphtalène",
+      "C2 (β)",
+      "0,405"
+     ],
+     [
+      "naphtalène",
+      "C4a (jonction)",
+      "0,330"
+     ]
+    ]
+   },
+   "analyse": [
+    "Naphtalène : π(α) = 0,443 > π(β) = 0,405 > benzène 0,398 > jonction 0,330 : même classement que f⁻, L⁺ et F.",
+    "Indice utile pour comparer des sites de même nature ; il ne dit rien du sens de la réaction (électrophile ou nucléophile)."
+   ]
+  },
+  {
+   "key": "polarisabilite-liaison",
+   "cat": "locale",
+   "titre": "Polarisabilité de liaison : alternance des annulènes et du polyacétylène",
+   "resume": "Pourquoi les grands annulènes et le polyacétylène alternent-ils leurs liaisons ?",
+   "molecules": [
+    {
+     "mol": "benzene",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "annulene18",
+     "label": "[18]annulène",
+     "extra": ""
+    },
+    {
+     "mol": "annulene16",
+     "label": "[16]annulène",
+     "extra": ""
+    },
+    {
+     "mol": "polyene20",
+     "label": "oligomère du polyacétylène C₂₀H₂₂",
+     "extra": ""
+    }
+   ],
+   "problematique": "Le benzène a six liaisons égales ; le polyacétylène dimérise (≈ 1,36 et 1,44 Å) et les [4n]annulènes alternent fortement. Le [18]annulène alterne peu.",
+   "hypotheses": [
+    "Polarisabilité de liaison π_μν,μν = ∂p_μν/∂β_μν (en 1/|β|) : réponse de l'ordre de liaison à un raccourcissement (β plus grand).",
+    "Si elle est grande, raccourcir une liaison sur deux renforce l'ordre de ces liaisons et abaisse l'énergie π plus que ne coûte la déformation σ : la structure à liaisons égales devient instable (Longuet-Higgins et Salem ; instabilité de Peierls dans le solide)."
+   ],
+   "questions": [
+    "Relever π_μν,μν pour le benzène, le [18]annulène, et les liaisons centrales du polyène C₂₀.",
+    "Pourquoi n'est-elle pas calculée pour le [16]annulène ? Que signifie un écart HO–BV nul ?",
+    "Relier la tendance à la taille du système et à l'écart HO–BV."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : tableau par liaison, colonne π_μν,μν ; « multiplicité » et « écart HO–BV ».",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key polyene20 --csv c20"
+   ],
+   "tableau": {
+    "entetes": [
+     "système",
+     "écart HO–BV (|β|)",
+     "π_μν,μν (1/|β|)"
+    ],
+    "lignes": [
+     [
+      "benzène",
+      "2,000",
+      "0,241"
+     ],
+     [
+      "[18]annulène",
+      "0,695",
+      "0,325"
+     ],
+     [
+      "C₂₀H₂₂, liaisons centrales (simple / double)",
+      "0,299",
+      "0,376 / 0,289"
+     ],
+     [
+      "[16]annulène",
+      "0,000",
+      "diverge (couche ouverte)"
+     ]
+    ]
+   },
+   "analyse": [
+    "La polarisabilité croît quand l'écart diminue : benzène 0,241, [18]annulène 0,325, liaisons centrales de C₂₀ jusqu'à 0,381.",
+    "Pour le [16]annulène (4n), HO et BV sont dégénérées (écart nul) : la polarisabilité diverge, la structure symétrique est instable et les liaisons alternent fortement (effet Jahn–Teller du pseudo-ordre 2).",
+    "Pour une chaîne infinie, l'écart tend vers 0 et la polarisabilité diverge : dimérisation de Peierls du polyacétylène, qui ouvre un écart d'environ 1,5 eV.",
+    "Le [18]annulène (4n + 2) garde un écart fini : il alterne peu, mais plus que le benzène."
+   ]
+  },
+  {
+   "key": "durete-acenes",
+   "cat": "globale",
+   "titre": "Dureté et mollesse des acènes",
+   "resume": "Comment la réactivité globale évolue-t-elle quand la molécule grandit ?",
+   "molecules": [
+    {
+     "mol": "acene1",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "acene2",
+     "label": "naphtalène",
+     "extra": ""
+    },
+    {
+     "mol": "acene3",
+     "label": "anthracène",
+     "extra": ""
+    },
+    {
+     "mol": "acene4",
+     "label": "tétracène",
+     "extra": ""
+    },
+    {
+     "mol": "acene5",
+     "label": "pentacène",
+     "extra": ""
+    }
+   ],
+   "problematique": "Les grands acènes sont de plus en plus réactifs. La DFT conceptuelle propose des indices globaux pour le quantifier.",
+   "hypotheses": [
+    "Koopmans : IP = −ε_HO, EA = −ε_BV. Dureté η = (IP − EA)/2 = (x_HO − x_BV)|β|/2 ; mollesse S = 1/(2η).",
+    "Principe de dureté maximale (Pearson) : à potentiel chimique fixé, un système tend vers la dureté maximale ; une molécule molle est réactive."
+   ],
+   "questions": [
+    "Calculer η et S pour les cinq acènes.",
+    "Comment varient-ils ? Relier au principe de dureté maximale.",
+    "Pourquoi η ne dépend-il pas de α ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : « η dureté » et « S mollesse ».",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key acene3"
+   ],
+   "tableau": {
+    "entetes": [
+     "acène",
+     "η (|β|)",
+     "S (1/|β|)"
+    ],
+    "lignes": [
+     [
+      "benzène",
+      "1,000",
+      "0,500"
+     ],
+     [
+      "naphtalène",
+      "0,618",
+      "0,809"
+     ],
+     [
+      "anthracène",
+      "0,414",
+      "1,207"
+     ],
+     [
+      "tétracène",
+      "0,295",
+      "1,695"
+     ],
+     [
+      "pentacène",
+      "0,220",
+      "2,276"
+     ]
+    ]
+   },
+   "analyse": [
+    "η diminue (1,00, 0,62, 0,41, 0,29, 0,22 |β|) et S augmente : les acènes deviennent mous, donc réactifs, en accord avec l'expérience.",
+    "α s'élimine dans IP − EA : η et S sont les descripteurs globaux les plus robustes du modèle."
+   ]
+  },
+  {
+   "key": "electrophilie-michael",
+   "cat": "globale",
+   "titre": "Électrophilie : accepteur de Michael contre diène",
+   "resume": "L'acroléine est-elle plus électrophile que le butadiène ?",
+   "molecules": [
+    {
+     "mol": "acroleine",
+     "label": "acroléine C1=C2–C3=O4",
+     "extra": ""
+    },
+    {
+     "mol": "butadiene",
+     "label": "butadiène (C1 à C4)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Les composés carbonylés α,β-insaturés acceptent les nucléophiles (addition de Michael), contrairement aux diènes.",
+   "hypotheses": [
+    "Une BV basse (x_BV moins négatif… en énergie : ε_BV plus basse) signale un bon accepteur.",
+    "Électrophilie de Parr ω = μ²/(2η) : dépend de α ; on prend ici α = −6,6 eV et β = −2,7 eV (même jeu pour les deux molécules)."
+   ],
+   "questions": [
+    "Relever x_BV pour l'acroléine et le butadiène. Laquelle a la BV la plus basse ?",
+    "Calculer ω avec α = −6,6 eV et β = −2,7 eV.",
+    "Sur quel carbone de l'acroléine un nucléophile s'additionne-t-il (f⁺) ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : régler α = −6,6 et β = −2,7, lire ω ; colonne f⁺.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key acroleine --alpha -6.6 --beta -2.7"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "x_BV",
+     "ε_BV (eV)",
+     "η (eV)",
+     "ω (eV)"
+    ],
+    "lignes": [
+     [
+      "acroléine C1=C2–C3=O4",
+      "−0,347",
+      "−5,66",
+      "1,82",
+      "15,39"
+     ],
+     [
+      "butadiène (C1 à C4)",
+      "−0,618",
+      "−4,93",
+      "1,67",
+      "13,05"
+     ]
+    ]
+   },
+   "analyse": [
+    "x_BV = −0,347 (acroléine) contre −0,618 (butadiène) : la BV de l'acroléine est plus basse, ω est plus grand (15,39 contre 13,05 eV).",
+    "f⁺ est maximal sur C1 (0,43), le carbone β terminal : addition 1,4 (Michael) sous contrôle orbitalaire, alors que la charge favorise C3 (attaque 1,2 des nucléophiles durs).",
+    "ω dépend de α : ne comparer que des molécules calculées avec les mêmes paramètres."
+   ]
+  },
+  {
+   "key": "rpe-benzyle",
+   "cat": "radicaux",
+   "titre": "Densité de spin du radical benzyle (RPE)",
+   "resume": "Interpréter le spectre RPE du radical benzyle avec la relation de McConnell.",
+   "molecules": [
+    {
+     "mol": "benzyle",
+     "label": "radical benzyle (C1 ipso, C2–C6, C7 = CH₂)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Le spectre RPE du radical benzyle montre des couplages hyperfins de ≈ 1,6 mT (CH₂), ≈ 0,5–0,6 mT (ortho, para) et un petit couplage méta (≈ 0,2 mT).",
+   "hypotheses": [
+    "L'électron célibataire occupe l'OM non liante (x = 0, SOMO) : ρ_μ = c²_μ,SOMO.",
+    "Relation de McConnell : a_H = Q ρ_C, |Q| ≈ 2,3 mT."
+   ],
+   "questions": [
+    "Relever les coefficients de la SOMO et les densités de spin.",
+    "Calculer a_H pour chaque position.",
+    "Vérifier la règle des coefficients de l'OM non liante : somme des coefficients des voisins d'un atome non étoilé = 0."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 (radical : colonnes ρ_spin et a_H) ; panneau 2, OM n°4 (non liante).",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key benzyle"
+   ],
+   "tableau": {
+    "entetes": [
+     "position",
+     "ρ",
+     "a_H calc. (mT)",
+     "a_H exp. (mT, ordre de grandeur)"
+    ],
+    "lignes": [
+     [
+      "C7 (CH₂)",
+      "0,571",
+      "1,31",
+      "1,63"
+     ],
+     [
+      "C2 (ortho)",
+      "0,143",
+      "0,33",
+      "0,51"
+     ],
+     [
+      "C3 (méta)",
+      "0,000",
+      "0,00",
+      "0,18"
+     ],
+     [
+      "C4 (para)",
+      "0,143",
+      "0,33",
+      "0,62"
+     ]
+    ]
+   },
+   "analyse": [
+    "ρ(CH₂) = 4/7 = 0,571, ρ(ortho) = ρ(para) = 1/7 = 0,143, ρ(méta) = 0 : la SOMO n'a de coefficients que sur les atomes « étoilés ».",
+    "Ordres de grandeur corrects pour CH₂, ortho et para. Le couplage méta observé vient de la polarisation de spin (densité négative), absente d'un modèle à un électron : limite de Hückel.",
+    "Les valeurs expérimentales citées sont des ordres de grandeur de la littérature."
+   ]
+  },
+  {
+   "key": "rpe-naphtalene",
+   "cat": "radicaux",
+   "titre": "Radical anion du naphtalène : test de McConnell",
+   "resume": "Prévoir les constantes de couplage hyperfin du radical anion du naphtalène.",
+   "molecules": [
+    {
+     "mol": "naphtalene_anion",
+     "label": "radical anion du naphtalène C₁₀H₈•⁻",
+     "extra": ""
+    }
+   ],
+   "problematique": "Le naphtalène réduit par le sodium donne un radical anion vert dont le spectre RPE présente deux couplages : 0,495 mT (4 H α) et 0,183 mT (4 H β).",
+   "hypotheses": [
+    "L'électron ajouté occupe la BV du naphtalène neutre : ρ_μ = c²_μ,BV.",
+    "a_H = Q ρ_C avec |Q| ≈ 2,7 mT (valeur adaptée aux radicaux anions)."
+   ],
+   "questions": [
+    "Charger le naphtalène avec la charge −1 ; relever les densités de spin en α et β.",
+    "Calculer a_H avec Q = −2,7 mT ; comparer à l'expérience.",
+    "Combien de raies attend-on dans le spectre (deux groupes de 4 protons équivalents) ?"
+   ],
+   "mise_en_oeuvre": [
+    "Charger la molécule (charge −1 déjà réglée) ; panneau 5 : régler Q = −2,7 mT, colonnes ρ_spin et a_H.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key naphtalene_anion (paramètre mcconnell_Q_mT = −2,7 dans un fichier --params)"
+   ],
+   "tableau": {
+    "entetes": [
+     "position",
+     "ρ",
+     "a_H calc. (mT)",
+     "a_H exp. (mT)"
+    ],
+    "lignes": [
+     [
+      "C1 (α)",
+      "0,181",
+      "0,488",
+      "0,495"
+     ],
+     [
+      "C2 (β)",
+      "0,069",
+      "0,187",
+      "0,183"
+     ]
+    ]
+   },
+   "analyse": [
+    "ρ(α) = 0,181, ρ(β) = 0,069 ; avec |Q| = 2,7 mT : a_H(α) = 0,49 mT et a_H(β) = 0,19 mT, très proches de l'expérience.",
+    "Spectre : 5 × 5 = 25 raies (deux quintuplets imbriqués). C'est le test canonique de la relation de McConnell."
+   ]
+  },
+  {
+   "key": "regle-4n2",
+   "cat": "topologie",
+   "titre": "Règle 4n + 2 et couche fermée : petits cycles",
+   "resume": "Quels cycles conjugués sont aromatiques, lesquels sont antiaromatiques ?",
+   "molecules": [
+    {
+     "mol": "c3h3p",
+     "label": "cation cyclopropényle C₃H₃⁺",
+     "extra": ""
+    },
+    {
+     "mol": "cyclobutadiene",
+     "label": "cyclobutadiène (carré)",
+     "extra": ""
+    },
+    {
+     "mol": "c5h5m",
+     "label": "anion cyclopentadiényle C₅H₅⁻",
+     "extra": ""
+    },
+    {
+     "mol": "c5h5p",
+     "label": "cation cyclopentadiényle C₅H₅⁺",
+     "extra": ""
+    },
+    {
+     "mol": "benzene",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "c7h7p",
+     "label": "cation tropylium C₇H₇⁺",
+     "extra": ""
+    },
+    {
+     "mol": "cot",
+     "label": "cyclooctatétraène plan C₈H₈",
+     "extra": ""
+    }
+   ],
+   "problematique": "Le cation tropylium et l'anion cyclopentadiényle sont des espèces stables ; le cyclobutadiène est très réactif, le cyclooctatétraène n'est pas plan (forme en baignoire).",
+   "hypotheses": [
+    "Cycle à N atomes : x_k = 2 cos(2πk/N) ; niveaux par paires dégénérées au-dessus du niveau le plus bas (cercle de Frost).",
+    "4n + 2 électrons π : toutes les paires sont pleines (couche fermée) ; 4n : une paire dégénérée à moitié pleine (diradical, triplet en Hückel)."
+   ],
+   "questions": [
+    "Pour chaque cycle, relever les niveaux, les occupations et la multiplicité.",
+    "Lesquels ont une couche fermée ? Vérifier la règle 4n + 2.",
+    "Le cyclooctatétraène plan a une DE positive. Pourquoi ne suffit-elle pas à le rendre aromatique ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 2 : diagramme (flèches : électrons) ; panneau 5 : « règle de Hückel », « multiplicité », DE.",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key cot"
+   ],
+   "tableau": {
+    "entetes": [
+     "espèce",
+     "N_π",
+     "niveaux x (occupation)",
+     "couche",
+     "DE (|β|)"
+    ],
+    "lignes": [
+     [
+      "cation cyclopropényle C₃H₃⁺",
+      "2",
+      "2,00 (2) ; −1,00 ; −1,00",
+      "fermée",
+      "2,000"
+     ],
+     [
+      "cyclobutadiène (carré)",
+      "4",
+      "2,00 (2) ; 0,00 (1) ; 0,00 (1) ; −2,00",
+      "ouverte (triplet)",
+      "0,000"
+     ],
+     [
+      "anion cyclopentadiényle C₅H₅⁻",
+      "6",
+      "2,00 (2) ; 0,62 (2) ; 0,62 (2) ; −1,62 ; −1,62",
+      "fermée",
+      "2,472"
+     ],
+     [
+      "cation cyclopentadiényle C₅H₅⁺",
+      "4",
+      "2,00 (2) ; 0,62 (1) ; 0,62 (1) ; −1,62 ; −1,62",
+      "ouverte (triplet)",
+      "1,236"
+     ],
+     [
+      "benzène",
+      "6",
+      "2,00 (2) ; 1,00 (2) ; 1,00 (2) ; −1,00 ; −1,00 ; −2,00",
+      "fermée",
+      "2,000"
+     ],
+     [
+      "cation tropylium C₇H₇⁺",
+      "6",
+      "2,00 (2) ; 1,25 (2) ; 1,25 (2) ; −0,45 ; −0,45 ; −1,80 ; −1,80",
+      "fermée",
+      "2,988"
+     ],
+     [
+      "cyclooctatétraène plan C₈H₈",
+      "8",
+      "2,00 (2) ; 1,41 (2) ; 1,41 (2) ; 0,00 (1) ; 0,00 (1) ; −1,41 ; −1,41 ; −2,00",
+      "ouverte (triplet)",
+      "1,657"
+     ]
+    ]
+   },
+   "analyse": [
+    "C₃H₃⁺ (2 e⁻), C₅H₅⁻, C₆H₆, C₇H₇⁺ (6 e⁻) : couche fermée, aromatiques.",
+    "C₄H₄, C₅H₅⁺ (4 e⁻) et C₈H₈ plan (8 e⁻) : deux électrons dans une paire dégénérée (triplet en Hückel) ; la molécule se déforme pour lever la dégénérescence (Jahn–Teller) : rectangle pour C₄H₄, baignoire pour C₈H₈.",
+    "La DE du C₈H₈ plan (1,657 |β|) est positive : DE seule ne détecte pas l'antiaromaticité, il faut regarder la couche ouverte (ou la REPE)."
+   ]
+  },
+  {
+   "key": "c60",
+   "cat": "topologie",
+   "titre": "Dégénérescences du fullerène C₆₀",
+   "resume": "Pourquoi C₆₀ accepte-t-il jusqu'à six électrons ?",
+   "molecules": [
+    {
+     "mol": "c60",
+     "label": "fullerène C₆₀ (ligne de commande ; dessin 2D peu lisible)",
+     "extra": ""
+    }
+   ],
+   "problematique": "C₆₀ se réduit réversiblement jusqu'à C₆₀⁶⁻ ; K₃C₆₀ est supraconducteur (≈ 19 K).",
+   "hypotheses": [
+    "Approximation de Hückel sur la sphère : une orbitale p radiale par atome, mêmes β pour les 90 liaisons (on néglige la différence entre liaisons 6-6 et 5-6).",
+    "Haute symétrie (I_h) : niveaux fortement dégénérés (jusqu'à 9)."
+   ],
+   "questions": [
+    "Relever x et la dégénérescence de la HO et de la BV.",
+    "Combien d'électrons la BV peut-elle recevoir ?",
+    "Calculer l'écart HO–BV et le nombre de structures de Kekulé."
+   ],
+   "mise_en_oeuvre": [
+    "En ligne de commande (le calcul prend une trentaine de secondes) : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key c60 --out c60.json",
+    "Lire « dégénérescences » et « écart HO–BV » dans le tableau des descripteurs globaux."
+   ],
+   "tableau": {
+    "entetes": [
+     "niveau",
+     "x",
+     "dégénérescence"
+    ],
+    "lignes": [
+     [
+      "HO",
+      "0,618",
+      "5"
+     ],
+     [
+      "BV",
+      "−0,139",
+      "3"
+     ],
+     [
+      "écart HO–BV",
+      "0,757",
+      "—"
+     ],
+     [
+      "structures de Kekulé",
+      "12500",
+      "—"
+     ]
+    ]
+   },
+   "analyse": [
+    "HO à x = 0,618 (5 fois dégénérée, pleine : 10 e⁻), BV à x = −0,139 (3 fois dégénérée, vide), écart 0,76 |β|.",
+    "La BV triple, basse en énergie (x ≈ 0, presque non liante), peut recevoir 6 électrons : C₆₀⁶⁻. À moitié pleine (3 e⁻), elle donne la bande de conduction de K₃C₆₀.",
+    "K = 12500 structures de Kekulé (valeur connue : 12 500)."
+   ]
+  },
+  {
+   "key": "kekule",
+   "cat": "topologie",
+   "titre": "Nombre de structures de Kekulé",
+   "resume": "Le nombre de structures de résonance prédit-il la stabilité des benzénoïdes ?",
+   "molecules": [
+    {
+     "mol": "benzene",
+     "label": "benzène",
+     "extra": ""
+    },
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (C1–C8, C4a, C8a)",
+     "extra": ""
+    },
+    {
+     "mol": "anthracene",
+     "label": "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+     "extra": ""
+    },
+    {
+     "mol": "phenanthrene",
+     "label": "phénanthrène (C1–C10, C4a, C4b, C8a, C10a)",
+     "extra": ""
+    },
+    {
+     "mol": "triangulene",
+     "label": "triangulène C₂₂H₁₂ (non kékuléen)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Chimistes et graphistes comptent les structures de Kekulé : plus il y en a, plus la molécule serait stabilisée par résonance.",
+   "hypotheses": [
+    "K = nombre de couplages parfaits du graphe (façons de placer N/2 doubles liaisons sur tous les atomes).",
+    "Pour les benzénoïdes, ln K est corrélé à l'énergie de résonance."
+   ],
+   "questions": [
+    "Dénombrer à la main les structures de Kekulé du naphtalène, puis vérifier.",
+    "Comparer K et DE pour l'anthracène et le phénanthrène.",
+    "Le triangulène a K = 0 : que cela signifie-t-il ? Relever sa multiplicité."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : « structures de Kekulé », DE, « multiplicité ».",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key triangulene"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "K",
+     "DE (|β|)",
+     "multiplicité"
+    ],
+    "lignes": [
+     [
+      "benzène",
+      "2",
+      "2,000",
+      "1"
+     ],
+     [
+      "naphtalène (C1–C8, C4a, C8a)",
+      "3",
+      "3,683",
+      "1"
+     ],
+     [
+      "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+      "4",
+      "5,314",
+      "1"
+     ],
+     [
+      "phénanthrène (C1–C10, C4a, C4b, C8a, C10a)",
+      "5",
+      "5,448",
+      "1"
+     ],
+     [
+      "triangulène C₂₂H₁₂ (non kékuléen)",
+      "0",
+      "—",
+      "3"
+     ]
+    ]
+   },
+   "analyse": [
+    "K = 2, 3, 4, 5 pour le benzène, le naphtalène, l'anthracène et le phénanthrène ; phénanthrène (K = 5) plus stable que l'anthracène (K = 4), comme DE (5,448 contre 5,314).",
+    "Triangulène : K = 0, aucune structure à couche fermée ; Hückel donne deux OM non liantes à moitié pleines (multiplicité 3) : diradical non kékuléen, synthétisé seulement en 2017 sur surface."
+   ]
+  },
+  {
+   "key": "energie-graphe",
+   "cat": "topologie",
+   "titre": "Énergie de graphe et polynôme caractéristique",
+   "resume": "Peut-on estimer E_π sans diagonaliser ?",
+   "molecules": [
+    {
+     "mol": "naphtalene",
+     "label": "naphtalène (C1–C8, C4a, C8a)",
+     "extra": ""
+    },
+    {
+     "mol": "anthracene",
+     "label": "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+     "extra": ""
+    },
+    {
+     "mol": "phenanthrene",
+     "label": "phénanthrène (C1–C10, C4a, C4b, C8a, C10a)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Pour un hydrocarbure, la matrice de Hückel est la matrice d'adjacence du graphe : toute l'information est topologique.",
+   "hypotheses": [
+    "Énergie de graphe E_G = Σ |x_i| (Gutman). Pour un alternant neutre à couche fermée, la moitié des x_i sont positifs et occupés deux fois : E_G = E_π (en |β|).",
+    "Théorème de Sachs : les coefficients du polynôme caractéristique se lisent sur le graphe (coefficient de x^(N−2) = −nombre de liaisons)."
+   ],
+   "questions": [
+    "Relever E_π et E_G pour le naphtalène, l'anthracène, le phénanthrène. Vérifier l'égalité.",
+    "Relever le polynôme caractéristique du naphtalène ; vérifier que le coefficient de x⁸ vaut −11.",
+    "Classer les deux isomères C₁₄H₁₀ par E_G."
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : « énergie de graphe », « polynôme caractéristique ».",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key naphtalene"
+   ],
+   "tableau": {
+    "entetes": [
+     "molécule",
+     "E_π (β)",
+     "E_G",
+     "liaisons"
+    ],
+    "lignes": [
+     [
+      "naphtalène (C1–C8, C4a, C8a)",
+      "13,683",
+      "13,683",
+      "11"
+     ],
+     [
+      "anthracène (C1–C10, C4a, C8a, C9a, C10a)",
+      "19,314",
+      "19,314",
+      "16"
+     ],
+     [
+      "phénanthrène (C1–C10, C4a, C4b, C8a, C10a)",
+      "19,448",
+      "19,448",
+      "16"
+     ]
+    ]
+   },
+   "analyse": [
+    "E_G = E_π pour les trois alternants (13,68, 19,31, 19,45).",
+    "Phénanthrène (19,45) > anthracène (19,31) : le classement des isomères ne demande que le graphe.",
+    "Polynôme du naphtalène : x^10 − 11x^8 + 41x^6 − 65x^4 + 43x^2 − 9."
+   ]
+  },
+  {
+   "key": "indices-topologiques",
+   "cat": "topologie",
+   "titre": "Indices de Hosoya et de Randić : isomères du pentane",
+   "resume": "Relier un nombre calculé sur le graphe à une propriété physique.",
+   "molecules": [
+    {
+     "mol": "n_pentane",
+     "label": "n-pentane (squelette carboné)",
+     "extra": ""
+    },
+    {
+     "mol": "isopentane",
+     "label": "isopentane (2-méthylbutane, squelette)",
+     "extra": ""
+    },
+    {
+     "mol": "neopentane",
+     "label": "néopentane (2,2-diméthylpropane, squelette)",
+     "extra": ""
+    }
+   ],
+   "problematique": "Les trois isomères C₅H₁₂ bouent à 36, 28 et 9,5 °C : plus la molécule est ramifiée, plus elle est compacte et volatile. Un indice topologique peut-il ordonner ces valeurs ?",
+   "hypotheses": [
+    "Graphe du squelette carboné (sans H) ; aucune hypothèse électronique : ici, seule la topologie est utilisée (le « système π » n'a pas de sens chimique pour un alcane).",
+    "Indice de Hosoya Z : nombre de couplages ; indice de Randić χ = Σ (d_i d_j)^(−1/2)."
+   ],
+   "questions": [
+    "Calculer Z et χ pour les trois isomères (à la main pour Z, puis vérifier).",
+    "Tracer la température d'ébullition en fonction de χ.",
+    "Quelle est la limite de cette approche ?"
+   ],
+   "mise_en_oeuvre": [
+    "Panneau 5 : « indice de Hosoya Z » et « indice de Randić » (ignorer les autres descripteurs, sans objet ici).",
+    "En ligne de commande : python scripts/huckel.py examples/09_huckel/molecules_sujets.json --key isopentane"
+   ],
+   "tableau": {
+    "entetes": [
+     "isomère",
+     "Z",
+     "χ (Randić)",
+     "T_éb (°C)"
+    ],
+    "lignes": [
+     [
+      "n-pentane (squelette carboné)",
+      "8",
+      "2,414",
+      "36"
+     ],
+     [
+      "isopentane (2-méthylbutane, squelette)",
+      "7",
+      "2,270",
+      "28"
+     ],
+     [
+      "néopentane (2,2-diméthylpropane, squelette)",
+      "5",
+      "2,000",
+      "9,5"
+     ]
+    ]
+   },
+   "analyse": [
+    "Z = 8, 7, 5 et χ = 2,414, 2,270, 2,000 : les deux indices baissent avec la ramification, comme la température d'ébullition.",
+    "Corrélation qualitative sur une famille d'isomères ; elle ne remplace pas un modèle des interactions intermoléculaires (relations quantitatives structure-propriété, QSPR)."
+   ]
+  }
+ ],
+ "note": "Valeurs calculées par scripts/huckel.py (Hückel simple, paramètres de Streitwieser). Les valeurs expérimentales citées sont des ordres de grandeur de la littérature, à vérifier dans une source de référence avant un usage en examen."
+}

@@ -45,6 +45,7 @@ module par tâche, un Makefile d'une quarantaine de lignes, et une page HTML en 
 | `scripts/poscar2bind.py` | POSCAR / CIF / xyz → entrée bind 0D, 1D, 2D ou 3D (k-points, chemin de bandes, PDOS, COOP/HP, fragments) |
 | `scripts/bind2csv.py` | sorties bind → fichiers CSV et figure matplotlib (sans navigateur) |
 | `scripts/walsh_scan.py`, `scripts/gen_sto_table.py`, `scripts/i18n_extract.py` | diagrammes de Walsh, table des orbitales de Slater, textes à traduire |
+| `yaehmop_react/` | paquet Python : descripteurs de réactivité EHT au-dessus de bind (Löwdin, Wiberg/Mayer, Fukui, dual, DFT conceptuelle, polarisabilités, superdélocalisabilités, solides) ; voir [yaehmop_react/README.md](yaehmop_react/README.md) |
 | `examples/` | six TP sur les solides (chaîne H, fluor cubique, diamant, Na, Si, graphite), fragments (molécules et CO/Ni(100)), graphène 2D et TP Hückel π, avec fiches et résultats attendus |
 | `tests/` | tests de non-régression (fiches TP, 0D/1D/2D, fragments, Hückel π, isosurfaces, affichage dans Chrome) |
 | `deploy/` | mise en ligne sur un serveur (systemd, nginx/Apache, sauvegardes) |
@@ -437,6 +438,47 @@ séquences pédagogiques des quatre sujets du polycopié de L3 PC et exercices c
 adresse `/huckel?tp=fulvene&tab=fukui` ouvre une molécule et un onglet. `tests/check_huckel.js` (Node et jsdom)
 recalcule le corrigé et écrit `examples/09_huckel/resultats.json`.
 
+### Descripteurs Hückel simple (panneau 5 et `scripts/huckel.py`)
+
+Le panneau 5 de `/huckel` et la bibliothèque Python `scripts/huckel.py` (numpy ; matplotlib pour `--plot`, RDKit
+facultatif pour l'entrée SMILES) calculent les mêmes descripteurs, avec les mêmes paramètres :
+
+| Famille | Descripteurs |
+|---|---|
+| Énergies | x_i (ε = α + xβ), E_π, DE (référence : doubles liaisons et doublets localisés), DE/N_π, REPE de Hess–Schaad, écart HO–BV (en eV et λ avec β réglable), IP et EA (Koopmans) |
+| Populations | coefficients, matrice densité P, densités q, charges nettes Q = Z − q, ordres de liaison p et ordre total 1 + p, valence libre F, moment dipolaire π |
+| Réactivité locale | f⁻, f⁺, f⁰, descripteur dual Δf, superdélocalisabilités S_E, S_N, S_R, énergies de localisation de Wheland L⁺, L⁻, L·, polarisabilités atome-atome et liaison-liaison |
+| Réactivité globale | χ, μ, η, S, ω (si α est donné), nucléophilie relative à l'éthylène |
+| Radicaux | densité de spin (règle de Hund), multiplicité, couplages de McConnell a_H = Q ρ_C |
+| Topologie | règle 4n + 2 et de Baird, couche fermée, dégénérescences, polynôme caractéristique, structures de Kekulé, indices de Hosoya et de Randić, énergie de graphe |
+
+```
+python scripts/huckel.py molecule.json --out results.json --csv tab --plot        # tableaux, JSON, CSV, figure
+python scripts/huckel.py examples/09_huckel/molecules.json --key naphtalene        # catalogue de la page
+python scripts/huckel.py --smiles "c1ccncc1" --alpha -6.6 --beta -2.7              # RDKit requis
+```
+
+Format d'entrée : `{"name", "atoms": ["C", "N:", …] ou [{"type"|"symbol", "h", "Z", "k", "x", "y"}], "bonds": [[i, j]
+ou [i, j, k]] (à partir de 1), "charge", "n_pi"}` ; le format du catalogue de la page (`atomes`, `liaisons`) est
+accepté. Niveaux dégénérés : les densités sont toujours moyennées sur le niveau entier (jamais un vecteur arbitraire).
+Vérifications à chaque calcul : Σq = N_π, ΣQ = charge, P symétrique, P² = 2P en couche fermée.
+`tests/test_huckel.py` vérifie les cas de manuel (éthylène, allyle, butadiène, benzène, pyridine, acroléine,
+cyclobutadiène), les polarisabilités par différences finies et l'accord avec la page sur les 51 molécules du TP.
+
+**Limites.** Modèle π seul ; recouvrement et répulsion électronique négligés. Les valeurs absolues dépendent des
+paramètres h et k (et de α, β pour les grandeurs en eV) : seules les tendances relatives sont fiables. Exemple : le
+moment dipolaire π de l'azulène vaut 6,5 D en Hückel contre ≈ 1 D mesuré (bon sens, transfert de charge très
+surestimé). REPE : hydrocarbures neutres à couche fermée seulement ; polarisabilités : couche fermée seulement.
+
+### Sujets d'étude (`/huckel/sujets`)
+
+28 sujets pour la Licence, en six thèmes (énergies, populations, réactivité locale et globale, radicaux et RPE,
+aromaticité et topologie) : une page de présentation (`/huckel/sujets`) et une page par sujet
+(`/huckel/sujets/<clé>`) avec problématique, hypothèses, questions, mise en œuvre (les molécules s'ouvrent d'un clic
+dans `/huckel?mol=<clé>&panel=desc`), résultats et analyse. `scripts/huckel_sujets.py` calcule chaque valeur citée
+avec `scripts/huckel.py` et écrit `examples/09_huckel/sujets.json` et `molecules_sujets.json` (molécules dessinées par
+`scripts/huckel_molecules.py`, numérotation usuelle) ; le relancer après tout changement de paramètres.
+
 ## Diagrammes de Walsh (`/walsh`)
 
 Module « Diagrammes de Walsh : OM et géométrie moléculaire » (compte requis : chaque géométrie est un calcul bind).
@@ -546,12 +588,15 @@ Une page de résultats ouverte comme fichier, hors du serveur, ne propose que le
 | `scripts/eht-gui`, `share/eht_home.html`, `share/eht_gui.html`, `share/eht_editor.html`, `share/eht_space.html` | serveur (Python, bibliothèque standard), page d'accueil, formulaire, éditeur et espaces personnels |
 | `share/eht_admin.html`, `share/eht_teacher.html`, `share/eht_privacy.html`, `share/eht_author.html` | pages `/admin`, `/enseignant`, données personnelles et auteur |
 | `share/eht_huckel.html` | page `/huckel` : constructeur de systèmes π, eHT π et Hückel simple (calcul dans la page) |
+| `scripts/huckel.py` | Hückel simple en Python : descripteurs, JSON, CSV, figure, entrée SMILES |
+| `share/eht_huckel_sujets.html`, `scripts/huckel_sujets.py`, `scripts/huckel_molecules.py` | sujets d'étude `/huckel/sujets` et leurs données calculées |
 | `share/eht_walsh.html`, `scripts/walsh_scan.py` | page `/walsh` et calcul bind des géométries du balayage |
 | `share/i18n.js`, `share/i18n/`, `scripts/i18n_extract.py` | langues des pages du serveur |
 | `tests/run_tp.sh`, `tests/check_tp.py` | test de non-régression : calculs des fiches TP comparés aux corrigés |
 | `tests/check_dim.py` | test 0D / 1D / 2D de `poscar2bind.py` et de l'orientation des liaisons du COOP |
 | `tests/check_frag.py` | test de l'analyse par fragments (éthylène, CO/Ni(100), cristal de N₂) |
 | `tests/check_huckel.js` | recalcul du corrigé du TP Hückel π (Node et jsdom) |
+| `tests/test_huckel.py` | test de `scripts/huckel.py` : cas de manuel, différences finies, accord avec la page |
 | `tests/check_iso.js` | test des isosurfaces des orbitales (Node) |
 | `tests/check_pages.py` | test d'affichage des pages de résultats dans Chrome sans fenêtre |
 

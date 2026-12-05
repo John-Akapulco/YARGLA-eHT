@@ -86,6 +86,7 @@ if (!window.I18N) (function () {
 <header>
   <div class="nav"><a href="/">← <span data-l="fr">Accueil</span><span data-l="en">Home</span></a>
     <a href="/" onclick="if(history.length>1){history.back()}else{window.close();if(location.protocol!=='file:')setTimeout(function(){location.href='/'},300)}return false" title="Retour à la page précédente / Back to the previous page">↩ <span data-l="fr">Page précédente</span><span data-l="en">Previous page</span></a>
+    <a href="/huckel/sujets"><span data-l="fr">Sujets d'étude (Licence)</span><span data-l="en">Study topics (in French)</span></a>
     <a href="/calcul"><span data-l="fr">Calcul eHT complet (molécules, solides)</span><span data-l="en">Full eHT calculation (molecules, solids)</span></a></div>
   <h1><span data-l="fr">Méthode de Hückel : systèmes π et réactivité</span><span data-l="en">Hückel method: π systems and reactivity</span> <span style="font-weight:400;color:var(--text2);font-size:15px">· YARGLA-eHT</span></h1>
   <p><span data-l="fr">Dessinez le squelette d'une molécule plane : chaque atome porte une orbitale p perpendiculaire au plan. Les
@@ -211,6 +212,26 @@ if (!window.I18N) (function () {
       <div id="whtable" style="margin-top:6px"></div>
     </div>
   </div>
+</div>
+
+<div class="card" id="card-desc">
+  <h2 id="pdh"><span class="n">5</span><span data-l="fr">Descripteurs du système π (Hückel simple)</span><span data-l="en">π-system descriptors (simple Hückel)</span></h2>
+  <div class="bar">
+    <label id="d-alpha-lab">α (eV) <input type="number" id="d-alpha" step="0.1" placeholder="—" style="width:70px"></label>
+    <label id="d-beta-lab">β (eV) <input type="number" id="d-beta" step="0.1" value="-2.7" style="width:70px"></label>
+    <label id="d-q-lab">Q<sub>McConnell</sub> (mT) <input type="number" id="d-q" step="0.1" value="-2.3" style="width:70px"></label>
+    <button class="b" id="d-json"><span data-l="fr">Exporter JSON</span><span data-l="en">Export JSON</span></button>
+    <button class="b" id="d-csv"><span data-l="fr">Exporter CSV</span><span data-l="en">Export CSV</span></button>
+  </div>
+  <div id="descnote" class="help" style="margin-top:0"></div>
+  <div class="flex">
+    <div id="descglob"></div>
+    <div id="descbonds"></div>
+  </div>
+  <div id="descatoms" style="overflow-x:auto;margin-top:8px"></div>
+  <p class="help"><span data-l="fr">Unités : énergies en |β| (β &lt; 0, α = 0) sauf indication ; f, q, Q, ρ sans dimension ; L en |β| ; π en 1/|β|. Survolez un en-tête pour sa définition et sa méthode.
+    Même calcul en ligne de commande : <code>python scripts/huckel.py molecule.json --out r.json --plot</code>.</span><span data-l="en">Units: energies in |β| (β &lt; 0, α = 0) unless stated; f, q, Q, ρ dimensionless; L in |β|; π in 1/|β|. Hover a header for its definition and method.
+    Same calculation on the command line: <code>python scripts/huckel.py molecule.json --out r.json --plot</code>.</span></p>
 </div>
 
 <div class="card">
@@ -549,6 +570,283 @@ function ethyleneRef() {                                  // énergie π de l'é
   const c = ELEM.C, s = overlapPi(c, c, BOND), h = KWH * s * c.Hii;
   ETH = 2 * (c.Hii + h) / (1 + s);
   return ETH;
+}
+
+// ---------------------------------------------------------------- descripteurs du système π (Hückel simple)
+// même calcul que scripts/huckel.py (bibliothèque Python de référence, tests/test_huckel.py) : panneau 5
+const DESC = { alpha: null, beta: -2.7, Qmc: -2.3 };      // α (eV, facultatif), β « spectroscopique » (eV), McConnell (mT)
+// énergies de liaison de Hess et Schaad (1971), unités β : type (= ou −) et nombres de H des deux carbones
+const HESS = { "=21": 2.0000, "=20": 2.0000, "=11": 2.0699, "=10": 2.1083, "=00": 2.1716, "-11": 0.4660, "-10": 0.4362, "-00": 0.4358 };
+function levelsOf(x, tol = 1e-5) {                       // groupes d'OM dégénérées (x décroissants)
+  const out = [];
+  for (let k = 0; k < x.length;) { let j = k; while (j + 1 < x.length && Math.abs(x[j + 1] - x[k]) < tol) j++; out.push(Array.from({ length: j - k + 1 }, (_, t) => k + t)); k = j + 1; }
+  return out;
+}
+function hmoMatrix(E0, bonds) {
+  const A = E0.map((_, i) => E0.map((_, j) => i === j ? E0[i].h : 0));
+  for (const [i, j] of bonds) A[i][j] = A[j][i] = E0[i].sym === "C" ? E0[j].k : E0[j].sym === "C" ? E0[i].k : E0[i].k * E0[j].k;
+  return A;
+}
+function hmoEnergy(A, ne) {                               // E_π (coefficient de β) d'une matrice, ne électrons
+  if (!A.length) return ne === 0 ? 0 : null;
+  if (ne < 0 || ne > 2 * A.length) return null;
+  const w = jacobi(A).w.sort((a, b) => b - a), occ = fill(w, ne);
+  return w.reduce((s, e, k) => s + occ[k] * e, 0);
+}
+function countMatchings(n, nb, perfect) {                // structures de Kekulé (couplages parfaits) ou indice de Hosoya
+  if (n > 48) return null;
+  const memo = new Map();
+  const rec = m => {
+    if (m === 0n) return 1;
+    if (memo.has(m)) return memo.get(m);
+    let v = 0; while (!((m >> BigInt(v)) & 1n)) v++;
+    const rest = m & ~(1n << BigInt(v));
+    let t = perfect ? 0 : rec(rest);
+    for (const w of nb[v]) if ((rest >> BigInt(w)) & 1n) t += rec(rest & ~(1n << BigInt(w)));
+    memo.set(m, t); return t;
+  };
+  return rec((1n << BigInt(n)) - 1n);
+}
+function kekules(n, nb, cap = 500) {                     // couplages parfaits (listes de doubles liaisons)
+  const out = [];
+  const rec = (free, cur) => {
+    if (out.length >= cap) return;
+    let v = -1; for (let i = 0; i < n; i++) if (free[i]) { v = i; break; }
+    if (v < 0) { out.push(cur.slice()); return; }
+    for (const w of nb[v]) if (free[w]) { free[v] = free[w] = false; cur.push([v, w]); rec(free, cur); cur.pop(); free[v] = free[w] = true; }
+  };
+  rec(new Array(n).fill(true), []);
+  return out;
+}
+function charPoly(A) {                                   // det(x·1 − A) par Faddeev–LeVerrier, du degré n au degré 0
+  const n = A.length, coef = [1];
+  let Mk = A.map(r => r.map(() => 0));
+  for (let k = 1; k <= n; k++) {
+    Mk = A.map((r, i) => r.map((_, j) => r.reduce((s, a, l) => s + a * Mk[l][j], 0) + (i === j ? coef[k - 1] : 0)));
+    const t = A.reduce((s, r, i) => s + r.reduce((u, a, l) => u + a * Mk[l][i], 0), 0);
+    coef.push(-t / k);
+  }
+  return coef.map(c => Math.abs(c - Math.round(c)) < 1e-6 ? Math.round(c) : c);
+}
+// référence localisée : doubles liaisons isolées entre atomes à 1 e⁻ π, doublets et centres isolés pour le reste ;
+// les N_π électrons occupent ces niveaux par aufbau ; couplage de cardinal maximal le plus stable (DE minimale)
+function localizedRef(E0, bonds, A, ne, cap = 3000) {
+  const n = E0.length, nb = E0.map(() => []);
+  for (const [i, j] of bonds) if (E0[i].ne === 1 && E0[j].ne === 1) { nb[i].push(j); nb[j].push(i); }
+  let bestSize = 0, list = [], count = 0;
+  const rec = (v, used, cur) => {
+    if (++count > 200000 || list.length > cap) return;
+    if (v === n) { if (cur.length > bestSize) { bestSize = cur.length; list = [cur.slice()]; } else if (cur.length === bestSize) list.push(cur.slice()); return; }
+    if (cur.length + Math.floor((n - v) / 2) < bestSize) return;
+    if (used[v]) { rec(v + 1, used, cur); return; }
+    used[v] = true;
+    for (const w of nb[v]) if (w > v && !used[w]) { used[w] = true; cur.push([v, w]); rec(v + 1, used, cur); cur.pop(); used[w] = false; }
+    rec(v + 1, used, cur); used[v] = false;
+  };
+  rec(0, new Array(n).fill(false), []);
+  if (!list.length) list = [[]];
+  let best = null;
+  for (const Mt of list) {
+    const lv = [], paired = new Set();
+    for (const [i, j] of Mt) {
+      paired.add(i); paired.add(j);
+      const a = A[i][i], b = A[j][j], k = A[i][j], m = (a + b) / 2, d = Math.hypot((a - b) / 2, k);
+      lv.push(m + d, m - d);
+    }
+    for (let i = 0; i < n; i++) if (!paired.has(i)) lv.push(A[i][i]);
+    lv.sort((a, b) => b - a);
+    const o = fill(lv, ne), e = lv.reduce((s, x, k) => s + o[k] * x, 0);
+    if (!best || e > best.e) best = { e, M: Mt };
+  }
+  return best;
+}
+function hmoDescriptors(R) {
+  if (!R || R.error || R.units !== "beta") return null;
+  const at = M.atoms, n = at.length, E0 = at.map(a => ELEM[a.t]), ne = R.ne, charge = +$("charge").value || 0;
+  if (ne < 0 || ne > 2 * n) return null;
+  const A = hmoMatrix(E0, M.bonds), x = R.E, C = R.C, occ = R.occ;
+  const nb = at.map(() => []);
+  for (const [i, j] of M.bonds) { nb[i].push(j); nb[j].push(i); }
+  const lv = levelsOf(x), levOf = [];
+  lv.forEach(g => g.forEach(i => { levOf[i] = g; }));
+  // excès de spin α − β (règle de Hund, réparti sur le niveau dégénéré)
+  const spin = x.map(() => 0);
+  for (const g of lv) { const put = g.reduce((s, i) => s + occ[i], 0), unp = Math.min(put, 2 * g.length - put); g.forEach(i => { spin[i] = unp / g.length; }); }
+  let homo = -1, lumo = -1;
+  occ.forEach((o, k) => { if (o > 1e-9) homo = k; });
+  for (let k = 0; k < n; k++) if (occ[k] < 2 - 1e-9) { lumo = k; break; }
+  const xH = homo >= 0 ? x[homo] : null, xL = lumo >= 0 ? x[lumo] : null;
+  // 1. énergies
+  const Epi = R.Epi, ref = localizedRef(E0, M.bonds, A, ne), Eref = ref ? ref.e : null, DE = Eref === null ? null : Epi - Eref;
+  const gap = xH !== null && xL !== null ? xH - xL : null;
+  const gapEV = gap !== null && DESC.beta ? gap * Math.abs(DESC.beta) : null, lam = gapEV > 1e-9 ? 1239.842 / gapEV : null;
+  // 2. populations
+  const P = at.map((_, a) => at.map((_, b) => C.reduce((s, c, k) => s + occ[k] * c[a] * c[b], 0)));
+  const q = at.map((_, m) => P[m][m]), Q = at.map((_, m) => E0[m].ne - q[m]);
+  const p = M.bonds.map(([i, j]) => P[i][j]);
+  const F = at.map((_, m) => Math.sqrt(3) - nb[m].reduce((s, v) => s + P[m][v], 0));
+  // 3. réactivité locale : densités frontières moyennées sur le niveau dégénéré
+  const dens = k => k < 0 ? null : at.map((_, m) => levOf[k].reduce((s, i) => s + C[i][m] ** 2, 0) / levOf[k].length);
+  const fm = dens(homo), fp = dens(lumo);
+  const f0 = fm && fp ? fm.map((v, m) => (v + fp[m]) / 2) : null, dual = fm && fp ? fp.map((v, m) => v - fm[m]) : null;
+  const SE = R.Selec, SN = R.Snuc, SR = SE.map((v, m) => (v + SN[m]) / 2);
+  const resid = (m, nel) => {
+    const keep = at.map((_, i) => i).filter(i => i !== m);
+    const e = hmoEnergy(keep.map(i => keep.map(j => A[i][j])), nel);
+    return e === null ? null : Epi - e;
+  };
+  const Lp = at.map((_, m) => resid(m, ne - 2)), Lm = at.map((_, m) => resid(m, ne)), Lr = at.map((_, m) => resid(m, ne - 1));
+  const closed = occ.every(o => Math.abs(o) < 1e-9 || Math.abs(o - 2) < 1e-9) && gap !== null && gap > 1e-3;
+  let polSelf = null, polBond = null;
+  if (closed) {
+    const oi = x.map((_, k) => k).filter(k => occ[k] > 1), va = x.map((_, k) => k).filter(k => occ[k] < 1);
+    polSelf = at.map((_, m) => oi.reduce((s, i) => s + va.reduce((t, a) => t + 4 * (C[i][m] * C[a][m]) ** 2 / (x[i] - x[a]), 0), 0));
+    polBond = M.bonds.map(([u, v]) => oi.reduce((s, i) => s + va.reduce((t, a) => t + 2 * (C[a][u] * C[i][v] + C[i][u] * C[a][v]) ** 2 / (x[i] - x[a]), 0), 0));
+  }
+  // 4. réactivité globale (Koopmans) : IP = −α − x_HO β, EA = −α − x_BV β ; sans α, valeurs « −α + v|β| »
+  let G = null;
+  if (xH !== null && xL !== null) {
+    const inEV = DESC.alpha !== null && !!DESC.beta, b = inEV ? Math.abs(DESC.beta) : 1, a0 = inEV ? -DESC.alpha : 0;
+    const IP = a0 + xH * b, EA = a0 + xL * b, chi = (IP + EA) / 2, eta = (IP - EA) / 2;
+    G = { inEV, IP, EA, chi, mu: -chi, eta, S: eta > 1e-9 ? 1 / (2 * eta) : null, omega: inEV && eta > 1e-9 ? chi * chi / (2 * eta) : null, nuc: (xH - 1) * b };
+  }
+  // 5. radicaux
+  const rho = at.map((_, m) => C.reduce((s, c, k) => s + spin[k] * c[m] * c[m], 0));
+  const mult = Math.round(spin.reduce((s, v) => s + v, 0)) + 1;
+  const hfc = at.map((a, m) => a.t === "C" && nb[m].length <= 2 ? DESC.Qmc * rho[m] : null);
+  // 6. aromaticité et topologie
+  const comps = components(n, M.bonds), rings = M.bonds.length - n + comps.length;
+  let arom;
+  if (rings === 1 && comps.length === 1 && M.bonds.length === n)
+    arom = ne % 4 === 2 ? [tr(`monocycle à ${ne} e⁻ π (4n+2) : aromatique ; antiaromatique à l'état triplet (Baird)`, `monocycle with ${ne} π e⁻ (4n+2): aromatic; antiaromatic in the triplet state (Baird)`), "+"]
+      : ne % 4 === 0 ? [tr(`monocycle à ${ne} e⁻ π (4n) : antiaromatique ; aromatique à l'état triplet (Baird)`, `monocycle with ${ne} π e⁻ (4n): antiaromatic; aromatic in the triplet state (Baird)`), "−"]
+      : [tr("nombre impair d'électrons π : règle non applicable", "odd number of π electrons: rule not applicable"), ""];
+  else arom = rings === 0 ? [tr("acyclique : non applicable", "acyclic: not applicable"), ""] : [tr(`${rings} cycles : règle 4n+2 non applicable (voir DE, REPE)`, `${rings} rings: 4n+2 rule not applicable (see DE, REPE)`), ""];
+  const bin = at.map((_, i) => at.map((_, j) => nb[i].includes(j) ? 1 : 0));
+  const Eg = n ? jacobi(bin).w.reduce((s, v) => s + Math.abs(v), 0) : 0;
+  const randic = M.bonds.reduce((s, [i, j]) => s + 1 / Math.sqrt(nb[i].length * nb[j].length), 0);
+  const nK = countMatchings(n, nb, true), hos = countMatchings(n, nb, false);
+  const poly = n <= 30 ? charPoly(A) : null;
+  let REPE = null;
+  if (charge === 0 && closed && nK && at.every(a => a.t === "C")) {
+    const ks = kekules(n, nb);
+    let tot = 0, ok = true;
+    for (const K of ks) {
+      const dbl = new Set(K.map(([i, j]) => Math.min(i, j) + "-" + Math.max(i, j)));
+      for (const [i, j] of M.bonds) {
+        const h = [3 - nb[i].length, 3 - nb[j].length].sort((a, b) => b - a);
+        const v = HESS[(dbl.has(Math.min(i, j) + "-" + Math.max(i, j)) ? "=" : "-") + h.join("")];
+        if (v === undefined) ok = false; else tot += v;
+      }
+    }
+    if (ok && ks.length) REPE = (Epi - tot / ks.length) / ne;
+  }
+  // vérifications internes
+  const sq = q.reduce((s, v) => s + v, 0), sQ = Q.reduce((s, v) => s + v, 0);
+  let p2 = null;
+  if (occ.every(o => Math.abs(o) < 1e-9 || Math.abs(o - 2) < 1e-9)) p2 = Math.max(0, ...P.map((r, i) => Math.max(...r.map((_, j) => Math.abs(r.reduce((s, v, k) => s + v * P[k][j], 0) - 2 * P[i][j])))));
+  const checks = { sum_q: Math.abs(sq - ne) < 1e-6, sum_Q: Math.abs(sQ - charge) < 1e-6, P_symmetric: true, P2_eq_2P: p2 === null ? null : p2 < 1e-6 };
+  return { n, ne, charge, x, occ, homo, lumo, lv, Epi, Eref, DE, DEe: DE === null || !ne ? null : DE / ne, REPE, gap, gapEV, lam, P, q, Q, p, F,
+           fm, fp, f0, dual, SE, SN, SR, Lp, Lm, Lr, closed, polSelf, polBond, G, rho, mult, hfc, arom, rings, Eg, randic, nK, hos, poly, checks, mu: R.mu };
+}
+function polyStr(c) {
+  const n = c.length - 1;
+  const s = c.map((a, d) => {
+    if (Math.abs(a) < 1e-9) return "";
+    const pw = n - d, aa = Math.abs(a), num = aa === 1 && pw ? "" : (Number.isInteger(aa) ? String(aa) : fmt(aa, 3));
+    return (a < 0 ? " − " : " + ") + num + (pw === 0 ? "" : pw === 1 ? "x" : `x<sup>${pw}</sup>`);
+  }).join("");
+  return s.replace(/^ \+ /, "").replace(/^ − /, "−");
+}
+function drawDesc() {
+  const D = S.desc = hmoDescriptors(RES);
+  ["descglob", "descatoms", "descbonds"].forEach(id => { $(id).innerHTML = ""; });
+  if (!D) {
+    $("descnote").innerHTML = RES && !RES.error && RES.units !== "beta" ? tr("Ces descripteurs sont définis en <b>Hückel simple</b> : choisissez « Hückel simple » au-dessus du diagramme (panneau 2).",
+      "These descriptors are defined in <b>simple Hückel</b>: choose “simple Hückel” above the diagram (panel 2).") : "";
+    return;
+  }
+  $("descnote").innerHTML = "";
+  const f3 = v => v === null || v === undefined ? "—" : fmt(v, 3), lab = m => `${elab(M.atoms[m].t)}${m + 1}`, G = D.G;
+  const glob = [
+    ["d_epi", "E<sub>π</sub>", `${D.ne}α + ${fmt(D.Epi, 3)}β`],
+    ["d_eref", tr("E<sub>π</sub> localisée (référence)", "localized E<sub>π</sub> (reference)"), D.Eref === null ? "—" : `${D.ne}α + ${fmt(D.Eref, 3)}β`],
+    ["d_de", tr("DE (délocalisation)", "DE (delocalization)"), D.DE === null ? "—" : `${fmt(D.DE, 3)} |β|`],
+    ["d_dee", tr("DE par électron π", "DE per π electron"), D.DEe === null ? "—" : `${fmt(D.DEe, 3)} |β|`],
+    ["d_repe", "REPE (Hess–Schaad)", D.REPE === null ? "—" : `${fmt(D.REPE, 3)} |β|`],
+    ["d_gap", tr("écart HO–BV", "HOMO–LUMO gap"), D.gap === null ? "—" : `${fmt(D.gap, 3)} |β|` + (D.lam ? ` = ${fmt(D.gapEV, 2)} eV, λ ≈ ${fmt(D.lam, 0)} nm` : "")],
+  ];
+  if (G) {
+    const rel = (v, s = "+") => G.inEV ? `${fmt(v, 2)} eV` : `−α ${v < 0 ? "−" : "+"} ${fmt(Math.abs(v), 3)}|β|`;
+    glob.push(["d_ip", "IP (Koopmans)", rel(G.IP)], ["d_ea", "EA (Koopmans)", rel(G.EA)], ["d_chi", tr("χ électronégativité", "χ electronegativity"), rel(G.chi)],
+      ["d_mu", tr("μ potentiel chimique", "μ chemical potential"), G.inEV ? `${fmt(G.mu, 2)} eV` : `α ${G.mu < 0 ? "−" : "+"} ${fmt(Math.abs(G.mu), 3)}|β|`],
+      ["d_eta", tr("η dureté", "η hardness"), G.inEV ? `${fmt(G.eta, 2)} eV` : `${fmt(G.eta, 3)} |β|`],
+      ["d_soft", tr("S mollesse = 1/(2η)", "S softness = 1/(2η)"), G.S === null ? "—" : G.inEV ? `${fmt(G.S, 3)} eV⁻¹` : `${fmt(G.S, 3)} |β|⁻¹`],
+      ["d_omega", tr("ω électrophilie", "ω electrophilicity"), G.omega === null ? tr("— (donner α)", "— (give α)") : `${fmt(G.omega, 2)} eV`],
+      ["d_nuc", tr("nucléophilie (réf. éthylène)", "nucleophilicity (ref. ethylene)"), G.inEV ? `${fmt(G.nuc, 2)} eV` : `${fmt(G.nuc, 3)} |β|`]);
+  }
+  glob.push(["d_mult", tr("multiplicité (Hund)", "multiplicity (Hund)"), `${D.mult}` + (D.closed ? tr(" · couche fermée", " · closed shell") : tr(" · couche ouverte", " · open shell"))],
+    ["d_arom", tr("règle de Hückel", "Hückel rule"), D.arom[0]],
+    ["d_deg", tr("dégénérescences", "degeneracies"), D.lv.filter(g => g.length > 1).map(g => `x = ${fmt(D.x[g[0]], 3)} (×${g.length})`).join(", ") || tr("aucune", "none")],
+    ["d_poly", tr("polynôme caractéristique", "characteristic polynomial"), D.poly ? polyStr(D.poly) : "—"],
+    ["d_kek", tr("structures de Kekulé", "Kekulé structures"), D.nK === null ? "—" : String(D.nK)],
+    ["d_hos", tr("indice de Hosoya Z", "Hosoya index Z"), D.hos === null ? "—" : String(D.hos)],
+    ["d_randic", tr("indice de Randić", "Randić index"), fmt(D.randic, 3)],
+    ["d_eg", tr("énergie de graphe", "graph energy"), fmt(D.Eg, 3)]);
+  if (D.mu) glob.push(["mu", tr("moment dipolaire π", "π dipole moment"), `${fmt(D.mu.D, 2)} D`]);
+  const bad = Object.entries(D.checks).filter(([, v]) => v === false).map(([k]) => k);
+  glob.push(["d_checks", tr("vérifications internes", "internal checks"), bad.length ? `<span style="color:var(--neg)">${tr("échec", "failed")} : ${bad.join(", ")}</span>` :
+    tr("Σq = N<sub>π</sub>, ΣQ = charge, P symétrique", "Σq = N<sub>π</sub>, ΣQ = charge, symmetric P") + (D.checks.P2_eq_2P ? ", P² = 2P" : "") + " ✓"]);
+  $("descglob").innerHTML = `<table><tr><th class="l" colspan="2">${tr("Descripteurs globaux", "Global descriptors")}</th></tr>` +
+    glob.map(([k, l, v]) => `<tr><td class="l tiptext"${dtipK(k)}>${l}</td><td class="l">${v}</td></tr>`).join("") + "</table>";
+  const cols = [["atom", tr("atome", "atom")], ["q_rho", "q"], ["q", "Q"], ["F", "F"], ["d_fm", "f<sup>−</sup>"], ["d_fp", "f<sup>+</sup>"], ["d_f0", "f<sup>0</sup>"],
+    ["d_dual", "Δf"], ["Selec", "S<sub>E</sub>"], ["Snuc", "S<sub>N</sub>"], ["d_sr", "S<sub>R</sub>"], ["d_lp", "L<sup>+</sup>"], ["d_lm", "L<sup>−</sup>"], ["d_lr", "L<sup>·</sup>"],
+    ["d_pol", "π<sub>μμ</sub>"]];
+  const open = D.mult > 1;
+  if (open) cols.push(["d_rho", "ρ<sub>spin</sub>"], ["d_hfc", "a<sub>H</sub> (mT)"]);
+  const best = (v, sgn = 1) => v ? v.reduce((b, x, m) => M.atoms[m].t === "C" && (b < 0 || sgn * x > sgn * v[b] + 1e-9) ? m : b, -1) : -1;
+  const hi = { d_fm: best(D.fm), d_fp: best(D.fp), d_dual: -1, Selec: best(D.SE), Snuc: best(D.SN), d_lp: best(D.Lp, -1), d_lm: best(D.Lm, -1), d_lr: best(D.Lr, -1), F: best(D.F) };
+  const val = (k, m) => ({ atom: lab(m), q_rho: f3(D.q[m]), q: f3(D.Q[m]), F: f3(D.F[m]), d_fm: f3(D.fm && D.fm[m]), d_fp: f3(D.fp && D.fp[m]), d_f0: f3(D.f0 && D.f0[m]),
+    d_dual: f3(D.dual && D.dual[m]), Selec: f3(D.SE[m]), Snuc: f3(D.SN[m]), d_sr: f3(D.SR[m]), d_lp: f3(D.Lp[m]), d_lm: f3(D.Lm[m]), d_lr: f3(D.Lr[m]),
+    d_pol: f3(D.polSelf && D.polSelf[m]), d_rho: f3(D.rho[m]), d_hfc: D.hfc[m] === null ? "—" : fmt(D.hfc[m], 2) })[k];
+  $("descatoms").innerHTML = `<table><tr>${cols.map(([k, l], c) => `<th class="${c ? "" : "l "}tiptext"${dtipK(k)}>${l}</th>`).join("")}</tr>` +
+    M.atoms.map((_, m) => `<tr>${cols.map(([k], c) => `<td${c ? "" : ' class="l"'}${hi[k] === m ? ' style="font-weight:700"' : ""}>${val(k, m)}</td>`).join("")}</tr>`).join("") + "</table>" +
+    `<p class="help">${tr("En gras : site carboné privilégié pour chaque indice (plus grand f, S, F ; plus petite énergie de localisation L).", "Bold: preferred carbon site for each index (largest f, S, F; smallest localization energy L).")}</p>`;
+  $("descbonds").innerHTML = `<table><tr><th class="l tiptext"${dtipK("bond")}>${tr("liaison", "bond")}</th><th class="tiptext"${dtipK("pij")}>p<sub>μν</sub></th><th class="tiptext"${dtipK("d_tbo")}>${tr("ordre total", "total order")}</th><th class="tiptext"${dtipK("d_polb")}>π<sub>μν,μν</sub></th></tr>` +
+    M.bonds.map(([i, j], b) => `<tr><td class="l">${lab(i)}–${lab(j)}</td><td>${f3(D.p[b])}</td><td>${f3(1 + D.p[b])}</td><td>${f3(D.polBond && D.polBond[b])}</td></tr>`).join("") + "</table>";
+}
+function descExport(kind) {
+  const D = S.desc; if (!D) return;
+  const lab = m => `${ELEM[M.atoms[m].t].sym}${m + 1}`, r = v => v === null || v === undefined ? null : Math.round(v * 1e6) / 1e6, rv = a => a ? a.map(r) : null;
+  const name = ($("tplib").value || $("tpl").value || "molecule");
+  let blob, fn;
+  if (kind === "json") {
+    const o = { name, method: "Hückel simple (α = 0, |β| = 1, β < 0)", index_base: 1, n: D.n, n_pi: D.ne, charge: D.charge,
+      atoms: M.atoms.map((a, m) => ({ label: lab(m), type: a.t, h: ELEM[a.t].h, Z: ELEM[a.t].ne, x: r(a.x), y: r(a.y) })),
+      bonds: M.bonds.map(([i, j]) => [i + 1, j + 1]),
+      orbital_energies: rv(D.x), occupations: rv(D.occ), homo: D.homo + 1, lumo: D.lumo + 1, C: RES.C.map(rv),
+      E_pi: r(D.Epi), E_ref: r(D.Eref), DE: r(D.DE), DE_per_electron: r(D.DEe), REPE: r(D.REPE), gap: r(D.gap), gap_eV: r(D.gapEV), lambda_nm: r(D.lam),
+      global_reactivity: D.G ? Object.fromEntries(Object.entries(D.G).map(([k, v]) => [k, typeof v === "number" ? r(v) : v])) : null,
+      params: { alpha_eV: DESC.alpha, beta_eV: DESC.beta, mcconnell_Q_mT: DESC.Qmc },
+      P: D.P.map(rv), q: rv(D.q), Q: rv(D.Q), p: rv(D.p), total_bond_order: rv(D.p.map(v => 1 + v)), free_valence: rv(D.F), dipole_pi_D: D.mu ? r(D.mu.D) : null,
+      f_minus: rv(D.fm), f_plus: rv(D.fp), f_zero: rv(D.f0), dual: rv(D.dual), S_E: rv(D.SE), S_N: rv(D.SN), S_R: rv(D.SR),
+      L_plus: rv(D.Lp), L_minus: rv(D.Lm), L_rad: rv(D.Lr), pol_self: rv(D.polSelf), pol_bond: rv(D.polBond),
+      spin_density: rv(D.rho), multiplicity: D.mult, hyperfine_McConnell_mT: rv(D.hfc),
+      aromaticity_rule: D.arom[0], closed_shell: D.closed, degeneracies: D.lv.map(g => [r(D.x[g[0]]), g.length]), char_poly: D.poly,
+      n_kekule: D.nK, hosoya_index: D.hos, randic_index: r(D.randic), graph_energy: r(D.Eg), checks: D.checks };
+    blob = new Blob([JSON.stringify(o, null, 1)], { type: "application/json" }); fn = `${name}_huckel.json`;
+  } else {
+    const head = ["atome", "q", "Q", "F", "f-", "f+", "f0", "df", "S_E", "S_N", "S_R", "L+", "L-", "L.", "pi_mumu", "rho_spin"];
+    const g = (a, m) => a ? r(a[m]) : "";
+    const rows = M.atoms.map((_, m) => [lab(m), r(D.q[m]), r(D.Q[m]), r(D.F[m]), g(D.fm, m), g(D.fp, m), g(D.f0, m), g(D.dual, m), r(D.SE[m]), r(D.SN[m]), r(D.SR[m]),
+      g(D.Lp, m), g(D.Lm, m), g(D.Lr, m), g(D.polSelf, m), r(D.rho[m])]);
+    const bonds = M.bonds.map(([i, j], b) => [`${lab(i)}-${lab(j)}`, r(D.p[b]), r(1 + D.p[b]), D.polBond ? r(D.polBond[b]) : ""]);
+    const csv = [head, ...rows].map(x => x.map(v => v === null ? "" : v).join(",")).join("\n") + "\n\n" +
+      [["liaison", "p", "ordre_total", "pi_liaison"], ...bonds].map(x => x.join(",")).join("\n") + "\n";
+    blob = new Blob([csv], { type: "text/csv" }); fn = `${name}_huckel.csv`;
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 
 // ---------------------------------------------------------------- géométrie du constructeur
@@ -933,8 +1231,8 @@ function drawResults() {
   $("motable").innerHTML = ""; $("mosel").innerHTML = ""; $("warn").innerHTML = ""; $("propsvg").innerHTML = ""; $("proptable").innerHTML = "";
   $("methodnote").textContent = S.method === "hmo" ? tr("énergies E = α + xβ (β < 0)", "energies E = α + xβ (β < 0)")
     : tr("Slater p_π, Wolfsberg–Helmholz, HC = SCE ; énergies en eV", "Slater p_π, Wolfsberg–Helmholz, HC = SCE; energies in eV");
-  if (!R) { $("summary").textContent = tr("Dessinez une molécule.", "Draw a molecule."); return; }
-  if (R.error) { $("summary").textContent = R.error; return; }
+  if (!R) { $("summary").textContent = tr("Dessinez une molécule.", "Draw a molecule."); drawDesc(); return; }
+  if (R.error) { $("summary").textContent = R.error; drawDesc(); return; }
   const warn = [];
   if (R.ne > 2 * R.n || R.ne < 0) warn.push(tr("Nombre d'électrons π impossible pour ce système : vérifiez la charge.", "Impossible number of π electrons for this system: check the charge."));
   const iso = M.atoms.map((_, i) => i).filter(i => !M.bonds.some(([a, b]) => a === i || b === i));
@@ -964,6 +1262,7 @@ function drawResults() {
   drawFrontMOs(R);
   $("whsvg").innerHTML = ""; $("whnote").innerHTML = ""; $("whtable").innerHTML = "";
   drawWH(R, el("svg", { width: 460, height: 340 }, $("whsvg")));
+  drawDesc();
 }
 // panneau 3, onglets « Orbitales frontières » et « Indices de Fukui » : HO et BV dessinées comme au panneau 2
 // (même vue 3D, mêmes lobes ou isosurfaces) ; elles tournent avec le dessin du panneau 2
@@ -1601,6 +1900,126 @@ const TIPS = {
           "The largest S^nuc among the carbons points to the site of nucleophilic substitution (lab: amination of imidazoles).",
           "Simple Hückel only; a nonbonding MO (x = 0) is left out of the sum."]],
   // ---- panneau 4 : applications, Woodward–Hoffmann
+  // ---- panneau 5 : descripteurs (Hückel simple)
+  pdesc: [["Descripteurs du système π en Hückel simple (α = 0, |β| = 1, β < 0), calculés avec la même méthode que la bibliothèque Python scripts/huckel.py (tests sur les 51 molécules du TP).",
+           "Énergies, populations, réactivité locale (Fukui, superdélocalisabilité, Wheland, polarisabilités), réactivité globale (DFT conceptuelle, théorème de Koopmans), radicaux (densité de spin, McConnell), aromaticité et topologie du graphe.",
+           "Modèle π seul, sans recouvrement ni répulsion électronique : les valeurs absolues dépendent des paramètres h et k ; seules les tendances relatives (entre sites, entre molécules voisines) sont fiables."],
+          ["π-system descriptors in simple Hückel (α = 0, |β| = 1, β < 0), computed with the same method as the Python library scripts/huckel.py (tested on the 51 lab molecules).",
+           "Energies, populations, local reactivity (Fukui, superdelocalizability, Wheland, polarizabilities), global reactivity (conceptual DFT, Koopmans' theorem), radicals (spin density, McConnell), aromaticity and graph topology.",
+           "π-only model, without overlap or electron repulsion: absolute values depend on the h and k parameters; only relative trends (between sites, between related molecules) are reliable."]],
+  d_alpha: [["α en eV (facultatif) : intégrale coulombienne du carbone. Si elle est donnée (avec β), IP, EA, χ, μ, η, ω et la nucléophilie sont exprimés en eV ; sinon, IP, EA et χ s'écrivent −α + v|β| et ω est omis.",
+             "Valeur usuelle pour un C 2p_π : α ≈ −6,6 eV (ordre de grandeur, choisie pour reproduire des potentiels d'ionisation)."],
+            ["α in eV (optional): the carbon Coulomb integral. If given (with β), IP, EA, χ, μ, η, ω and nucleophilicity are expressed in eV; otherwise IP, EA and χ are written −α + v|β| and ω is omitted.",
+             "A common value for a C 2p_π: α ≈ −6.6 eV (order of magnitude, chosen to reproduce ionization potentials)."]],
+  d_beta: [["β en eV (négatif) : convertit l'écart HO–BV (en |β|) en énergie de transition π→π* et en longueur d'onde λ = 1239,84 / ΔE(eV) nm, et donne les descripteurs globaux en eV si α est donné.",
+            "La valeur « spectroscopique » (≈ −2,4 à −3 eV) diffère de la valeur « thermochimique » (≈ −0,7 à −0,8 eV, tirée des énergies de résonance) : β n'est pas transférable d'une propriété à l'autre."],
+           ["β in eV (negative): converts the HOMO–LUMO gap (in |β|) into a π→π* transition energy and a wavelength λ = 1239.84 / ΔE(eV) nm, and gives the global descriptors in eV if α is given.",
+            "The “spectroscopic” value (≈ −2.4 to −3 eV) differs from the “thermochemical” one (≈ −0.7 to −0.8 eV, from resonance energies): β is not transferable from one property to another."]],
+  d_qmc: [["Constante de McConnell Q (mT) : couplage hyperfin d'un proton porté par un carbone π, a_H = Q ρ_C (ρ_C densité de spin π du carbone). Q ≈ −2,3 mT (radicaux aromatiques ; valeurs de −2,2 à −2,7 mT selon les auteurs)."],
+          ["McConnell constant Q (mT): hyperfine coupling of a proton carried by a π carbon, a_H = Q ρ_C (ρ_C π spin density of the carbon). Q ≈ −2.3 mT (aromatic radicals; −2.2 to −2.7 mT depending on the authors)."]],
+  d_json: [["Télécharge tous les descripteurs au format JSON (atomes numérotés à partir de 1) : niveaux, coefficients, matrice densité, tableaux par atome et par liaison, descripteurs globaux, paramètres. Même structure que la sortie de scripts/huckel.py --out."],
+           ["Downloads all descriptors as JSON (atoms numbered from 1): levels, coefficients, density matrix, per-atom and per-bond tables, global descriptors, parameters. Same structure as the output of scripts/huckel.py --out."]],
+  d_csv: [["Télécharge le tableau par atome puis le tableau par liaison au format CSV (tableur)."], ["Downloads the per-atom table then the per-bond table as CSV (spreadsheet)."]],
+  d_epi: [["Énergie π totale E_π = Σ_i n_i (α + x_i β) = N_π α + (Σ_i n_i x_i) β, somme sur les OM occupées (n_i = 2, 1 ou une fraction pour un niveau dégénéré partiellement rempli)."],
+          ["Total π energy E_π = Σ_i n_i (α + x_i β) = N_π α + (Σ_i n_i x_i) β, summed over the occupied MOs (n_i = 2, 1 or a fraction for a partially filled degenerate level)."]],
+  d_eref: [["Énergie π de la structure localisée de référence : doubles liaisons isolées (éthylène x = ±1, C=O x = 1,618 et −0,618 avec h_O = 1, C=N…) sur les atomes à 1 électron π, doublets libres isolés (énergie α + h_X β) sur les atomes à 2 électrons π, centres isolés (énergie α + h β) pour les autres.",
+             "Méthode : on cherche les couplages de cardinal maximal entre atomes à 1 électron π, on place les N_π électrons sur les niveaux localisés (aufbau) et on garde la référence la plus stable (estimation prudente de DE).",
+             "Ex. : butadiène → 2 éthylènes (4β) ; acroléine → éthylène + méthanal ; cation allyle → éthylène + centre vide ; pyrrole → 2 éthylènes + doublet de N (h_N = 1,5)."],
+            ["π energy of the localized reference structure: isolated double bonds (ethylene x = ±1, C=O x = 1.618 and −0.618 with h_O = 1, C=N…) on the atoms with 1 π electron, isolated lone pairs (energy α + h_X β) on the atoms with 2 π electrons, isolated centers (energy α + h β) for the others.",
+             "Method: the maximum-cardinality matchings between atoms with 1 π electron are found, the N_π electrons are put on the localized levels (aufbau) and the most stable reference is kept (conservative estimate of DE).",
+             "E.g.: butadiene → 2 ethylenes (4β); acrolein → ethylene + formaldehyde; allyl cation → ethylene + empty center; pyrrole → 2 ethylenes + N lone pair (h_N = 1.5)."]],
+  d_de: [["Énergie de délocalisation DE = E_π − E_π(référence localisée), en |β| : stabilisation due à la délocalisation des électrons π sur tout le système (DE > 0 : stabilisante, car β < 0).",
+          "Valeurs de manuel : butadiène 0,472 ; allyle (cation, radical, anion) 0,828 ; benzène 2,000 ; naphtalène 3,683.",
+          "Limite : DE dépend de la référence choisie ; elle croît avec la taille du système et ne mesure donc pas à elle seule l'aromaticité (voir DE par électron et REPE)."],
+         ["Delocalization energy DE = E_π − E_π(localized reference), in |β|: stabilization due to the delocalization of the π electrons over the whole system (DE > 0: stabilizing, since β < 0).",
+          "Textbook values: butadiene 0.472; allyl (cation, radical, anion) 0.828; benzene 2.000; naphthalene 3.683.",
+          "Limitation: DE depends on the chosen reference; it grows with the size of the system and therefore does not measure aromaticity on its own (see DE per electron and REPE)."]],
+  d_dee: [["DE / N_π : énergie de délocalisation par électron π, pour comparer des systèmes de tailles différentes (benzène : 0,333 ; butadiène : 0,118)."],
+          ["DE / N_π: delocalization energy per π electron, to compare systems of different sizes (benzene: 0.333; butadiene: 0.118)."]],
+  d_repe: [["REPE de Hess et Schaad (J. Am. Chem. Soc. 1971, 93, 305) : énergie de résonance par électron π, relative à un polyène de référence dont les énergies de liaison dépendent du type de liaison (=CH–CH= 0,4660 ; HC=CH 2,0699 ; C=C 2,1716… en β).",
+            "REPE = (E_π − Σ E_liaisons) / N_π, la somme étant moyennée sur les structures de Kekulé. Lecture : > 0,01 aromatique (benzène 0,065), ≈ 0 non aromatique (polyènes, par construction), < −0,01 antiaromatique (pentalène).",
+            "Calculée ici pour les hydrocarbures neutres à couche fermée ayant au moins une structure de Kekulé ; sinon « — »."],
+           ["Hess–Schaad REPE (J. Am. Chem. Soc. 1971, 93, 305): resonance energy per π electron, relative to a reference polyene whose bond energies depend on the bond type (=CH–CH= 0.4660; HC=CH 2.0699; C=C 2.1716… in β).",
+            "REPE = (E_π − Σ E_bonds) / N_π, the sum being averaged over the Kekulé structures. Reading: > 0.01 aromatic (benzene 0.065), ≈ 0 non-aromatic (polyenes, by construction), < −0.01 antiaromatic (pentalene).",
+            "Computed here for neutral closed-shell hydrocarbons having at least one Kekulé structure; otherwise “—”."]],
+  d_gap: [["Écart HO–BV (x_HO − x_BV)|β| : estimation de l'énergie de la première transition π→π* (orbitales figées, sans interaction électronique).",
+           "Conversion avec le β donné ci-dessus : ΔE (eV) = écart × |β| et λ = 1239,84 / ΔE nm. Les tendances (polyènes plus longs → λ plus grande) sont bonnes ; les valeurs absolues dépendent du β choisi.",
+           "Couche ouverte (radical, niveau dégénéré partiellement rempli) : HO et BV appartiennent au même niveau, écart nul."],
+          ["HOMO–LUMO gap (x_HOMO − x_LUMO)|β|: estimate of the first π→π* transition energy (frozen orbitals, no electron interaction).",
+           "Conversion with the β given above: ΔE (eV) = gap × |β| and λ = 1239.84 / ΔE nm. Trends (longer polyenes → larger λ) are good; absolute values depend on the chosen β.",
+           "Open shell (radical, partially filled degenerate level): HOMO and LUMO belong to the same level, zero gap."]],
+  d_ip: [["Potentiel d'ionisation (théorème de Koopmans) : IP = −ε_HO = −α − x_HO β = −α + x_HO |β|. Sans α, la valeur affichée est écrite −α + v|β|."],
+         ["Ionization potential (Koopmans' theorem): IP = −ε_HOMO = −α − x_HOMO β = −α + x_HOMO |β|. Without α, the value is written −α + v|β|."]],
+  d_ea: [["Affinité électronique (Koopmans) : EA = −ε_BV = −α + x_BV |β| (x_BV < 0 pour une BV antiliante)."],
+         ["Electron affinity (Koopmans): EA = −ε_LUMO = −α + x_LUMO |β| (x_LUMO < 0 for an antibonding LUMO)."]],
+  d_chi: [["Électronégativité de Mulliken χ = (IP + EA)/2 = −(ε_HO + ε_BV)/2 (DFT conceptuelle, Parr et Pearson)."],
+          ["Mulliken electronegativity χ = (IP + EA)/2 = −(ε_HOMO + ε_LUMO)/2 (conceptual DFT, Parr and Pearson)."]],
+  d_mu: [["Potentiel chimique électronique μ = −χ = (ε_HO + ε_BV)/2 : tendance des électrons à quitter le système ; lors d'une réaction, les électrons vont du réactif de μ le plus haut vers celui de μ le plus bas."],
+         ["Electronic chemical potential μ = −χ = (ε_HOMO + ε_LUMO)/2: tendency of the electrons to leave the system; in a reaction, electrons flow from the reactant with the higher μ to the one with the lower μ."]],
+  d_eta: [["Dureté chimique η = (IP − EA)/2 = (x_HO − x_BV)|β|/2 (Parr et Pearson 1983) : résistance au transfert de charge ; indépendante de α. Grande dureté : système stable, peu réactif (principe HSAB)."],
+          ["Chemical hardness η = (IP − EA)/2 = (x_HOMO − x_LUMO)|β|/2 (Parr and Pearson 1983): resistance to charge transfer; independent of α. Large hardness: stable, unreactive system (HSAB principle)."]],
+  d_soft: [["Mollesse globale S = 1/(2η) : inverse de la dureté ; les systèmes mous (petit écart HO–BV) sont polarisables et réactifs."],
+           ["Global softness S = 1/(2η): inverse of the hardness; soft systems (small HOMO–LUMO gap) are polarizable and reactive."]],
+  d_omega: [["Électrophilie de Parr ω = μ²/(2η) (Parr, Szentpály, Liu 1999) : stabilisation du système quand il reçoit des électrons du milieu. Dépend de α : donner α et β pour l'obtenir en eV."],
+            ["Parr electrophilicity ω = μ²/(2η) (Parr, Szentpály, Liu 1999): stabilization of the system when it accepts electrons from the environment. Depends on α: give α and β to get it in eV."]],
+  d_nuc: [["Indice de nucléophilie tiré de l'énergie de la HO, relatif à l'éthylène (x_HO = 1) : N = (x_HO − 1)|β| = ε_HO(molécule) − ε_HO(éthylène) changé de signe. N > 0 : HO plus haute que celle de l'éthylène, meilleur nucléophile (idée de Domingo, référence TCE remplacée par l'éthylène)."],
+          ["Nucleophilicity index from the HOMO energy, relative to ethylene (x_HOMO = 1): N = (x_HOMO − 1)|β|. N > 0: HOMO higher than ethylene's, better nucleophile (Domingo's idea, with ethylene instead of TCE as reference)."]],
+  d_mult: [["Multiplicité de spin 2S + 1 par la règle de Hund : un niveau dégénéré partiellement rempli reçoit d'abord des électrons de même spin (cyclobutadiène carré : triplet ; radical allyle : doublet).",
+            "Couche fermée : toutes les OM sont pleines ou vides et l'écart HO–BV est non nul ; les polarisabilités ne sont calculées que dans ce cas."],
+           ["Spin multiplicity 2S + 1 from Hund's rule: a partially filled degenerate level first receives electrons of the same spin (square cyclobutadiene: triplet; allyl radical: doublet).",
+            "Closed shell: all MOs are full or empty and the HOMO–LUMO gap is nonzero; the polarizabilities are only computed in that case."]],
+  d_arom: [["Règle de Hückel pour un monocycle plan conjugué : 4n + 2 électrons π → aromatique, 4n → antiaromatique. À l'état triplet, la règle de Baird (1972) inverse les conclusions.",
+            "Pour un polycycle, la règle ne s'applique pas directement : comparer DE par électron et REPE."],
+           ["Hückel rule for a planar conjugated monocycle: 4n + 2 π electrons → aromatic, 4n → antiaromatic. In the triplet state, Baird's rule (1972) reverses the conclusions.",
+            "For a polycycle, the rule does not apply directly: compare DE per electron and REPE."]],
+  d_deg: [["Niveaux dégénérés (même x à 10⁻⁵ près) et leur multiplicité. Les densités frontières (f⁺, f⁻) et les occupations sont moyennées sur tout le niveau dégénéré, jamais prises sur un seul vecteur arbitraire : le résultat ne dépend pas de la base choisie par la diagonalisation."],
+          ["Degenerate levels (same x within 10⁻⁵) and their multiplicity. Frontier densities (f⁺, f⁻) and occupations are averaged over the whole degenerate level, never taken from a single arbitrary vector: the result does not depend on the basis chosen by the diagonalization."]],
+  d_poly: [["Polynôme caractéristique det(x·1 − A) de la matrice de Hückel A (h sur la diagonale, k entre atomes liés) ; ses racines sont les x_i. Calcul exact par la méthode de Faddeev–LeVerrier.",
+            "Pour un hydrocarbure, ses coefficients se lisent sur le graphe (théorème de Sachs) : le coefficient de x^(n−2) vaut −(nombre de liaisons) ; un polynôme pair (seulement des puissances de même parité) caractérise un système alternant (spectre symétrique ±x)."],
+           ["Characteristic polynomial det(x·1 − A) of the Hückel matrix A (h on the diagonal, k between bonded atoms); its roots are the x_i. Exact calculation by the Faddeev–LeVerrier method.",
+            "For a hydrocarbon its coefficients can be read from the graph (Sachs theorem): the coefficient of x^(n−2) is −(number of bonds); a polynomial with powers of a single parity characterizes an alternant system (symmetric spectrum ±x)."]],
+  d_kek: [["Nombre de structures de Kekulé K : nombre de façons de placer des doubles liaisons sur tous les atomes (couplages parfaits du graphe). Benzène 2, naphtalène 3, anthracène 4, phénanthrène 5. K = 0 : pas de structure à couche fermée (radical, système non kékuléen)."],
+          ["Number of Kekulé structures K: number of ways of placing double bonds on all atoms (perfect matchings of the graph). Benzene 2, naphthalene 3, anthracene 4, phenanthrene 5. K = 0: no closed-shell structure (radical, non-Kekulé system)."]],
+  d_hos: [["Indice de Hosoya Z (1971) : nombre total de couplages du graphe, ensemble vide compris (façons de choisir des liaisons sans atome commun). Butadiène 5, benzène 18. Corrélé aux points d'ébullition et aux énergies π des hydrocarbures."],
+          ["Hosoya index Z (1971): total number of matchings of the graph, including the empty one (ways of choosing bonds with no common atom). Butadiene 5, benzene 18. Correlated with boiling points and π energies of hydrocarbons."]],
+  d_randic: [["Indice de connectivité de Randić (1975) : χ = Σ_liaisons (d_i d_j)^(−1/2), d_i degré de l'atome i dans le graphe π. Descripteur topologique de ramification."],
+             ["Randić connectivity index (1975): χ = Σ_bonds (d_i d_j)^(−1/2), d_i degree of atom i in the π graph. Topological branching descriptor."]],
+  d_eg: [["Énergie de graphe (Gutman 1978) : E = Σ_i |x_i|, valeurs propres de la matrice d'adjacence binaire (tous les atomes comme des C). Pour un hydrocarbure alternant neutre à couche fermée, égale à E_π en |β|."],
+         ["Graph energy (Gutman 1978): E = Σ_i |x_i|, eigenvalues of the binary adjacency matrix (all atoms treated as C). For a neutral closed-shell alternant hydrocarbon, equal to E_π in |β|."]],
+  d_checks: [["Contrôles faits à chaque calcul : Σ_μ q_μ = N_π ; Σ_μ Q_μ = charge ; matrice densité P symétrique ; P² = 2P pour une couche fermée (projecteur sur les OM occupées, à un facteur 2 près)."],
+             ["Checks made at each calculation: Σ_μ q_μ = N_π; Σ_μ Q_μ = charge; symmetric density matrix P; P² = 2P for a closed shell (projector on the occupied MOs, up to a factor 2)."]],
+  q_rho: [["Densité électronique π q_μ = P_μμ = Σ_i n_i c_μi² (population π de l'atome). La charge nette est Q_μ = Z_μ − q_μ. Hydrocarbure alternant neutre : q = 1 sur tous les carbones (théorème de Coulson–Rushbrooke)."],
+          ["π electron density q_μ = P_μμ = Σ_i n_i c_μi² (π population of the atom). The net charge is Q_μ = Z_μ − q_μ. Neutral alternant hydrocarbon: q = 1 on all carbons (Coulson–Rushbrooke theorem)."]],
+  d_fm: [["Indice de Fukui f⁻ (attaque électrophile) : densité de la HO, f⁻_μ = c²_μ,HO, moyennée sur les OM du niveau HO s'il est dégénéré (Σ_μ f⁻ = 1).",
+          "Approximation des orbitales figées : f⁻ = ∂ρ/∂N quand on retire un électron. Le site de plus grand f⁻ est attaqué par les électrophiles sous contrôle orbitalaire."],
+         ["Fukui index f⁻ (electrophilic attack): HOMO density, f⁻_μ = c²_μ,HOMO, averaged over the MOs of the HOMO level if degenerate (Σ_μ f⁻ = 1).",
+          "Frozen-orbital approximation: f⁻ = ∂ρ/∂N when an electron is removed. The site of largest f⁻ is attacked by electrophiles under orbital control."]],
+  d_fp: [["Indice de Fukui f⁺ (attaque nucléophile) : densité de la BV, f⁺_μ = c²_μ,BV, moyennée sur le niveau BV dégénéré. Le site de plus grand f⁺ est attaqué par les nucléophiles. Radical : f⁺ = f⁻ = densité du SOMO."],
+         ["Fukui index f⁺ (nucleophilic attack): LUMO density, f⁺_μ = c²_μ,LUMO, averaged over a degenerate LUMO level. The site of largest f⁺ is attacked by nucleophiles. Radical: f⁺ = f⁻ = SOMO density."]],
+  d_f0: [["Indice de Fukui f⁰ = (f⁺ + f⁻)/2 : attaque radicalaire."], ["Fukui index f⁰ = (f⁺ + f⁻)/2: radical attack."]],
+  d_dual: [["Descripteur dual Δf = f⁺ − f⁻ (Morell, Grand, Toro-Labbé 2005) : Δf > 0, site électrophile (accepte des électrons) ; Δf < 0, site nucléophile. Σ_μ Δf = 0. Nul partout pour un hydrocarbure alternant (HO et BV appariées)."],
+           ["Dual descriptor Δf = f⁺ − f⁻ (Morell, Grand, Toro-Labbé 2005): Δf > 0, electrophilic site (accepts electrons); Δf < 0, nucleophilic site. Σ_μ Δf = 0. Zero everywhere for an alternant hydrocarbon (paired HOMO and LUMO)."]],
+  d_sr: [["Superdélocalisabilité radicalaire S_R = (S_E + S_N)/2 (Fukui) : réactivité vis-à-vis d'un radical."], ["Radical superdelocalizability S_R = (S_E + S_N)/2 (Fukui): reactivity towards a radical."]],
+  d_lp: [["Énergie de localisation de Wheland L⁺ (substitution électrophile) : énergie à fournir pour retirer l'atome μ de la conjugaison quand l'électrophile s'y fixe ; deux électrons π partent dans la nouvelle liaison σ.",
+          "Méthode : on refait la diagonalisation sans l'atome μ avec N_π − 2 électrons ; L⁺ = E_π(molécule) − E_π(résidu), coefficient de β (en |β|). Plus L⁺ est petite, plus l'intermédiaire de Wheland est stable et le site réactif (benzène 2,536 ; naphtalène C1 2,299 < C2 2,480)."],
+         ["Wheland localization energy L⁺ (electrophilic substitution): energy needed to remove atom μ from conjugation when the electrophile binds to it; two π electrons go into the new σ bond.",
+          "Method: the diagonalization is redone without atom μ with N_π − 2 electrons; L⁺ = E_π(molecule) − E_π(residue), coefficient of β (in |β|). The smaller L⁺, the more stable the Wheland intermediate and the more reactive the site (benzene 2.536; naphthalene C1 2.299 < C2 2.480)."]],
+  d_lm: [["Énergie de localisation L⁻ (substitution nucléophile) : le résidu sans l'atome μ garde les N_π électrons (le nucléophile apporte sa paire à la liaison σ). Plus L⁻ est petite, plus le site est réactif."],
+         ["Localization energy L⁻ (nucleophilic substitution): the residue without atom μ keeps the N_π electrons (the nucleophile brings its pair to the σ bond). The smaller L⁻, the more reactive the site."]],
+  d_lr: [["Énergie de localisation L· (attaque radicalaire) : le résidu sans l'atome μ garde N_π − 1 électrons. Pour un hydrocarbure alternant, L⁺ = L⁻ = L·."],
+         ["Localization energy L· (radical attack): the residue without atom μ keeps N_π − 1 electrons. For an alternant hydrocarbon, L⁺ = L⁻ = L·."]],
+  d_pol: [["Autopolarisabilité atome-atome π_μμ = ∂q_μ/∂α_μ (Coulson et Longuet-Higgins 1947) = 4 Σ_occ i Σ_vac a c_μi² c_μa² / (x_i − x_a), en 1/|β| : variation de la densité π de l'atome quand on change son électronégativité (h_μ).",
+           "Grande π_μμ : densité facilement déplacée par un substituant ou un réactif chargé (benzène 0,398). Couche fermée seulement ; vérifiée par différences finies dans tests/test_huckel.py."],
+          ["Atom-atom self-polarizability π_μμ = ∂q_μ/∂α_μ (Coulson and Longuet-Higgins 1947) = 4 Σ_occ i Σ_vac a c_μi² c_μa² / (x_i − x_a), in 1/|β|: change of the atom's π density when its electronegativity (h_μ) changes.",
+           "Large π_μμ: density easily shifted by a substituent or a charged reagent (benzene 0.398). Closed shell only; checked by finite differences in tests/test_huckel.py."]],
+  d_rho: [["Densité de spin π ρ_μ = Σ_i (n_i^α − n_i^β) c_μi² : excès d'électrons α sur l'atome (radical : densité du SOMO ; niveau dégénéré : moyenne sur le niveau). Σ_μ ρ_μ = 2S. En Hückel, ρ ≥ 0 (pas de polarisation de spin)."],
+          ["π spin density ρ_μ = Σ_i (n_i^α − n_i^β) c_μi²: excess of α electrons on the atom (radical: SOMO density; degenerate level: average over the level). Σ_μ ρ_μ = 2S. In Hückel, ρ ≥ 0 (no spin polarization)."]],
+  d_hfc: [["Couplage hyperfin du proton porté par le carbone (relation de McConnell 1956) : a_H = Q ρ_C, avec la constante Q réglée ci-dessus. Donné pour les carbones liés à au plus deux atomes π (qui portent un H). Radical benzyle : CH₂ ≈ −1,31 mT (ρ = 4/7)."],
+          ["Hyperfine coupling of the proton carried by the carbon (McConnell relation 1956): a_H = Q ρ_C, with the constant Q set above. Given for carbons bonded to at most two π atoms (which carry an H). Benzyl radical: CH₂ ≈ −1.31 mT (ρ = 4/7)."]],
+  d_tbo: [["Ordre de liaison total = 1 (liaison σ) + p_μν (ordre π de Coulson) : éthylène 2, benzène 1,667. Corrélé à la longueur de liaison (relation de Coulson)."],
+          ["Total bond order = 1 (σ bond) + p_μν (Coulson π order): ethylene 2, benzene 1.667. Correlated with bond length (Coulson relation)."]],
+  d_polb: [["Autopolarisabilité de liaison π_μν,μν = ∂p_μν/∂β_μν = 2 Σ_occ i Σ_vac a (c_μa c_νi + c_μi c_νa)² / (x_i − x_a), en 1/|β| : variation de l'ordre de liaison quand on change l'intégrale de résonance de cette liaison (étirement, torsion). Couche fermée seulement."],
+           ["Bond self-polarizability π_μν,μν = ∂p_μν/∂β_μν = 2 Σ_occ i Σ_vac a (c_μa c_νi + c_μi c_νa)² / (x_i − x_a), in 1/|β|: change of the bond order when the resonance integral of that bond changes (stretching, twisting). Closed shell only."]],
   p4: [["Exercices chargés d'un clic dans le constructeur (en Hückel simple) : réactions péricycliques (électrocyclisations, cycloadditions) et exercices complémentaires (radical benzyle, azulène, cyclooctatétraène et son dianion, décapentaène).",
         "Les panneaux 2 et 3 et l'analyse de Woodward–Hoffmann sont mis à jour pour la molécule chargée."],
        ["Exercises loaded in one click into the builder (in simple Hückel): pericyclic reactions (electrocyclizations, cycloadditions) and further exercises (benzyl radical, azulene, cyclooctatetraene and its dianion, decapentaene).",
@@ -1689,7 +2108,8 @@ function elemTips() {
  ["#goparams", "goparams"], ["#p2h", "p2"], ['#method [data-v="hmo"]', "hmo"], ['#method [data-v="eht"]', "eht"], ["#methodnote", "methodnote"],
  ["#levels", "levels"], ["#v-top", "v_top"], ["#v-tilt", "v_tilt"], ["#v-side", "v_side"], ["#isolab", "iso"], ["#isovallab", "isoval"],
  ["#p3h", "p3"], ['#ptab [data-v="charge"]', "t_charge"], ['#ptab [data-v="front"]', "t_front"], ['#ptab [data-v="fv"]', "t_fv"],
- ['#ptab [data-v="fukui"]', "t_fukui"], ["#p4h", "p4"], ["#whh", "wh"], ["#p5h", "p5"], ["#pdetails > summary", "pdet"]]
+ ['#ptab [data-v="fukui"]', "t_fukui"], ["#p4h", "p4"], ["#whh", "wh"], ["#p5h", "p5"], ["#pdetails > summary", "pdet"],
+ ["#pdh", "pdesc"], ["#d-alpha-lab", "d_alpha"], ["#d-beta-lab", "d_beta"], ["#d-q-lab", "d_qmc"], ["#d-json", "d_json"], ["#d-csv", "d_csv"]]
   .forEach(([sel, k]) => setTip(document.querySelector(sel), ...TIPS[k]));
 
 // ---------------------------------------------------------------- interface
@@ -1736,6 +2156,12 @@ $("tpl").onchange = () => {
 $("charge").onchange = () => { S.sel = null; update(); };
 $("goparams").onclick = () => { const d = $("pdetails"); d.open = true; if (d.scrollIntoView) d.scrollIntoView({ behavior: "smooth", block: "start" }); };
 $("tplib").onchange = () => { loadTP($("tplib").value); };
+// panneau 5 : paramètres des descripteurs et exports
+for (const [id, key] of [["d-alpha", "alpha"], ["d-beta", "beta"], ["d-q", "Qmc"]]) $(id).onchange = () => {
+  const v = parseFloat($(id).value); DESC[key] = Number.isFinite(v) ? v : (key === "alpha" ? null : DESC[key]); drawDesc();
+};
+$("d-json").onclick = () => descExport("json");
+$("d-csv").onclick = () => descExport("csv");
 $("undo").onclick = () => { if (hist.length) restore(hist.pop()); };
 $("clear").onclick = () => { push(); M.atoms = []; M.bonds = []; $("charge").value = 0; S.sel = null; update(); };
 $("tidy").onclick = () => { recenter(); update(); };
@@ -1766,6 +2192,20 @@ else if (Q.get("tab") && ["charge", "front", "fv", "fukui"].includes(Q.get("tab"
 }
 if (!(Q.get("tp") && loadTP(Q.get("tp")))) update();
 else { $("tplib").value = Q.get("tp"); hist = []; }
+// molécule d'un sujet d'étude (/huckel/sujets) : ?mol=<clé>, lue dans /huckel/molecules_sujets.json ; &panel=desc : panneau 5
+if (Q.get("mol")) (async () => {
+  try {
+    const d = (await (await fetch("/huckel/molecules_sujets.json")).json())[Q.get("mol")];
+    if (!d) return;
+    M.atoms = d.atomes.map(a => ({ x: a.x, y: a.y, t: ELEM[a.type] ? a.type : "C" }));
+    M.bonds = d.liaisons.map(([i, j]) => [i - 1, j - 1]);
+    $("charge").value = d.charge || 0; hist = []; S.sel = null;
+    $("tplib").value = ""; $("tpl").value = "";
+    recenter(); update();
+    $("warn").innerHTML += `<div class="warn" style="background:#eef5fd;border-color:#b9d3f3">${tr("Molécule du sujet d'étude", "Study-topic molecule")} : ${d.titre}</div>`;
+  } catch (e) { /* page ouverte hors serveur */ }
+  if (Q.get("panel") === "desc") setTimeout(() => { const c = $("card-desc"); if (c.scrollIntoView) c.scrollIntoView({ block: "start" }); }, 300);
+})();
 // choix de l'enseignant (administration pédagogique) : molécules du TP et modèles visibles des étudiants
 (async () => {
   try {

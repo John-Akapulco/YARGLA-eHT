@@ -67,6 +67,12 @@ jobs:
       - name: Analyse par fragments
         run: python tests/check_frag.py
 
+      - name: Hückel simple en Python (descripteurs, accord avec la page /huckel)
+        run: python tests/test_huckel.py
+
+      - name: yaehmop_react (Löwdin, Fukui, DFT conceptuelle, solides) et cas de référence
+        run: cd yaehmop_react && python -m pytest -q
+
       - uses: actions/setup-node@v4
         with:
           node-version: "20"

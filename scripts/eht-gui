@@ -47,6 +47,7 @@ AUTHOR = ROOT / "share" / "eht_author.html"
 METHOD = ROOT / "share" / "eht_methode.html"   # page détaillée sur la méthode eHT (/methode)
 TEACHER = ROOT / "share" / "eht_teacher.html"      # administration pédagogique (enseignants)        # présentation du concepteur
 HUCKEL = ROOT / "share" / "eht_huckel.html"        # Hückel simple / eHT π : tout se calcule dans la page
+HUCKEL_SUJETS = ROOT / "share" / "eht_huckel_sujets.html"   # sujets d'étude Hückel simple (données : examples/09_huckel)
 PRIVACY = ROOT / "share" / "eht_privacy.html"   # page de confidentialité (RGPD)
 WALSH = ROOT / "share" / "eht_walsh.html"
 WALSH_SCAN = HERE / "walsh_scan.py"
@@ -1454,6 +1455,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {**read_thanks(), "admin": bool(login and is_admin(login))})
         if path in ("/huckel", "/huckel/"):              # ouvert à tous, comme l'accueil
             return self._send(200, HUCKEL.read_bytes(), "text/html; charset=utf-8")
+        if path in ("/huckel/sujets", "/huckel/sujets/") or re.fullmatch(r"/huckel/sujets/[\w-]+", path):
+            return self._send(200, HUCKEL_SUJETS.read_bytes(), "text/html; charset=utf-8")
+        if path in ("/huckel/sujets.json", "/huckel/molecules_sujets.json"):     # écrits par scripts/huckel_sujets.py
+            f = EX / "09_huckel" / path.rsplit("/", 1)[1]
+            return self._send(200, f.read_bytes(), "application/json; charset=utf-8") if f.exists() else \
+                self._send(404, err("sujets non générés", "subjects not generated"))
         if path in ("/walsh", "/walsh/"):                # diagramme de Walsh : calculs bind, donc réservé aux comptes
             if not login:
                 return self._send(302, b"", headers=[("Location", "/?connexion")])

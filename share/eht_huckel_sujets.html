@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YARGLA-eHT : sujets d'étude Hückel simple</title>
+<!--
+  Sujets d'étude Hückel simple (Licence), servis par scripts/eht-gui :
+    /huckel/sujets          présentation de tous les sujets, par thème ;
+    /huckel/sujets/<clé>    un sujet : problématique, hypothèses, questions, mise en œuvre, résultats, analyse.
+  Le contenu vient de /huckel/sujets.json, écrit par scripts/huckel_sujets.py : chaque nombre y est calculé par
+  scripts/huckel.py (aucune valeur recopiée). Les liens « ouvrir » chargent la molécule dans /huckel (?mol=<clé>).
+  Licence BSD 2-clauses.
+-->
+<style>
+  :root { --surface: #fff; --panel: #f6f6f4; --text: #191919; --text2: #5f5f5f; --grid: #e3e3e0; --accent: #257de0; --accent-l: #eef5fd; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14.5px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--panel); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--grid); padding: 12px 22px 10px; }
+  header .nav { font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; }
+  header h1 { font-size: 20px; margin: 4px 0 0; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--text2); font-size: 13.5px; max-width: 980px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 16px 22px 48px; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 18px; margin-bottom: 14px; }
+  h2 { font-size: 16px; margin: 0 0 6px; font-weight: 600; }
+  h3 { font-size: 14.5px; margin: 14px 0 4px; font-weight: 600; color: #1a5fae; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 8px; }
+  .subj { display: block; border: 1px solid var(--grid); border-radius: 7px; padding: 8px 11px; color: inherit; background: #fff; }
+  .subj:hover { background: var(--accent-l); text-decoration: none; border-color: #b9d3f3; }
+  .subj b { color: var(--accent); font-weight: 600; } .subj span { display: block; color: var(--text2); font-size: 13px; }
+  .muted { color: var(--text2); font-size: 13px; }
+  ol, ul { margin: 4px 0; padding-left: 22px; } li { margin: 2px 0; }
+  table { border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+  th, td { padding: 3px 9px; border-bottom: 1px solid #eee; text-align: right; font-variant-numeric: tabular-nums; }
+  th { color: var(--text2); font-weight: 500; border-bottom: 1px solid #ccc; }
+  td:first-child, th:first-child { text-align: left; }
+  code { font: 12.5px ui-monospace, Menlo, monospace; background: #f1f1ee; padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+  .mols { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+  .mols a { border: 1px solid #c9d6e6; border-radius: 5px; padding: 2px 9px; font-size: 13px; background: #fff; }
+  .mols a:hover { background: var(--accent-l); text-decoration: none; }
+  .mols span.off { border: 1px dashed #ccc; border-radius: 5px; padding: 2px 9px; font-size: 13px; color: var(--text2); }
+  .pager { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-top: 6px; }
+  .tag { display: inline-block; font-size: 12px; color: #1a5fae; background: var(--accent-l); border-radius: 10px; padding: 0 9px; margin-bottom: 4px; }
+  .note { font-size: 12.5px; color: var(--text2); border-left: 3px solid #f2d39b; background: #fffaf0; padding: 6px 10px; border-radius: 4px; }
+  @media print { header { position: static; } .pager, .nav { display: none; } .card { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav"><a href="/">← Accueil</a><a href="/huckel">Constructeur Hückel π</a><a href="/huckel/sujets">Tous les sujets</a></div>
+  <h1 id="title">Sujets d'étude : méthode de Hückel simple</h1>
+  <p id="subtitle">Licence de chimie. Chaque sujet expose une question de chimie, les hypothèses du modèle, les questions à traiter,
+    la mise en œuvre dans le constructeur Hückel π (ou en ligne de commande), les résultats calculés et leur analyse.</p>
+</header>
+<main id="main"><p class="muted">Chargement…</p></main>
+<script>
+"use strict";
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// indices : x_HO → x<sub>HO</sub>, c²_μ,HO, π_μν,μν, Σ_occ… (après échappement)
+const fmt = s => esc(s).replace(/([A-Za-zα-ωΑ-Ω²⁺⁻⁰]+)_(\([^)]*\)|[A-Za-z0-9α-ωéè]+(?:,[A-Za-z0-9α-ωéè]+)*)/g, "$1<sub>$2</sub>");
+const molLink = (m, MOLS) => MOLS[m.mol] && MOLS[m.mol].page === false
+  ? `<span class="off" title="calcul en ligne de commande seulement">${esc(m.label)}</span>`
+  : `<a href="/huckel?mol=${encodeURIComponent(m.mol)}&panel=desc" target="_blank" rel="noopener">${esc(m.label)} ↗</a>`;
+function step(s) {                               // texte + commande éventuelle (python …)
+  const k = s.indexOf("python ");
+  return k < 0 ? fmt(s) : `${fmt(s.slice(0, k))}<code>${esc(s.slice(k))}</code>`;
+}
+function table(t) {
+  return `<table><tr>${t.entetes.map(h => `<th>${fmt(h)}</th>`).join("")}</tr>` +
+    t.lignes.map(r => `<tr>${r.map(c => `<td>${fmt(c)}</td>`).join("")}</tr>`).join("") + "</table>";
+}
+function index(D) {
+  document.title = "YARGLA-eHT : sujets d'étude Hückel simple";
+  let h = `<div class="card"><p style="margin:0">${D.sujets.length} sujets en six thèmes. Les calculs se font dans le
+    <a href="/huckel">constructeur Hückel π</a> (panneaux 2 à 5) ; chaque sujet charge ses molécules d'un clic. Les mêmes calculs se font
+    en ligne de commande avec <code>scripts/huckel.py</code>.</p>
+    <p class="note" style="margin:8px 0 0">${esc(D.note)}</p></div>`;
+  for (const c of D.categories) {
+    const L = D.sujets.filter(s => s.cat === c.key);
+    h += `<div class="card"><h2>${esc(c.titre)}</h2><div class="muted">${esc(c.resume)}</div><div class="grid">` +
+      L.map(s => `<a class="subj" href="/huckel/sujets/${s.key}"><b>${fmt(s.titre)}</b><span>${fmt(s.resume)}</span></a>`).join("") + "</div></div>";
+  }
+  $main.innerHTML = h;
+}
+function subject(D, MOLS, s) {
+  const i = D.sujets.indexOf(s), prev = D.sujets[i - 1], next = D.sujets[i + 1];
+  const cat = D.categories.find(c => c.key === s.cat);
+  document.title = `${s.titre.replace(/_/g, "")} · sujets Hückel`;
+  document.getElementById("title").innerHTML = fmt(s.titre);
+  document.getElementById("subtitle").innerHTML = fmt(s.resume);
+  const pager = `<div class="pager"><span>${prev ? `← <a href="/huckel/sujets/${prev.key}">${fmt(prev.titre)}</a>` : ""}</span>` +
+    `<a href="/huckel/sujets">tous les sujets</a><span>${next ? `<a href="/huckel/sujets/${next.key}">${fmt(next.titre)}</a> →` : ""}</span></div>`;
+  $main.innerHTML = pager + `<div class="card"><span class="tag">${esc(cat.titre)}</span>
+    <h3 style="margin-top:4px">Problématique</h3><p style="margin:2px 0">${fmt(s.problematique)}</p>
+    <h3>Hypothèses du modèle</h3><ul>${s.hypotheses.map(x => `<li>${fmt(x)}</li>`).join("")}</ul>
+    <h3>Questions</h3><ol>${s.questions.map(x => `<li>${fmt(x)}</li>`).join("")}</ol></div>
+    <div class="card"><h3 style="margin-top:0">Mise en œuvre</h3>
+    <div class="mols">${s.molecules.map(m => molLink(m, MOLS)).join("")}</div>
+    <ul>${s.mise_en_oeuvre.map(x => `<li>${step(x)}</li>`).join("")}</ul></div>
+    <div class="card"><h3 style="margin-top:0">Résultats (Hückel simple, unités |β|)</h3>${table(s.tableau)}
+    <h3>Analyse</h3>${s.analyse.map(x => `<p style="margin:4px 0">${fmt(x)}</p>`).join("")}
+    <p class="note" style="margin-top:10px">${esc(D.note)} Limites générales : modèle π seul, recouvrement et répulsion électronique négligés ;
+      les valeurs absolues dépendent des paramètres h et k, seules les tendances relatives sont fiables.</p></div>` + pager;
+  window.scrollTo(0, 0);
+}
+const $main = document.getElementById("main");
+(async () => {
+  try {
+    const [D, MOLS] = await Promise.all(["/huckel/sujets.json", "/huckel/molecules_sujets.json"].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })));
+    const m = location.pathname.match(/\/huckel\/sujets\/([\w-]+)/), key = m ? m[1] : new URLSearchParams(location.search).get("s");
+    const s = key && D.sujets.find(x => x.key === key);
+    if (key && !s) $main.innerHTML = `<div class="card">Sujet inconnu : ${esc(key)}. <a href="/huckel/sujets">Tous les sujets</a></div>`;
+    else if (s) subject(D, MOLS, s);
+    else index(D);
+  } catch (e) {
+    $main.innerHTML = `<div class="card">Données des sujets indisponibles (${esc(e.message)}) : ouvrir la page par le serveur eht-gui.</div>`;
+  }
+})();
+</script>
+</body>
+</html>
